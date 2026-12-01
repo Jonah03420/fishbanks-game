@@ -917,13 +917,26 @@ io.on('connection', socket => {
   })
 
   // ── submit-decision ──────────────────────────────────────────────────────────
-  safeOn(socket, 'submit-decision', ({ roomCode, decision }) => {
+  safeOn(socket, 'submit-decision', ({ roomCode, runde, decision }) => {
     const code = normalizeRoomCode(roomCode)
     const room = rooms.get(code)
     if (!room || room.phase !== 'game' || !room.gameState) return
 
     const slot = room.slots.find(s => s.socketId === socket.id)
     if (!slot || slot.isAI) return
+
+    // Idempotent per round: a decision tagged with another round (e.g. a
+    // double-click that arrives after the round was already processed) and a
+    // second decision from the same slot in the same round are ignored.
+    // `runde` is optional for older clients; the current client always sends it.
+    if (runde !== undefined && runde !== room.gameState.runde) {
+      console.log(`Ignored decision from slot ${slot.slotIndex} in room ${code}: round ${runde} ≠ current ${room.gameState.runde}`)
+      return
+    }
+    if (room.pendingDecisions[slot.slotIndex] !== undefined) {
+      console.log(`Ignored duplicate decision from slot ${slot.slotIndex} in room ${code} (round ${room.gameState.runde})`)
+      return
+    }
 
     // Sanitize and store decision
     const dec = {

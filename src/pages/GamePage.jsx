@@ -810,6 +810,7 @@ function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode }) {
         if (isMultiplayer) {
             socket.emit('submit-decision', {
                 roomCode,
+                runde: gameState.runde,
                 decision: {
                     harborShips: currentHarbor,
                     coastalShips: currentCoastal,
