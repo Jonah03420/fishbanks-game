@@ -4,6 +4,7 @@ import { Server } from 'socket.io'
 import cors from 'cors'
 import path from 'path'
 import { fileURLToPath } from 'url'
+import process from 'node:process'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 import {
@@ -66,7 +67,7 @@ function applyBid(room, roomCode, listing, slotIndex, bid) {
   const TIMER_MS = 20000
   clearListingTimer(roomCode, listing.id)
   listing.timerEndsAt = Date.now() + TIMER_MS
-  const timerId = setTimeout(() => resolveListing(roomCode, listing.id), TIMER_MS)
+  const timerId = safeTimeout('resolve-listing', () => resolveListing(roomCode, listing.id), TIMER_MS)
   listingTimers.set(`${roomCode}:${listing.id}`, timerId)
 
   room.lastActivity = Date.now()
@@ -82,7 +83,7 @@ function scheduleAIBidEvaluation(room, roomCode, listingId) {
   const key = `${roomCode}:${listingId}`
   clearAIEvalTimer(roomCode, listingId)
   const delay = 1800 + Math.random() * 3200 // 1.8–5s, feels like a real player reacting
-  const timerId = setTimeout(() => {
+  const timerId = safeTimeout('ai-bid-evaluation', () => {
     aiEvalTimers.delete(key)
     evaluateAIBids(room, roomCode, listingId)
   }, delay)
@@ -307,6 +308,45 @@ app.get('/rooms', (_req, res) => {
   res.json({ count: rooms.size })
 })
 
+// ─── Socket Payload Guards ────────────────────────────────────────────────────
+// Every socket handler runs through safeOn(): the payload is coerced to a plain
+// object (null, primitives and arrays become {}), and any exception is logged
+// instead of crashing the process. All rooms live in memory, so one uncaught
+// throw would end every running session.
+
+function asObject(payload) {
+  return payload !== null && typeof payload === 'object' && !Array.isArray(payload) ? payload : {}
+}
+
+function safeOn(socket, event, handler) {
+  socket.on(event, payload => {
+    try {
+      handler(asObject(payload))
+    } catch (err) {
+      console.error(`Error in '${event}' handler (socket ${socket.id}):`, err)
+    }
+  })
+}
+
+// Same guard for timer callbacks (listing countdowns, AI bid reactions).
+function safeTimeout(label, fn, ms) {
+  return setTimeout(() => {
+    try { fn() } catch (err) { console.error(`Error in timer '${label}':`, err) }
+  }, ms)
+}
+
+function normalizeRoomCode(roomCode) {
+  return typeof roomCode === 'string' ? roomCode.toUpperCase() : ''
+}
+
+// Returns a finite number within [min, max] (integer if int=true), else undefined.
+function numberInRange(value, min, max, int = false) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return undefined
+  if (int && !Number.isInteger(value)) return undefined
+  if (value < min || value > max) return undefined
+  return value
+}
+
 // ─── Validation Helpers ───────────────────────────────────────────────────────
 
 function validatePlayerName(name) {
@@ -321,7 +361,7 @@ function validateSettings(s) {
   if (!s || typeof s !== 'object') return {}
   const out = {}
   if ([10, 15, 20].includes(s.maxRounds)) out.maxRounds = s.maxRounds
-  if (typeof s.numTeams === 'number' && s.numTeams >= 2 && s.numTeams <= 6) out.numTeams = s.numTeams
+  if (numberInRange(s.numTeams, 2, 6, true) !== undefined) out.numTeams = s.numTeams
   if (['easy', 'hard'].includes(s.aiDifficulty)) out.aiDifficulty = s.aiDifficulty
   return out
 }
@@ -676,13 +716,13 @@ function processRound(room) {
 
 io.on('connection', socket => {
   // ── create-room ────────────────────────────────────────────────────────────
-  socket.on('create-room', ({ playerName, settings } = {}) => {
+  safeOn(socket, 'create-room', ({ playerName, settings }) => {
     if (!validatePlayerName(playerName)) {
       socket.emit('error', { code: 'INVALID_NAME', message: 'Player name must be 1–20 characters.' })
       return
     }
 
-    const validatedSettings = validateSettings(settings || {})
+    const validatedSettings = validateSettings(asObject(settings))
     const mergedSettings = createDefaultSettings(validatedSettings)
 
     const roomCode = generateRoomCode()
@@ -718,13 +758,13 @@ io.on('connection', socket => {
   })
 
   // ── join-room ───────────────────────────────────────────────────────────────
-  socket.on('join-room', ({ playerName, roomCode } = {}) => {
+  safeOn(socket, 'join-room', ({ playerName, roomCode }) => {
     if (!validatePlayerName(playerName)) {
       socket.emit('error', { code: 'INVALID_NAME', message: 'Player name must be 1–20 characters.' })
       return
     }
 
-    const code = typeof roomCode === 'string' ? roomCode.toUpperCase() : ''
+    const code = normalizeRoomCode(roomCode)
     if (!validateRoomCode(code)) {
       socket.emit('error', { code: 'ROOM_NOT_FOUND', message: 'Room not found.' })
       return
@@ -767,13 +807,13 @@ io.on('connection', socket => {
   })
 
   // ── leave-room ──────────────────────────────────────────────────────────────
-  socket.on('leave-room', ({ roomCode } = {}) => {
+  safeOn(socket, 'leave-room', ({ roomCode }) => {
     handleLeave(socket, roomCode, true) // voluntary
   })
 
   // ── update-settings ─────────────────────────────────────────────────────────
-  socket.on('update-settings', ({ roomCode, settings } = {}) => {
-    const code = typeof roomCode === 'string' ? roomCode.toUpperCase() : ''
+  safeOn(socket, 'update-settings', ({ roomCode, settings }) => {
+    const code = normalizeRoomCode(roomCode)
     const room = rooms.get(code)
     if (!room) return
 
@@ -783,10 +823,10 @@ io.on('connection', socket => {
     }
 
     const prev = room.settings
-    const incoming = settings || {}
+    const incoming = asObject(settings)
 
     if ([10, 15, 20].includes(incoming.maxRounds)) prev.maxRounds = incoming.maxRounds
-    if (typeof incoming.numTeams === 'number' && incoming.numTeams >= 2 && incoming.numTeams <= 6) {
+    if (numberInRange(incoming.numTeams, 2, 6, true) !== undefined) {
       const oldCount = prev.numTeams
       const newCount = incoming.numTeams
       prev.numTeams = newCount
@@ -819,17 +859,26 @@ io.on('connection', socket => {
       }
     }
     if (['easy', 'hard'].includes(incoming.aiDifficulty)) prev.aiDifficulty = incoming.aiDifficulty
-    if (typeof incoming.startingBalance === 'number') prev.startingBalance = incoming.startingBalance
-    if (typeof incoming.startingFleet === 'number') prev.startingFleet = incoming.startingFleet
-    if (typeof incoming.fishPrice === 'number') prev.fishPrice = incoming.fishPrice
-    if (typeof incoming.newShipPrice === 'number') prev.newShipPrice = incoming.newShipPrice
-    if (typeof incoming.auctionPrice === 'number') prev.auctionPrice = incoming.auctionPrice
-    if (typeof incoming.interestRate === 'number') prev.interestRate = incoming.interestRate
-    if (typeof incoming.maxFishPopulation === 'number') prev.maxFishPopulation = incoming.maxFishPopulation
-    if (typeof incoming.startingFish === 'number') prev.startingFish = incoming.startingFish
-    if (typeof incoming.reproductionRate === 'number') prev.reproductionRate = incoming.reproductionRate
-    if (incoming.operatingCosts && typeof incoming.operatingCosts === 'object') {
-      Object.assign(prev.operatingCosts, incoming.operatingCosts)
+    // Numeric parameters: finite numbers in a sane range only (defaults unchanged).
+    const NUMERIC_SETTINGS = {
+      startingBalance:   [0, 1e7, false],
+      startingFleet:     [0, 100, true],
+      fishPrice:         [0, 1e6, false],
+      newShipPrice:      [0, 1e6, false],
+      auctionPrice:      [0, 1e6, false],
+      interestRate:      [0, 1, false],
+      maxFishPopulation: [1, 1e7, false],
+      startingFish:      [0, 1e7, false],
+      reproductionRate:  [0, 10, false],
+    }
+    for (const [key, [min, max, int]] of Object.entries(NUMERIC_SETTINGS)) {
+      const v = numberInRange(incoming[key], min, max, int)
+      if (v !== undefined) prev[key] = v
+    }
+    const costs = asObject(incoming.operatingCosts)
+    for (const key of ['harbor', 'coastal', 'deepSea']) {
+      const v = numberInRange(costs[key], 0, 1e6)
+      if (v !== undefined) prev.operatingCosts[key] = v
     }
 
     room.lastActivity = Date.now()
@@ -837,8 +886,8 @@ io.on('connection', socket => {
   })
 
   // ── start-game ───────────────────────────────────────────────────────────────
-  socket.on('start-game', ({ roomCode } = {}) => {
-    const code = typeof roomCode === 'string' ? roomCode.toUpperCase() : ''
+  safeOn(socket, 'start-game', ({ roomCode }) => {
+    const code = normalizeRoomCode(roomCode)
     const room = rooms.get(code)
     if (!room) return
 
@@ -868,8 +917,8 @@ io.on('connection', socket => {
   })
 
   // ── submit-decision ──────────────────────────────────────────────────────────
-  socket.on('submit-decision', ({ roomCode, decision } = {}) => {
-    const code = typeof roomCode === 'string' ? roomCode.toUpperCase() : ''
+  safeOn(socket, 'submit-decision', ({ roomCode, decision }) => {
+    const code = normalizeRoomCode(roomCode)
     const room = rooms.get(code)
     if (!room || room.phase !== 'game' || !room.gameState) return
 
@@ -911,8 +960,8 @@ io.on('connection', socket => {
   })
 
   // ── create-listing ──────────────────────────────────────────────────────────
-  socket.on('create-listing', ({ roomCode, ships, askingPrice } = {}) => {
-    const code = typeof roomCode === 'string' ? roomCode.toUpperCase() : ''
+  safeOn(socket, 'create-listing', ({ roomCode, ships, askingPrice }) => {
+    const code = normalizeRoomCode(roomCode)
     const room = rooms.get(code)
     if (!room || room.phase !== 'game' || !room.gameState) return
     const slot = room.slots.find(s => s.socketId === socket.id)
@@ -954,8 +1003,8 @@ io.on('connection', socket => {
   })
 
   // ── place-bid ───────────────────────────────────────────────────────────────
-  socket.on('place-bid', ({ roomCode, listingId, amount } = {}) => {
-    const code = typeof roomCode === 'string' ? roomCode.toUpperCase() : ''
+  safeOn(socket, 'place-bid', ({ roomCode, listingId, amount }) => {
+    const code = normalizeRoomCode(roomCode)
     const room = rooms.get(code)
     if (!room || room.phase !== 'game' || !room.gameState) return
     const slot = room.slots.find(s => s.socketId === socket.id)
@@ -977,8 +1026,8 @@ io.on('connection', socket => {
   })
 
   // ── cancel-listing ───────────────────────────────────────────────────────────
-  socket.on('cancel-listing', ({ roomCode, listingId } = {}) => {
-    const code = typeof roomCode === 'string' ? roomCode.toUpperCase() : ''
+  safeOn(socket, 'cancel-listing', ({ roomCode, listingId }) => {
+    const code = normalizeRoomCode(roomCode)
     const room = rooms.get(code)
     if (!room || room.phase !== 'game' || !room.gameState) return
     const slot = room.slots.find(s => s.socketId === socket.id)
@@ -1004,8 +1053,8 @@ io.on('connection', socket => {
   })
 
   // ── pass-listing ─────────────────────────────────────────────────────────────
-  socket.on('pass-listing', ({ roomCode, listingId } = {}) => {
-    const code = typeof roomCode === 'string' ? roomCode.toUpperCase() : ''
+  safeOn(socket, 'pass-listing', ({ roomCode, listingId }) => {
+    const code = normalizeRoomCode(roomCode)
     const room = rooms.get(code)
     if (!room || room.phase !== 'game' || !room.gameState) return
     const slot = room.slots.find(s => s.socketId === socket.id)
@@ -1030,7 +1079,7 @@ io.on('connection', socket => {
   })
 
   // ── disconnect ──────────────────────────────────────────────────────────────
-  socket.on('disconnect', () => {
+  safeOn(socket, 'disconnect', () => {
     console.log(`Socket ${socket.id} disconnected`)
     rooms.forEach(room => {
       const slot = room.slots.find(s => s.socketId === socket.id)
@@ -1051,7 +1100,7 @@ io.on('connection', socket => {
 // voluntary=false → socket dropped (team gets disconnectedHuman flag for UI)
 
 function handleLeave(socket, roomCode, voluntary = false) {
-  const code = typeof roomCode === 'string' ? roomCode.toUpperCase() : ''
+  const code = normalizeRoomCode(roomCode)
   const room = rooms.get(code)
   if (!room) return
 
@@ -1098,7 +1147,13 @@ function handleLeave(socket, roomCode, voluntary = false) {
     }
     const allSubmitted = humanSlots.every(s => room.pendingDecisions[s.slotIndex] !== undefined)
     if (allSubmitted) {
-      processRound(room)
+      try {
+        processRound(room)
+      } catch (err) {
+        console.error(`processRound error in room ${code} (after leave):`, err)
+        room.pendingDecisions = {}
+        io.to(code).emit('round-error', { message: 'Server error processing round. Please resubmit.' })
+      }
       return
     }
   }
@@ -1144,6 +1199,11 @@ if (process.env.NODE_ENV === 'production') {
 }
 
 // ─── Start ────────────────────────────────────────────────────────────────────
+
+// Last resort: log instead of exiting. Room state is in memory only, so a crash
+// would end every running session. Handlers are already guarded by safeOn().
+process.on('uncaughtException', err => console.error('Uncaught exception:', err))
+process.on('unhandledRejection', err => console.error('Unhandled rejection:', err))
 
 httpServer.on('error', (err) => {
   if (err.code === 'EADDRINUSE') {
