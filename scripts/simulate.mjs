@@ -15,7 +15,7 @@ const RUNS = parseInt(process.argv[3] || '20')
 const require = createRequire(path.join(REPO, 'package.json'))
 const { io } = require('socket.io-client')
 const FL = await import(pathToFileURL(path.join(REPO, 'src/game/fishLogic.js')).href)
-const { kiDecisionEasy, kiDecisionHard, berechneFischbestand } = FL
+const { kiDecisionEasy, kiDecisionHard, berechneFischbestand, berechneFischbestandExakt } = FL
 
 const PORT = 39000 + Math.floor(Math.random() * 1000)
 const URL = `http://localhost:${PORT}`
@@ -81,7 +81,8 @@ async function playGame({ humans, aiDifficulty, numTeams = 6, maxRounds = 20 }) 
   }
   const snap = gs => {
     const v = gs.verlauf[gs.verlauf.length - 1]
-    return { runde: v.runde, fishBefore: v.fischbestand, catch: v.gesamtFang, fishAfter: gs.fischbestand, price: v.marketShipPrice, weather: v.wetterfaktor,
+    // fishExact: internal decimal stock (servers since step 3a-2; undefined before)
+    return { runde: v.runde, fishBefore: v.fischbestand, catch: v.gesamtFang, fishAfter: gs.fischbestand, fishExact: gs.fischbestandExakt, price: v.marketShipPrice, weather: v.wetterfaktor,
       teams: gs.teams.map(t => ({ name: t.name, ai: t.istKI ? t.aiDifficulty : humans[gs.teams.indexOf(t)], fleet: t.fleet, del: t.shipsInDelivery, bank: t.bankBalance, nw: t.netWorth, rs: v[`${t.name}_rs`], buys: t.instantBuyCount })),
       params: gs.params, maxRunden: gs.maxRunden }
   }
@@ -97,12 +98,20 @@ async function playGame({ humans, aiDifficulty, numTeams = 6, maxRounds = 20 }) 
 function check(rounds, violations) {
   const v = (k, msg) => { violations[k] = violations[k] || { n: 0, ex: msg }; violations[k].n++ }
   let prevFleet = null
-  for (const r of rounds) {
+  rounds.forEach((r, k) => {
     const P = r.params; const max = P.maxFishPopulation
     if (!Number.isFinite(r.fishAfter) || r.fishAfter < 0 || r.fishAfter > max) v('fish out of range', `R${r.runde} fish=${r.fishAfter}`)
-    if (r.catch > r.fishBefore) v('catch > available stock', `R${r.runde} catch=${r.catch} stock=${r.fishBefore}`)
-    const exp = berechneFischbestand(r.fishBefore, r.catch, P)
-    if (exp !== r.fishAfter) v('fish update ≠ berechneFischbestand', `R${r.runde} ${exp} vs ${r.fishAfter}`)
+    // With a decimal stock, compare against the exact pre-round value (previous round's exact result)
+    const exact = r.fishExact !== undefined && berechneFischbestandExakt
+    const stockBefore = exact ? (k === 0 ? r.fishBefore : rounds[k - 1].fishExact) : r.fishBefore
+    if (r.catch > stockBefore + 1e-9) v('catch > available stock', `R${r.runde} catch=${r.catch} stock=${stockBefore}`)
+    if (exact) {
+      const expExact = berechneFischbestandExakt(stockBefore, r.catch, P)
+      if (Math.abs(expExact - r.fishExact) > 1e-6 || Math.round(r.fishExact) !== r.fishAfter) v('fish update ≠ berechneFischbestandExakt', `R${r.runde} ${expExact} vs ${r.fishExact}`)
+    } else {
+      const exp = berechneFischbestand(r.fishBefore, r.catch, P)
+      if (exp !== r.fishAfter) v('fish update ≠ berechneFischbestand', `R${r.runde} ${exp} vs ${r.fishAfter}`)
+    }
     if (r.price < 150 || r.price > 1500 || !Number.isFinite(r.price)) v('market price out of [150,1500]', `R${r.runde} ${r.price}`)
     r.teams.forEach((t, i) => {
       for (const k of ['fleet', 'bank', 'nw', 'del']) if (!Number.isFinite(t[k])) v(`NaN/∞ in team.${k}`, `R${r.runde} ${t.name} ${k}=${t[k]}`)
@@ -127,7 +136,7 @@ function check(rounds, violations) {
       if (t.bank < 0) v('negative bank balance (info)', `R${r.runde} ${t.name} ${t.bank}`)
     })
     prevFleet = r.teams.map(t => t.fleet)
-  }
+  })
 }
 
 // ── output ────────────────────────────────────────────────────────────────────
@@ -152,11 +161,12 @@ const SCENARIOS = [
   { key: 'cheat-idle', desc: 'manipulated client: slot 0 allocates 0 ships, 5 easy AI', humans: ['cheatIdle'], aiDifficulty: 'easy' },
 ]
 
+const avg = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : NaN
 const summary = []
 try {
   for (const sc of SCENARIOS) {
     const violations = {}
-    const stats = { collapseRound: [], finalFish: [], minFish: [], winnerNW: [], lastNW: [], rounds: [], negBankTeams: 0 }
+    const stats = { collapseRound: [], belowOnePct: [], finalFish: [], minFish: [], winnerNW: [], lastNW: [], meanNW: [], rounds: [], negBankTeams: 0 }
     let firstRounds = null
     for (let run = 0; run < RUNS; run++) {
       const { rounds } = await playGame(sc)
@@ -167,6 +177,8 @@ try {
       stats.finalFish.push(last.fishAfter)
       stats.minFish.push(Math.min(...rounds.map(r => r.fishAfter)))
       const c = rounds.find(r => r.fishAfter <= 0); stats.collapseRound.push(c ? c.runde : null)
+      const low = rounds.find(r => r.fishAfter < 0.01 * r.params.maxFishPopulation); stats.belowOnePct.push(low ? low.runde : null)
+      stats.meanNW.push(avg(last.teams.map(t => t.nw)))
       const nws = last.teams.map(t => t.nw).sort((a, b) => b - a)
       stats.winnerNW.push(nws[0]); stats.lastNW.push(nws[nws.length - 1])
       stats.negBankTeams += last.teams.filter(t => t.bank < 0).length
@@ -178,13 +190,13 @@ try {
   srv.kill()
 }
 
-const avg = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : NaN
 console.log(`\n### Summary over ${RUNS} runs per scenario\n`)
-console.log('| scenario | rounds played (avg) | collapsed runs | avg collapse round | final fish avg (min–max) | min fish avg | winner NW avg | last-place NW avg | teams ending with negative bank |')
-console.log('|---|---|---|---|---|---|---|---|---|')
+console.log('| scenario | rounds played (avg) | collapsed runs (stock 0) | avg collapse round | runs < 1 % K | avg round < 1 % K | final fish avg (min–max) | min fish avg | winner NW avg | last-place NW avg | mean NW (all teams) | teams ending with negative bank |')
+console.log('|---|---|---|---|---|---|---|---|---|---|---|---|')
 for (const { sc, stats } of summary) {
   const col = stats.collapseRound.filter(x => x != null)
-  console.log(`| ${sc.key} | ${avg(stats.rounds).toFixed(1)} | ${col.length}/${RUNS} | ${col.length ? avg(col).toFixed(1) : '–'} | ${fmt(avg(stats.finalFish))} (${fmt(Math.min(...stats.finalFish))}–${fmt(Math.max(...stats.finalFish))}) | ${fmt(avg(stats.minFish))} | ${fmt(avg(stats.winnerNW))} | ${fmt(avg(stats.lastNW))} | ${stats.negBankTeams} |`)
+  const low = stats.belowOnePct.filter(x => x != null)
+  console.log(`| ${sc.key} | ${avg(stats.rounds).toFixed(1)} | ${col.length}/${RUNS} | ${col.length ? avg(col).toFixed(1) : '–'} | ${low.length}/${RUNS} | ${low.length ? avg(low).toFixed(1) : '–'} | ${fmt(avg(stats.finalFish))} (${fmt(Math.min(...stats.finalFish))}–${fmt(Math.max(...stats.finalFish))}) | ${fmt(avg(stats.minFish))} | ${fmt(avg(stats.winnerNW))} | ${fmt(avg(stats.lastNW))} | ${fmt(avg(stats.meanNW))} | ${stats.negBankTeams} |`)
 }
 console.log('\n### Invariant violations\n')
 for (const { sc, violations } of summary) {
