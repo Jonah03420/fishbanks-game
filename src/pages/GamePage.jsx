@@ -8,6 +8,7 @@ import {
     erzeugeMarktereignis,
 } from '../game/fishLogic'
 import { teamHex } from '../game/teamColors'
+import { syncServerClock, serverNow } from '../game/serverClock'
 import {
     IconAlertTriangle, IconCheck, IconClipboard, IconFish, IconFishingRod,
     IconGavel, IconHourglass, IconNewspaper, IconPlug, IconRobot, IconShip,
@@ -500,7 +501,8 @@ function AuctionListingCard({ listing, mySlotIndex, myBalance, socket, roomCode 
 
     useEffect(() => {
         if (!listing.timerEndsAt || listing.status !== 'open') { setTimeLeft(null); return }
-        const update = () => setTimeLeft(Math.max(0, listing.timerEndsAt - Date.now()))
+        // Server-authoritative: end time from the server, corrected by the clock offset
+        const update = () => setTimeLeft(Math.max(0, listing.timerEndsAt - serverNow()))
         update()
         const iv = setInterval(update, 100)
         return () => clearInterval(iv)
@@ -586,7 +588,7 @@ function AuctionListingCard({ listing, mySlotIndex, myBalance, socket, roomCode 
                     <div className="w-full bg-white/10 rounded-full h-1.5 overflow-hidden">
                         <div
                             className={`h-1.5 rounded-full transition-none ${secLeft <= 6 ? 'bg-red-400' : secLeft <= 12 ? 'bg-yellow-400' : 'bg-green-400'}`}
-                            style={{ width: `${Math.min(100, (secLeft / 20) * 100)}%` }}
+                            style={{ width: `${Math.min(100, (timeLeft / (listing.timerDurationMs || 20000)) * 100)}%` }}
                         />
                     </div>
                 </div>
@@ -614,12 +616,15 @@ function AuctionListingCard({ listing, mySlotIndex, myBalance, socket, roomCode 
                     >
                         Bid
                     </button>
-                    <button
-                        onClick={() => socket.emit('pass-listing', { roomCode, listingId: listing.id })}
-                        className="bg-white/10 hover:bg-white/20 border border-white/10 text-xs text-blue-400 px-3 py-1 rounded transition-colors"
-                    >
-                        Pass
-                    </button>
+                    {/* The top bidder can't pass (server rejects it too) */}
+                    {!isWinning && (
+                        <button
+                            onClick={() => socket.emit('pass-listing', { roomCode, listingId: listing.id })}
+                            className="bg-white/10 hover:bg-white/20 border border-white/10 text-xs text-blue-400 px-3 py-1 rounded transition-colors"
+                        >
+                            Pass
+                        </button>
+                    )}
                 </div>
             )}
             {!isSeller && isPassed && (
@@ -1081,7 +1086,8 @@ function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, init
             alert(`Round error: ${message}`)
         }
 
-        function onListingsUpdated({ listings, teams }) {
+        function onListingsUpdated({ listings, teams, serverNow: sNow }) {
+            syncServerClock(sNow)
             // Toast notifications — wrapped in try-catch so any error here never
             // blocks the state update below.
             try {

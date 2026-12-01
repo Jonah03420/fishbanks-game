@@ -6,6 +6,7 @@ import EndPage from './pages/EndPage'
 import AdminPage from './pages/AdminPage'
 import { useSocket } from './hooks/useSocket'
 import { rejoinCandidates, clearSession, forgetRoom } from './game/session'
+import { syncServerClock } from './game/serverClock'
 
 function App() {
   const { socket, connected } = useSocket()
@@ -90,7 +91,8 @@ function App() {
       triedOwnToken = sessions.find(x => x.takeover)?.token ?? null
       if (sessions.length > 0) socket.emit('rejoin-room', { sessions })
     }
-    function onRejoined({ roomCode: code, slotIndex, gameState: gs, alreadySubmitted }) {
+    function onRejoined({ roomCode: code, slotIndex, gameState: gs, alreadySubmitted, serverNow: sNow }) {
+      syncServerClock(sNow)
       setMySlotIndex(slotIndex)
       setRoomCode(code)
       setGameState({ ...gs, playerIndex: slotIndex })

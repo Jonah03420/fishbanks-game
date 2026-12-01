@@ -56,6 +56,20 @@ function clearAIEvalTimer(roomCode, listingId) {
   if (id != null) { clearTimeout(id); aiEvalTimers.delete(key) }
 }
 
+// Auction countdown: restarts with every bid. The server is authoritative: it
+// sends the absolute end time (listing.timerEndsAt) together with its own clock
+// (serverNow) so clients can correct for a skewed local clock.
+const AUCTION_TIMER_MS = 20000
+
+function emitListings(room) {
+  const gs = room.gameState
+  io.to(room.code).emit('listings-updated', {
+    listings: gs.auctionListings || [],
+    teams: gs.teams,
+    serverNow: Date.now(),
+  })
+}
+
 // Applies a validated bid to a listing (used by both human place-bid and AI reactions).
 function applyBid(room, roomCode, listing, slotIndex, bid) {
   const bidder = room.gameState.teams[slotIndex]
@@ -65,15 +79,17 @@ function applyBid(room, roomCode, listing, slotIndex, bid) {
   listing.topBid = bid
   listing.topBidderSlot = slotIndex
   listing.topBidderName = bidder.name
+  // A team that bids is back in the auction (its earlier pass no longer counts)
+  listing.passedBy = (listing.passedBy || []).filter(i => i !== slotIndex)
 
-  const TIMER_MS = 20000
   clearListingTimer(roomCode, listing.id)
-  listing.timerEndsAt = Date.now() + TIMER_MS
-  const timerId = safeTimeout('resolve-listing', () => resolveListing(roomCode, listing.id), TIMER_MS)
+  listing.timerEndsAt = Date.now() + AUCTION_TIMER_MS
+  listing.timerDurationMs = AUCTION_TIMER_MS
+  const timerId = safeTimeout('resolve-listing', () => resolveListing(roomCode, listing.id), AUCTION_TIMER_MS)
   listingTimers.set(`${roomCode}:${listing.id}`, timerId)
 
   room.lastActivity = Date.now()
-  io.to(roomCode).emit('listings-updated', { listings: room.gameState.auctionListings, teams: room.gameState.teams })
+  emitListings(room)
 }
 
 // AI teams react to listing activity (new listings / human or AI bids) after a short,
@@ -195,7 +211,7 @@ function resolveListing(roomCode, listingId) {
   }
 
   room.lastActivity = Date.now()
-  io.to(roomCode).emit('listings-updated', { listings: gs.auctionListings, teams: gs.teams })
+  emitListings(room)
   console.log(`Listing ${listingId} resolved in room ${roomCode}: ${listing.status}`)
 }
 
@@ -1120,7 +1136,7 @@ io.on('connection', socket => {
     room.gameState.auctionListings.push(listing)
     room.lastActivity = Date.now()
 
-    io.to(code).emit('listings-updated', { listings: room.gameState.auctionListings, teams: room.gameState.teams })
+    emitListings(room)
     console.log(`Listing ${listing.id} created in room ${code}`)
     scheduleAIBidEvaluation(room, code, listing.id)
   })
@@ -1171,7 +1187,7 @@ io.on('connection', socket => {
     room.gameState.auctionListings = listings.filter(l => l.id !== listingId)
     room.lastActivity = Date.now()
 
-    io.to(code).emit('listings-updated', { listings: room.gameState.auctionListings, teams: room.gameState.teams })
+    emitListings(room)
     console.log(`Listing ${listingId} cancelled in room ${code}`)
   })
 
@@ -1185,20 +1201,27 @@ io.on('connection', socket => {
 
     const listing = (room.gameState.auctionListings || []).find(l => l.id === listingId)
     if (!listing || listing.status !== 'open' || listing.sellerSlot === slot.slotIndex) return
+    // The current top bidder can't pass (it would end the auction in its own favour)
+    if (listing.topBidderSlot === slot.slotIndex) {
+      socket.emit('error', { code: 'TOP_BIDDER_CANNOT_PASS', message: 'You are the top bidder and cannot pass.' })
+      return
+    }
 
     if (!listing.passedBy.includes(slot.slotIndex)) listing.passedBy.push(slot.slotIndex)
 
-    // Resolve immediately if all non-seller connected humans have passed
-    const nonSellerHumans = room.slots.filter(s =>
-      !s.isAI && s.socketId && s.slotIndex !== listing.sellerSlot
+    // End early only when every other eligible team has passed. Eligible =
+    // connected human teams except the seller and the current top bidder
+    // (AI teams don't pass; they bid on their own short reaction timer).
+    const eligible = room.slots.filter(s =>
+      !s.isAI && s.socketId && s.slotIndex !== listing.sellerSlot && s.slotIndex !== listing.topBidderSlot
     )
-    if (nonSellerHumans.length > 0 && nonSellerHumans.every(s => listing.passedBy.includes(s.slotIndex))) {
+    if (eligible.length > 0 && eligible.every(s => listing.passedBy.includes(s.slotIndex))) {
       resolveListing(code, listingId)
       return
     }
 
     room.lastActivity = Date.now()
-    io.to(code).emit('listings-updated', { listings: room.gameState.auctionListings, teams: room.gameState.teams })
+    emitListings(room)
   })
 
   // ── disconnect ──────────────────────────────────────────────────────────────
@@ -1294,7 +1317,7 @@ function rejoinSlot(socket, room, slot) {
     serverNow: Date.now(),
   })
   emitDecisionStatus(room, alreadySubmitted ? slot.slotIndex : null)
-  io.to(code).emit('listings-updated', { listings: room.gameState.auctionListings || [], teams: room.gameState.teams })
+  emitListings(room)
   console.log(`${slot.name} rejoined room ${code} as slot ${slot.slotIndex}${alreadySubmitted ? ' (decision kept)' : ''}`)
 }
 
@@ -1371,7 +1394,7 @@ function handleLeave(socket, roomCode, voluntary = false) {
     }
     // Tell the others: submitted counter and the team now shown as AI
     emitDecisionStatus(room)
-    io.to(code).emit('listings-updated', { listings: room.gameState.auctionListings || [], teams: room.gameState.teams })
+    emitListings(room)
     const allSubmitted = humanSlots.every(s => room.pendingDecisions[s.slotIndex] !== undefined)
     if (allSubmitted) {
       try {
