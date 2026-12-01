@@ -1429,7 +1429,8 @@ function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, init
                             onClick={handleWeiter}
                             className="w-full bg-green-500 hover:bg-green-400 font-bold py-3 rounded-xl transition-colors text-base mt-4"
                         >
-                            {rundenErgebnis.gameStateNachRunde?.phase === 'ende' || rundenErgebnis.gameStateNachRunde?.fischbestand <= 0
+                            {/* Multiplayer: the game always runs to the last round (no early end on collapse) */}
+                            {rundenErgebnis.gameStateNachRunde?.phase === 'ende' || (!isMultiplayer && rundenErgebnis.gameStateNachRunde?.fischbestand <= 0)
                                 ? 'View Final Results →'
                                 : `Continue to Round ${rundenErgebnis.runde + 1} →`
                             }

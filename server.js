@@ -484,19 +484,20 @@ function initGameState(room) {
 // simuliereRunde() in GamePage.jsx, sind reine Dev-Fallbacks und müssen bei
 // Änderungen hier manuell nachgezogen werden):
 //   1. Offene Auktionen/Listings der Vorrunde abschließen (auktionsähnlicher
-//      Marktplatz, siehe Codeabschnitt vor Step 1 unten)
-//   2. Bestellte Schiffe aus der Vorrunde ausliefern                    (Step 1)
-//   3. Soforthandel (Emergency Buy/Distress Sale), Betriebskosten,
-//      Fangerlös — je Team, mit laufender Verfolgung des Mindestkontostands
-//                                                                (Step 3–5)
-//   4. Zinsberechnung auf den niedrigsten Kontostand der Runde           (Step 6)
-//   5. Neubestellungen prüfen (Limit, Bausperre letzte Runde) und abbuchen
-//                                                                        (Step 7)
-//   6. Fischbestand fortschreiben (logistisches Wachstum)                (Step 8)
-//   7. Marktpreis fortschreiben und Net Worth aller Teams neu berechnen
-//                                                                (Step 9–10)
+//      Marktplatz, siehe Codeabschnitt vor Step 2 unten)
+//   2. KI-Entscheidungen                                                (Step 2)
+//   3. Je Team: Soforthandel (Emergency Buy/Distress Sale), Prüfung der
+//      Zonenzuteilung gegen die Flotte, Rohfang                    (Step 3–4a)
+//   4. Fangobergrenze: Gesamtfang ≤ Fischbestand (proportional)   (Step 5a)
+//   5. Je Team: Betriebskosten, Fangerlös (mit Verfolgung des Mindest-
+//      kontostands), Zinsen auf den niedrigsten Kontostand, Neubestellungen
+//      prüfen (Limit, Bausperre letzte Runde) und abbuchen          (Step 4b–7)
+//   6. Fischbestand fortschreiben (logistisches Wachstum, dezimal) (Step 8)
+//   7. Marktpreis fortschreiben                                         (Step 9)
+//   8. Bestellte Schiffe dieser Runde ausliefern                       (Step 9b)
+//   9. Net Worth aller Teams neu berechnen                            (Step 10)
 //   Danach: Rundensnapshot in verlauf sichern (Step 11) und Spielende
-//   prüfen → 'game-ended' bzw. 'round-complete' senden (Step 12).
+//   (nur nach der letzten Runde) → 'game-ended' bzw. 'round-complete' (Step 12).
 
 function processRound(room) {
   const gs = room.gameState
@@ -789,8 +790,10 @@ function processRound(room) {
   gs.roundDeliveries      = roundDeliveries
   gs.aiShipPurchases      = aiShipPurchases
 
-  // Step 12: Game end — max rounds reached or fish stock collapsed
-  const isOver = gs.runde >= gs.maxRunden || gs.fischbestand <= 0
+  // Step 12: Game end — always after the last round. A collapsed fishery does
+  // not end the game early (collapse = stock < 1 % of capacity, shown on the
+  // dashboard); the teams play on with the remaining stock.
+  const isOver = gs.runde >= gs.maxRunden
 
   // AI teams put surplus ships up on the marketplace for the upcoming decision phase
   // (skip when the game just ended — there's no further phase to bid in)

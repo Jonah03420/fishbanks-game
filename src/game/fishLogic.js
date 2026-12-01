@@ -17,6 +17,14 @@ export const GAME_CONFIG = {
   coastalCost: 150,          // $/ship/round — Coastal (max 15 fish/ship)
   deepSeaCost: 250,          // $/ship/round — Deep Sea (max 25 fish/ship)
   zinsRate: 0.02,            // 2%/round interest on minimum balance
+  kollapsSchwelle: 0.01,     // "collapse" = stock below 1 % of capacity (60 of 6,000 fish)
+}
+
+// Collapse = fish stock below kollapsSchwelle × capacity. Used for the dashboard
+// status / key moment and the simulation. It does NOT end the game: the game
+// always runs to the last round.
+export function istKollabiert(fischbestand, maxFisch = GAME_CONFIG.maxFischbestand) {
+  return fischbestand < GAME_CONFIG.kollapsSchwelle * maxFisch
 }
 
 // ─── Shared helpers ───────────────────────────────────────────────────────────

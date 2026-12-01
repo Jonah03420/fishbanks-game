@@ -1,5 +1,5 @@
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, BarChart, Bar, Cell } from 'recharts'
-import { GAME_CONFIG, berechneFischbestand } from '../game/fishLogic'
+import { GAME_CONFIG, berechneFischbestand, istKollabiert } from '../game/fishLogic'
 import { teamHex } from '../game/teamColors'
 import { IconMedal, IconRobot, IconTrophy } from '../components/icons'
 
@@ -34,7 +34,21 @@ function berechneOptimalesErgebnis(maxRunden, startFischbestand, params, numTeam
 
 function EndPage({ gameState, onRestart }) {
     const winner = [...gameState.teams].sort((a, b) => b.netWorth - a.netWorth)[0]
-    const kollabiert = gameState.fischbestand <= 0
+    // Collapse = stock below 1 % of capacity (GAME_CONFIG.kollapsSchwelle); the
+    // game no longer ends early, so collapse is a status + key moment here.
+    const maxFischK = gameState.params?.maxFishPopulation ?? GAME_CONFIG.maxFischbestand
+    const kollapsGrenze = Math.round(GAME_CONFIG.kollapsSchwelle * maxFischK)
+    const kollabiert = istKollabiert(gameState.fischbestand, maxFischK)
+    // First round after which the stock was below the threshold (verlauf holds the
+    // pre-round stock, so the post-round value is the next entry / the final stock)
+    const kollapsRunde = (() => {
+        const v = gameState.verlauf || []
+        for (let i = 0; i < v.length; i++) {
+            const nachher = v[i + 1]?.fischbestand ?? gameState.fischbestand
+            if (istKollabiert(nachher, maxFischK)) return v[i].runde
+        }
+        return null
+    })()
     const maxRunden = gameState.maxRunden || GAME_CONFIG.maxRunden
     const marketShipPrice = gameState.marketShipPrice || GAME_CONFIG.auctionPreis
 
@@ -187,6 +201,17 @@ function EndPage({ gameState, onRestart }) {
                                     </div>
                                 </div>
                             )}
+                            {kollapsRunde != null && (
+                                <div className="flex items-start gap-2 bg-red-500/20 rounded-lg p-2.5">
+                                    <div>
+                                        <div className="font-bold text-xs">Fishery Collapsed</div>
+                                        <div className="text-blue-300 text-xs">
+                                            Round {kollapsRunde}: stock fell below {kollapsGrenze.toLocaleString()} fish (1 % of capacity)
+                                            {!kollabiert && ` – recovered to ${Math.max(0, gameState.fischbestand).toLocaleString()} by the end`}
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
                             {groessterEinzelAbfall.runde > 0 && (
                                 groessterEinzelAbfall.delta > 150 ? (
                                     <div className="flex items-start gap-2 bg-orange-500/10 rounded-lg p-2.5">
@@ -234,7 +259,7 @@ function EndPage({ gameState, onRestart }) {
                                 <div>
                                     <div className="font-bold text-xs">Final Status</div>
                                     <div className="text-blue-300 text-xs">
-                                        {Math.max(0, gameState.fischbestand).toLocaleString()} fish – {kollabiert ? 'collapsed' : gameState.fischbestand >= maxFisch * 0.5 ? 'sustained' : 'low'}
+                                        {Math.max(0, gameState.fischbestand).toLocaleString()} fish – {kollabiert ? `collapsed (below ${kollapsGrenze} fish = 1 % of capacity)` : gameState.fischbestand >= maxFisch * 0.5 ? 'sustained' : 'low'}
                                     </div>
                                 </div>
                             </div>
@@ -323,15 +348,16 @@ function EndPage({ gameState, onRestart }) {
                                     </p>
                                 </div>
                             )}
-                            {!kollabiert && gameState.fischbestand < 30 && (
+                            {!kollabiert && kollapsRunde != null && (
                                 <div className="bg-orange-500/20 rounded-xl p-3">
-                                    <div className="font-bold text-sm mb-1">Barely Escaped Collapse</div>
+                                    <div className="font-bold text-sm mb-1">Collapsed, Then Recovering</div>
                                     <p className="text-xs text-blue-200">
-                                        The stock was at risk. Without a change in behavior, collapse would have followed.
+                                        The stock fell below 1 % of capacity in round {kollapsRunde} and only grew back slowly.
+                                        A depleted fishery needs many years to recover, even with little fishing.
                                     </p>
                                 </div>
                             )}
-                            {!kollabiert && gameState.fischbestand >= 30 && (
+                            {!kollabiert && kollapsRunde == null && (
                                 <div className="bg-green-500/20 rounded-xl p-3">
                                     <div className="font-bold text-sm mb-1">Sustainably Managed</div>
                                     <p className="text-xs text-blue-200">

@@ -16,6 +16,8 @@ const require = createRequire(path.join(REPO, 'package.json'))
 const { io } = require('socket.io-client')
 const FL = await import(pathToFileURL(path.join(REPO, 'src/game/fishLogic.js')).href)
 const { kiDecisionEasy, kiDecisionHard, berechneFischbestand, berechneFischbestandExakt } = FL
+// Collapse = stock below this fraction of capacity (GAME_CONFIG.kollapsSchwelle, since step 3a-2b)
+const KOLLAPS = FL.GAME_CONFIG.kollapsSchwelle ?? 0.01
 
 const PORT = 39000 + Math.floor(Math.random() * 1000)
 const URL = `http://localhost:${PORT}`
@@ -166,7 +168,7 @@ const summary = []
 try {
   for (const sc of SCENARIOS) {
     const violations = {}
-    const stats = { collapseRound: [], belowOnePct: [], finalFish: [], minFish: [], winnerNW: [], lastNW: [], meanNW: [], rounds: [], negBankTeams: 0 }
+    const stats = { collapseRound: [], endCollapsed: 0, finalFish: [], minFish: [], winnerNW: [], lastNW: [], meanNW: [], rounds: [], negBankTeams: 0 }
     let firstRounds = null
     for (let run = 0; run < RUNS; run++) {
       const { rounds } = await playGame(sc)
@@ -176,8 +178,9 @@ try {
       stats.rounds.push(last.runde)
       stats.finalFish.push(last.fishAfter)
       stats.minFish.push(Math.min(...rounds.map(r => r.fishAfter)))
-      const c = rounds.find(r => r.fishAfter <= 0); stats.collapseRound.push(c ? c.runde : null)
-      const low = rounds.find(r => r.fishAfter < 0.01 * r.params.maxFishPopulation); stats.belowOnePct.push(low ? low.runde : null)
+      const collapsed = r => r.fishAfter < KOLLAPS * r.params.maxFishPopulation
+      const c = rounds.find(collapsed); stats.collapseRound.push(c ? c.runde : null)
+      if (collapsed(last)) stats.endCollapsed++
       stats.meanNW.push(avg(last.teams.map(t => t.nw)))
       const nws = last.teams.map(t => t.nw).sort((a, b) => b - a)
       stats.winnerNW.push(nws[0]); stats.lastNW.push(nws[nws.length - 1])
@@ -191,12 +194,12 @@ try {
 }
 
 console.log(`\n### Summary over ${RUNS} runs per scenario\n`)
-console.log('| scenario | rounds played (avg) | collapsed runs (stock 0) | avg collapse round | runs < 1 % K | avg round < 1 % K | final fish avg (min–max) | min fish avg | winner NW avg | last-place NW avg | mean NW (all teams) | teams ending with negative bank |')
-console.log('|---|---|---|---|---|---|---|---|---|---|---|---|')
+console.log(`Collapse = stock below ${KOLLAPS * 100} % of capacity after a round.\n`)
+console.log('| scenario | rounds played (avg) | collapsed runs | avg collapse round | runs ending collapsed | final fish avg (min–max) | min fish avg | winner NW avg | last-place NW avg | mean NW (all teams) | teams ending with negative bank |')
+console.log('|---|---|---|---|---|---|---|---|---|---|---|')
 for (const { sc, stats } of summary) {
   const col = stats.collapseRound.filter(x => x != null)
-  const low = stats.belowOnePct.filter(x => x != null)
-  console.log(`| ${sc.key} | ${avg(stats.rounds).toFixed(1)} | ${col.length}/${RUNS} | ${col.length ? avg(col).toFixed(1) : '–'} | ${low.length}/${RUNS} | ${low.length ? avg(low).toFixed(1) : '–'} | ${fmt(avg(stats.finalFish))} (${fmt(Math.min(...stats.finalFish))}–${fmt(Math.max(...stats.finalFish))}) | ${fmt(avg(stats.minFish))} | ${fmt(avg(stats.winnerNW))} | ${fmt(avg(stats.lastNW))} | ${fmt(avg(stats.meanNW))} | ${stats.negBankTeams} |`)
+  console.log(`| ${sc.key} | ${avg(stats.rounds).toFixed(1)} | ${col.length}/${RUNS} | ${col.length ? avg(col).toFixed(1) : '–'} | ${stats.endCollapsed}/${RUNS} | ${fmt(avg(stats.finalFish))} (${fmt(Math.min(...stats.finalFish))}–${fmt(Math.max(...stats.finalFish))}) | ${fmt(avg(stats.minFish))} | ${fmt(avg(stats.winnerNW))} | ${fmt(avg(stats.lastNW))} | ${fmt(avg(stats.meanNW))} | ${stats.negBankTeams} |`)
 }
 console.log('\n### Invariant violations\n')
 for (const { sc, violations } of summary) {
