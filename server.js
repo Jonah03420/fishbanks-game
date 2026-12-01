@@ -558,6 +558,8 @@ function processRound(room) {
 
   // Steps 3–7: Per-team processing
   const aiShipPurchases = []
+  const fischbestandVor = gs.fischbestand
+  const plans = [] // per team: trades + allocation + raw catch (pass 1)
 
   for (let i = 0; i < gs.teams.length; i++) {
     const team = gs.teams[i]
@@ -591,8 +593,6 @@ function processRound(room) {
 
     // startBalance = balance after auction, before op costs (matches client roundSummary)
     const startBalance = team.bankBalance
-    let balance    = startBalance
-    let minBalance = balance
 
     // Step 4a: Zone allocation check — harbor + coastal + deep must equal the
     // fleet (after emergency trades). Unallocated ships go to the harbor; an
@@ -603,6 +603,33 @@ function processRound(room) {
       deep:    Math.max(0, dec.deepSeaShips ?? 0),
     }
     const alloc   = korrigiereZonenzuteilung(requested.harbor, requested.coastal, requested.deep, team.fleet)
+
+    // Raw (unrounded) catch from the pre-round stock; capped below once all
+    // teams are known.
+    const sqrtDensity = Math.sqrt(Math.max(0, fischbestandVor) / params.maxFishPopulation)
+    plans[i] = {
+      team, dec, startBalance, requested, alloc, quickBuyCost, quickSellIncome,
+      coastalRaw: alloc.coastal * 15 * sqrtDensity * wetterfaktor,
+      deepRaw:    alloc.deep    * 25 * sqrtDensity * wetterfaktor,
+    }
+  }
+
+  // Step 5a: Catch cap — the total catch of a round can never exceed the fish
+  // stock. Normally each zone catch is rounded; if the rounded total would
+  // exceed the stock, every team's catch is scaled down proportionally
+  // (factor = stock / raw total, rounded down so the sum stays ≤ stock).
+  const activePlans  = plans.filter(Boolean)
+  const roundedTotal = activePlans.reduce((sum, pl) => sum + Math.round(pl.coastalRaw) + Math.round(pl.deepRaw), 0)
+  const rawTotal     = activePlans.reduce((sum, pl) => sum + pl.coastalRaw + pl.deepRaw, 0)
+  const catchFactor  = roundedTotal > fischbestandVor && rawTotal > 0 ? Math.max(0, fischbestandVor) / rawTotal : 1
+  const zoneCatch    = raw => catchFactor < 1 ? Math.floor(raw * catchFactor) : Math.round(raw)
+
+  for (let i = 0; i < gs.teams.length; i++) {
+    const pl = plans[i]
+    if (!pl) continue
+    const { team, dec, startBalance, requested, alloc, quickBuyCost, quickSellIncome } = pl
+    let balance    = startBalance
+    let minBalance = balance
     const harbor  = alloc.harbor
     const coastal = alloc.coastal
     const deep    = alloc.deep
@@ -614,11 +641,9 @@ function processRound(room) {
     balance   -= opCosts
     minBalance = Math.min(minBalance, balance)
 
-    // Step 5: Fish catch + revenue
-    const density      = Math.max(0, gs.fischbestand) / params.maxFishPopulation
-    const sqrtDensity  = Math.sqrt(density)
-    const coastalCatch = Math.round(coastal * 15 * sqrtDensity * wetterfaktor)
-    const deepCatch    = Math.round(deep    * 25 * sqrtDensity * wetterfaktor)
+    // Step 5b: Fish catch (capped, see 5a) + revenue
+    const coastalCatch = zoneCatch(pl.coastalRaw)
+    const deepCatch    = zoneCatch(pl.deepRaw)
     const teamCatch    = coastalCatch + deepCatch
     const fishRevenue  = Math.round(teamCatch * params.fishPrice)
     balance           += fishRevenue
@@ -661,6 +686,8 @@ function processRound(room) {
       coastalFang: coastalCatch,
       deepSeaFang: deepCatch,
       fang: teamCatch,
+      // < 1 when the catch cap applied this round (same factor for every team)
+      catchFactor,
       wetterfaktor,
       fishRevenue,
       minBalance,
@@ -673,7 +700,6 @@ function processRound(room) {
   }
 
   // Step 8: Update fish stock — logistic growth after total catch removed
-  const fischbestandVor = gs.fischbestand
   gs.fischbestand = berechneFischbestand(gs.fischbestand, totalCatch, params)
 
   // Step 9: Marktpreis-Fortschreibung — vgl. Abschnitt 4.2 der Arbeit. Gab es

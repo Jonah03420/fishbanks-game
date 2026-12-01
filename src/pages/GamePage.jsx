@@ -1310,7 +1310,7 @@ function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode }) {
                                                 </div>
                                             )}
                                             <div className="flex justify-between text-blue-200">
-                                                <span>Fish caught: {s.fang} fish × {fishP}€/fish</span>
+                                                <span>Fish caught: {s.fang} fish × {fishP}€/fish{s.catchFactor != null && s.catchFactor < 1 ? ` (limited by fish stock: ${Math.round(s.catchFactor * 100)}% of normal catch)` : ''}</span>
                                                 <span className="text-green-300">+{s.fishRevenue.toLocaleString()}€</span>
                                             </div>
                                             <div className="flex justify-between text-blue-200">
