@@ -19,7 +19,7 @@ function ConnectionStatus({ connected }) {
   )
 }
 
-function SlotList({ slots, mySlotIndex }) {
+function SlotList({ slots, mySlotIndex, hostSlotIndex }) {
   return (
     <div className="space-y-2">
       {slots.map(slot => (
@@ -32,7 +32,7 @@ function SlotList({ slots, mySlotIndex }) {
           <ColorDot color={slot.color} />
           <span className="flex-1 font-medium">
             {slot.name}
-            {slot.slotIndex === 0 && !slot.isAI && (
+            {slot.slotIndex === hostSlotIndex && !slot.isAI && (
               <span className="text-xs text-yellow-300 ml-2">Host</span>
             )}
             {slot.slotIndex === mySlotIndex && !slot.isAI && (
@@ -93,16 +93,17 @@ export default function LobbyPage({ socket, connected, onStart, onBack, initialV
   const [error, setError] = useState('')
   const [room, setRoom] = useState(null)
   const [mySlotIndex, setMySlotIndex] = useState(null)
-  const [isHost, setIsHost] = useState(false)
+  // Derived from the server, so a host handover (Abschnitt 4.2) shows up here.
+  const isHost = room != null && mySlotIndex != null && room.hostSlotIndex === mySlotIndex
 
   useEffect(() => {
     if (!socket) return
 
     function onRoomCreated({ slotIndex, room: r }) {
-      setRoom(r); setMySlotIndex(slotIndex); setIsHost(true); setError(''); setView('waiting')
+      setRoom(r); setMySlotIndex(slotIndex); setError(''); setView('waiting')
     }
     function onRoomJoined({ slotIndex, room: r }) {
-      setRoom(r); setMySlotIndex(slotIndex); setIsHost(false); setError(''); setView('waiting')
+      setRoom(r); setMySlotIndex(slotIndex); setError(''); setView('waiting')
     }
     function onRoomUpdated({ room: r }) {
       setRoom(prev => prev?.code === r.code ? r : prev)
@@ -113,7 +114,7 @@ export default function LobbyPage({ socket, connected, onStart, onBack, initialV
       setError(message)
     }
     function onKicked() {
-      setRoom(null); setMySlotIndex(null); setIsHost(false); onBack()
+      setRoom(null); setMySlotIndex(null); onBack()
     }
     function onGameStarted({ gameState: gs, slotIndex: si }) {
       onStart(gs, si ?? mySlotIndex, room?.code)
@@ -160,7 +161,7 @@ export default function LobbyPage({ socket, connected, onStart, onBack, initialV
 
   function doLeave() {
     if (room && socket) socket.emit('leave-room', { roomCode: room.code })
-    setRoom(null); setMySlotIndex(null); setIsHost(false); onBack()
+    setRoom(null); setMySlotIndex(null); onBack()
   }
 
   function doStartGame() {
@@ -351,7 +352,7 @@ export default function LobbyPage({ socket, connected, onStart, onBack, initialV
               <p className="text-sm text-blue-300 font-medium mb-3">
                 Players ({humanCount} human · {aiCount} AI)
               </p>
-              <SlotList slots={room.slots} mySlotIndex={mySlotIndex} />
+              <SlotList slots={room.slots} mySlotIndex={mySlotIndex} hostSlotIndex={room.hostSlotIndex} />
             </div>
           </div>
 

@@ -273,10 +273,14 @@ function buildSlots(numTeams, hostSocketId, hostName, aiDifficulty) {
 }
 
 // Remove socketId and internal server fields before sending to clients
+// (the host is exposed as hostSlotIndex instead of its socket id, so clients can
+// follow a host handover).
 function sanitizeRoom(room) {
-  const { pendingDecisions: _pd, ...rest } = room
+  const { pendingDecisions: _pd, host, ...rest } = room
+  const hostSlot = room.slots.find(s => s.socketId === host)
   return {
     ...rest,
+    hostSlotIndex: hostSlot ? hostSlot.slotIndex : null,
     slots: room.slots.map(slot => ({
       ...slot,
       socketId: undefined,
@@ -838,7 +842,9 @@ io.on('connection', socket => {
     const incoming = asObject(settings)
 
     if ([10, 15, 20].includes(incoming.maxRounds)) prev.maxRounds = incoming.maxRounds
-    if (numberInRange(incoming.numTeams, 2, 6, true) !== undefined) {
+    // The host can't remove its own slot (possible after a host handover).
+    const hostSlotIndex = room.slots.find(s => s.socketId === room.host)?.slotIndex ?? 0
+    if (numberInRange(incoming.numTeams, 2, 6, true) !== undefined && incoming.numTeams > hostSlotIndex) {
       const oldCount = prev.numTeams
       const newCount = incoming.numTeams
       prev.numTeams = newCount
