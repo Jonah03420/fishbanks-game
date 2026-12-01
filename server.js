@@ -706,8 +706,9 @@ function processRound(room) {
   // in dieser Runde erfolgreiche Auktionsverkäufe, bewegt sich der Marktpreis
   // gewichtet (40/60) in Richtung des durchschnittlich erzielten
   // Auktionspreises. Ohne Verkäufe richtet er sich stattdessen nach Angebot/
-  // Nachfrage anhand der Gesamtflottengröße aller Teams (>15 Schiffe → −5%,
-  // <9 Schiffe → +5%). In beiden Fällen auf [150€, 1500€] begrenzt.
+  // Nachfrage anhand der Gesamtflottengröße aller Teams (> 3,75 · Teamzahl
+  // Schiffe → −5%, < 2,25 · Teamzahl → +5%; bei 4 Teams wie bisher >15 / <9).
+  // In beiden Fällen auf [150€, 1500€] begrenzt.
   const auctionSales = (gs.listingEvents || []).filter(e => e.erfolg)
   if (auctionSales.length > 0) {
     const totalRevenue   = auctionSales.reduce((s, e) => s + e.preis * (e.ships || 1), 0)
@@ -715,9 +716,12 @@ function processRound(room) {
     const avgPrice = totalRevenue / totalShipsSold
     gs.marketShipPrice = Math.max(150, Math.min(1500, Math.round((gs.marketShipPrice * 0.4 + avgPrice * 0.6) / 10) * 10))
   } else {
+    // Thresholds scale with the team count: > 3.75 and < 2.25 ships per team
+    // (= the original > 15 / < 9 ships for the default of 4 teams).
     const totalShips = gs.teams.reduce((s, t) => s + t.fleet, 0)
-    if (totalShips > 15) gs.marketShipPrice = Math.round(gs.marketShipPrice * 0.95 / 10) * 10
-    else if (totalShips < 9) gs.marketShipPrice = Math.round(gs.marketShipPrice * 1.05 / 10) * 10
+    const numTeams   = gs.teams.length
+    if (totalShips > 3.75 * numTeams) gs.marketShipPrice = Math.round(gs.marketShipPrice * 0.95 / 10) * 10
+    else if (totalShips < 2.25 * numTeams) gs.marketShipPrice = Math.round(gs.marketShipPrice * 1.05 / 10) * 10
     gs.marketShipPrice = Math.max(150, Math.min(1500, gs.marketShipPrice))
   }
 
