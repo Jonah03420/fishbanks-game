@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { IconGear, IconArrowRight } from '../components/icons'
+import { saveSession, clearSession } from '../game/session'
 
 const COLOR_HEX = {
   red: '#ef4444', yellow: '#eab308', green: '#22c55e',
@@ -99,10 +100,12 @@ export default function LobbyPage({ socket, connected, onStart, onBack, initialV
   useEffect(() => {
     if (!socket) return
 
-    function onRoomCreated({ slotIndex, room: r }) {
+    function onRoomCreated({ slotIndex, sessionToken, room: r }) {
+      saveSession(r.code, sessionToken)
       setRoom(r); setMySlotIndex(slotIndex); setError(''); setView('waiting')
     }
-    function onRoomJoined({ slotIndex, room: r }) {
+    function onRoomJoined({ slotIndex, sessionToken, room: r }) {
+      saveSession(r.code, sessionToken)
       setRoom(r); setMySlotIndex(slotIndex); setError(''); setView('waiting')
     }
     function onRoomUpdated({ room: r }) {
@@ -161,6 +164,7 @@ export default function LobbyPage({ socket, connected, onStart, onBack, initialV
 
   function doLeave() {
     if (room && socket) socket.emit('leave-room', { roomCode: room.code })
+    clearSession()
     setRoom(null); setMySlotIndex(null); onBack()
   }
 

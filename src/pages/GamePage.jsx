@@ -670,7 +670,7 @@ function IconDeepSea() {
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
-function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode }) {
+function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, initialWaitingForServer = false }) {
     const [humanDecisions, setHumanDecisions] = useState({})
     const [currentHarbor, setCurrentHarbor] = useState(0)
     const [currentCoastal, setCurrentCoastal] = useState(0)
@@ -684,7 +684,8 @@ function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode }) {
     const [activeTab, setActiveTab] = useState('dashboard')
     const [devToast, setDevToast] = useState(false)
     const [buyConfirm, setBuyConfirm] = useState(false)
-    const [waitingForServer, setWaitingForServer] = useState(false)
+    // true after a rejoin when this round's decision was already submitted
+    const [waitingForServer, setWaitingForServer] = useState(initialWaitingForServer)
     const [submittedCount, setSubmittedCount] = useState(0)
     const [totalPlayers, setTotalPlayers] = useState(0)
     const [pendingBuys, setPendingBuys] = useState(0)

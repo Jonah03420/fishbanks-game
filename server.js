@@ -5,6 +5,7 @@ import cors from 'cors'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import process from 'node:process'
+import { randomUUID } from 'node:crypto'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 import {
@@ -278,13 +279,14 @@ function buildSlots(numTeams, hostSocketId, hostName, aiDifficulty) {
 // follow a host handover).
 function sanitizeRoom(room) {
   const { pendingDecisions: _pd, host, ...rest } = room
-  const hostSlot = room.slots.find(s => s.socketId === host)
+  const hostSlot = host ? room.slots.find(s => s.socketId === host) : undefined
   return {
     ...rest,
     hostSlotIndex: hostSlot ? hostSlot.slotIndex : null,
     slots: room.slots.map(slot => ({
       ...slot,
       socketId: undefined,
+      sessionToken: undefined,
       disconnectedName: undefined,
     }))
   }
@@ -836,12 +838,14 @@ io.on('connection', socket => {
       pendingDecisions: {},
     }
 
+    room.slots[0].sessionToken = randomUUID()
     rooms.set(roomCode, room)
     socket.join(roomCode)
 
     socket.emit('room-created', {
       roomCode,
       slotIndex: 0,
+      sessionToken: room.slots[0].sessionToken,
       room: sanitizeRoom(room)
     })
 
@@ -894,12 +898,14 @@ io.on('connection', socket => {
     aiSlot.isAI = false
     aiSlot.isConnected = true
     aiSlot.joinedAt = Date.now()
+    aiSlot.sessionToken = randomUUID()
     room.lastActivity = Date.now()
 
     socket.join(code)
 
     socket.emit('room-joined', {
       slotIndex: aiSlot.slotIndex,
+      sessionToken: aiSlot.sessionToken,
       room: sanitizeRoom(room)
     })
 
@@ -1196,6 +1202,31 @@ io.on('connection', socket => {
   })
 
   // ── disconnect ──────────────────────────────────────────────────────────────
+  // ── rejoin-room ─────────────────────────────────────────────────────────────
+  // A player whose connection dropped during a running game gets their team
+  // back from the AI. The client sends the session token(s) it stored at
+  // create/join. takeover=true is only sent for the token of the same browser
+  // tab (sessionStorage): then a still-registered, stale socket of that slot is
+  // replaced. Tokens from other tabs (localStorage) only work for a slot whose
+  // player is currently disconnected, so a second tab can't steal a live team.
+  safeOn(socket, 'rejoin-room', ({ sessions }) => {
+    const list = Array.isArray(sessions) ? sessions.slice(0, 5) : []
+    for (const entry of list) {
+      const { roomCode, token, takeover } = asObject(entry)
+      if (typeof token !== 'string' || token.length < 10) continue
+      const code = normalizeRoomCode(roomCode)
+      const room = rooms.get(code)
+      if (!room || room.phase !== 'game' || !room.gameState) continue
+      const slot = room.slots.find(s => s.sessionToken === token)
+      if (!slot) continue
+      if (slot.socketId && slot.socketId !== socket.id && takeover !== true) continue
+
+      rejoinSlot(socket, room, slot)
+      return
+    }
+    socket.emit('rejoin-failed', { reason: 'NO_ACTIVE_SESSION' })
+  })
+
   safeOn(socket, 'disconnect', () => {
     console.log(`Socket ${socket.id} disconnected`)
     rooms.forEach(room => {
@@ -1213,6 +1244,58 @@ function releaseOtherSlots(socket, exceptCode) {
     if (code !== exceptCode && room.slots.some(s => s.socketId === socket.id)) codes.push(code)
   })
   for (const code of codes) handleLeave(socket, code, true)
+}
+
+// Broadcasts how many connected human teams have submitted this round.
+function emitDecisionStatus(room, slotIndex = null) {
+  const humanSlots     = room.slots.filter(s => !s.isAI && s.socketId)
+  const submittedCount = humanSlots.filter(s => room.pendingDecisions[s.slotIndex] !== undefined).length
+  io.to(room.code).emit('decision-received', { slotIndex, submitted: submittedCount, total: humanSlots.length })
+  return { submittedCount, total: humanSlots.length }
+}
+
+// Gives a slot back to the reconnected player: the AI hands the team back,
+// a decision already stored for the current round is kept.
+function rejoinSlot(socket, room, slot) {
+  const code = room.code
+  const team = room.gameState.teams[slot.slotIndex]
+
+  // A stale socket of the same slot (connection not yet timed out) is detached
+  // without running the leave logic.
+  if (slot.socketId && slot.socketId !== socket.id) {
+    const old = io.sockets.sockets.get(slot.socketId)
+    if (old) {
+      old.leave(code)
+      old.emit('kicked', { reason: 'This team was opened in another window.' })
+    }
+  }
+  releaseOtherSlots(socket, code)
+
+  slot.socketId    = socket.id
+  slot.isAI        = false
+  slot.isConnected = true
+  if (team) {
+    slot.name = team.name
+    team.istKI = false
+    team.disconnectedHuman = false
+  }
+  // No connected host (room was paused, or host is gone): the rejoining player takes over
+  const hostConnected = room.slots.some(s => !s.isAI && s.socketId && s.socketId === room.host)
+  if (!hostConnected) room.host = socket.id
+  room.lastActivity = Date.now()
+  socket.join(code)
+
+  const alreadySubmitted = room.pendingDecisions[slot.slotIndex] !== undefined
+  socket.emit('rejoined', {
+    roomCode: code,
+    slotIndex: slot.slotIndex,
+    gameState: room.gameState,
+    alreadySubmitted,
+    serverNow: Date.now(),
+  })
+  emitDecisionStatus(room, alreadySubmitted ? slot.slotIndex : null)
+  io.to(code).emit('listings-updated', { listings: room.gameState.auctionListings || [], teams: room.gameState.teams })
+  console.log(`${slot.name} rejoined room ${code} as slot ${slot.slotIndex}${alreadySubmitted ? ' (decision kept)' : ''}`)
 }
 
 // ─── Leave Helper ─────────────────────────────────────────────────────────────
@@ -1246,13 +1329,27 @@ function handleLeave(socket, roomCode, voluntary = false) {
     }
   }
 
-  // Always replace slot with AI placeholder
+  // Always replace slot with AI placeholder. The session token survives an
+  // involuntary disconnect during a game, so the player can rejoin (see
+  // rejoin-room); leaving voluntarily or in the lobby ends the session.
   slot.name = AI_NAMES[slot.slotIndex] || `AI Team ${slot.slotIndex + 1}`
   slot.socketId = null
   slot.isAI = true
   slot.isConnected = false
+  if (voluntary || !inActiveGame) slot.sessionToken = null
 
   socket.leave(code)
+
+  const humansLeft = room.slots.some(s => !s.isAI && s.socketId)
+  // Last human dropped out of a running game involuntarily: keep the room
+  // paused (no host, no round processing) so they can rejoin. The cleanup
+  // interval deletes it if nobody comes back.
+  if (!humansLeft && inActiveGame && !voluntary) {
+    room.host = null
+    room.lastActivity = Date.now()
+    console.log(`Room ${code} paused: no connected players (waiting for rejoin)`)
+    return
+  }
 
   // Reassign host if needed
   if (room.host === socket.id) {
@@ -1272,6 +1369,9 @@ function handleLeave(socket, roomCode, voluntary = false) {
       rooms.delete(code)
       return
     }
+    // Tell the others: submitted counter and the team now shown as AI
+    emitDecisionStatus(room)
+    io.to(code).emit('listings-updated', { listings: room.gameState.auctionListings || [], teams: room.gameState.teams })
     const allSubmitted = humanSlots.every(s => room.pendingDecisions[s.slotIndex] !== undefined)
     if (allSubmitted) {
       try {
@@ -1303,6 +1403,8 @@ setInterval(() => {
 
     if (room.phase === 'lobby' && !hasHumanPlayers(room) && idle > TEN_MIN) {
       shouldDelete = true
+    } else if (room.phase === 'game' && !hasHumanPlayers(room) && idle > FIFTEEN_MIN) {
+      shouldDelete = true // paused game nobody rejoined
     } else if (room.phase === 'ended' && idle > FIFTEEN_MIN) {
       shouldDelete = true
     } else if (idle > SIXTY_MIN) {

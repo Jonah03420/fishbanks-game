@@ -1,10 +1,11 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import StartPage from './pages/StartPage'
 import LobbyPage from './pages/LobbyPage'
 import GamePage from './pages/GamePage'
 import EndPage from './pages/EndPage'
 import AdminPage from './pages/AdminPage'
 import { useSocket } from './hooks/useSocket'
+import { rejoinCandidates, clearSession, forgetRoom } from './game/session'
 
 function App() {
   const { socket, connected } = useSocket()
@@ -14,6 +15,12 @@ function App() {
   const [adminReturnPhase, setAdminReturnPhase] = useState('start')
   const [mySlotIndex, setMySlotIndex] = useState(null)
   const [roomCode, setRoomCode] = useState(null)
+  // Rejoin after a lost connection (see src/game/session.js)
+  const [gameKey, setGameKey] = useState(0)            // remounts GamePage after a rejoin
+  const [rejoinWaiting, setRejoinWaiting] = useState(false)
+  const [notice, setNotice] = useState(null)           // { kind: 'ok' | 'warn', text }
+  const phaseRef = useRef(phase)
+  useEffect(() => { phaseRef.current = phase }, [phase])
 
   function handleGameStart(serverGS, slotIndex, rCode) {
     setMySlotIndex(slotIndex)
@@ -23,6 +30,7 @@ function App() {
   }
 
   function handleRestart() {
+    clearSession()
     setGameState(null)
     setMySlotIndex(null)
     setRoomCode(null)
@@ -60,6 +68,7 @@ function App() {
 
     function onGameEnded({ gameState: gs }) {
       if (!roomCode) return
+      forgetRoom(roomCode)
       setGameState(gs)
       setPhase('ended')
     }
@@ -72,12 +81,71 @@ function App() {
     }
   }, [socket, roomCode])
 
+  // ── Rejoin: on every (re)connect, offer the stored sessions to the server ──
+  useEffect(() => {
+    if (!socket) return
+    let triedOwnToken = null
+    function tryRejoin() {
+      const sessions = rejoinCandidates()
+      triedOwnToken = sessions.find(x => x.takeover)?.token ?? null
+      if (sessions.length > 0) socket.emit('rejoin-room', { sessions })
+    }
+    function onRejoined({ roomCode: code, slotIndex, gameState: gs, alreadySubmitted }) {
+      setMySlotIndex(slotIndex)
+      setRoomCode(code)
+      setGameState({ ...gs, playerIndex: slotIndex })
+      setRejoinWaiting(!!alreadySubmitted)
+      setGameKey(k => k + 1)
+      setPhase('game')
+      setNotice({ kind: 'ok', text: alreadySubmitted
+        ? 'Reconnected – your team is back. Your decision for this round was kept.'
+        : 'Reconnected – your team is back under your control.' })
+    }
+    function onRejoinFailed() {
+      // Forget only the token that was offered (a new room may exist by now)
+      if (triedOwnToken) clearSession(triedOwnToken)
+      // Still on the game screen of a game we can't return to: don't hang there
+      if (phaseRef.current !== 'game') return
+      setNotice({ kind: 'warn', text: 'Connection lost – your team is now played by the AI.' })
+      setPhase('start')
+    }
+    function onKicked({ reason } = {}) {
+      if (phaseRef.current !== 'game') return
+      setNotice({ kind: 'warn', text: reason || 'You were removed from the game.' })
+      setPhase('start')
+    }
+    socket.on('connect', tryRejoin)
+    socket.on('rejoined', onRejoined)
+    socket.on('rejoin-failed', onRejoinFailed)
+    socket.on('kicked', onKicked)
+    if (socket.connected) tryRejoin()
+    return () => {
+      socket.off('connect', tryRejoin)
+      socket.off('rejoined', onRejoined)
+      socket.off('rejoin-failed', onRejoinFailed)
+      socket.off('kicked', onKicked)
+    }
+  }, [socket])
+
+  useEffect(() => {
+    if (!notice) return
+    const t = setTimeout(() => setNotice(null), notice.kind === 'ok' ? 4000 : 8000)
+    return () => clearTimeout(t)
+  }, [notice])
+
+  const noticeBanner = notice && (
+    <div role="status" className={`fixed top-3 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl shadow-lg text-sm font-medium text-white ${notice.kind === 'ok' ? 'bg-green-600' : 'bg-orange-600'}`}>
+      {notice.text}
+    </div>
+  )
+
   if (phase === 'admin') {
     return <AdminPage onBack={() => setPhase(adminReturnPhase)} />
   }
 
   return (
     <div className="w-full h-full">
+      {noticeBanner}
       {phase === 'start' && (
         <StartPage
           connected={connected}
@@ -98,6 +166,8 @@ function App() {
       )}
       {phase === 'game' && gameState && (
         <GamePage
+          key={gameKey}
+          initialWaitingForServer={rejoinWaiting}
           gameState={gameState}
           setGameState={setGameState}
           socket={socket}
