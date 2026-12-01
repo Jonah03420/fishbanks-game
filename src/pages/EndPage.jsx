@@ -7,7 +7,9 @@ function TeamDot({ farbe }) {
     return <span className="inline-block w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: teamHex(farbe) }} />
 }
 
-function berechneOptimalesErgebnis(maxRunden, startFischbestand, params) {
+// Reference scenario ("conservative play"): every team sends 1 of its ships to
+// the deep sea each round. Scales with the number of teams in the game.
+function berechneOptimalesErgebnis(maxRunden, startFischbestand, params, numTeams = 4) {
     let fischbestand = startFischbestand
     const startingCapital = params?.startingCapital ?? GAME_CONFIG.startGuthaben
     let totalGuthaben = startingCapital
@@ -15,13 +17,13 @@ function berechneOptimalesErgebnis(maxRunden, startFischbestand, params) {
     const opCost = params?.deepSeaCost ?? GAME_CONFIG.deepSeaCost
 
     for (let r = 1; r <= maxRunden && fischbestand > 0; r++) {
-        // Optimal: each of 4 teams sends 1 of 3 ships (conservative, ~33% capacity)
-        const ausgesandtGesamt = 4  // 1 ship per team × 4 teams
+        // Conservative: each team sends 1 of its 3 ships (~33% capacity)
+        const ausgesandtGesamt = numTeams  // 1 ship per team
         const maxFisch = params?.maxFishPopulation ?? GAME_CONFIG.maxFischbestand
         const dichte = fischbestand / maxFisch
         const eff = 25 * Math.sqrt(Math.max(0, dichte))
         const gesamtFang = Math.min(ausgesandtGesamt * eff, fischbestand)
-        const perTeamFang = gesamtFang / 4
+        const perTeamFang = gesamtFang / numTeams
         const gewinn = perTeamFang * fishPrice - 1 * opCost
         totalGuthaben += gewinn
         fischbestand = berechneFischbestand(fischbestand, Math.round(gesamtFang), params)
@@ -50,7 +52,7 @@ function EndPage({ gameState, onRestart }) {
     const numTeams = gameState.teams.length
     const sustainabilityScore = Math.round((Math.max(0, gameState.fischbestand) / maxFisch) * 100)
 
-    const optimal = berechneOptimalesErgebnis(maxRunden, gameState.params?.startingFishStock ?? GAME_CONFIG.startFischbestand, gameState.params)
+    const optimal = berechneOptimalesErgebnis(maxRunden, gameState.params?.startingFishStock ?? GAME_CONFIG.startFischbestand, gameState.params, numTeams)
 
     const maxNW = Math.max(...gameState.teams.map(t => t.netWorth), 0)
     const niceStep = maxNW <= 5000 ? 1000 : maxNW <= 15000 ? 3000 : maxNW <= 50000 ? 10000 : 15000
@@ -141,7 +143,7 @@ function EndPage({ gameState, onRestart }) {
                             <div>Rank {spielerRang} / {numTeams}</div>
                         </div>
                         <div className="bg-white/10 rounded-lg px-2 py-1.5">
-                            <div className="text-white font-bold text-xs">Optimum (33%)</div>
+                            <div className="text-white font-bold text-xs" title={`Reference: each of the ${numTeams} teams fishes with 1 ship in the deep sea every round`}>Optimum (33%)</div>
                             <div>{optimal.endFischbestand.toLocaleString()} fish</div>
                             <div>{optimal.endGuthaben.toLocaleString()}€</div>
                         </div>

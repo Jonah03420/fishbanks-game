@@ -373,6 +373,23 @@ export default function LobbyPage({ socket, connected, onStart, onBack, initialV
             {isHost ? (
               <>
                 <div>
+                  <label className="block text-xs font-bold text-blue-400 uppercase tracking-wider mb-2">Teams</label>
+                  <div className="grid grid-cols-5 gap-2">
+                    {[2, 3, 4, 5, 6].map(n => {
+                      // Slots taken by players can't be removed (server enforces this too)
+                      const minTeams = Math.max(2, ...room.slots.filter(sl => !sl.isAI).map(sl => sl.slotIndex + 1))
+                      const disabled = n < minTeams
+                      return (
+                        <button key={n} onClick={() => changeSetting('numTeams', n)} disabled={disabled}
+                          title={disabled ? 'Slot taken by a player' : `${n} teams (free slots are played by AI)`}
+                          className={`py-3 rounded-xl font-bold text-sm transition-colors disabled:opacity-30 disabled:cursor-not-allowed ${s.numTeams === n ? 'bg-green-500 text-white' : 'bg-white/10 hover:bg-white/20 text-blue-200'}`}>
+                          {n}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+                <div>
                   <label className="block text-xs font-bold text-blue-400 uppercase tracking-wider mb-2">Rounds</label>
                   <div className="grid grid-cols-3 gap-2">
                     {[10, 15, 20].map(r => (

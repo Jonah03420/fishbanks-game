@@ -932,9 +932,12 @@ io.on('connection', socket => {
     const incoming = asObject(settings)
 
     if ([10, 15, 20].includes(incoming.maxRounds)) prev.maxRounds = incoming.maxRounds
-    // The host can't remove its own slot (possible after a host handover).
-    const hostSlotIndex = room.slots.find(s => s.socketId === room.host)?.slotIndex ?? 0
-    if (numberInRange(incoming.numTeams, 2, 6, true) !== undefined && incoming.numTeams > hostSlotIndex) {
+    // Team count 2–6. Slots held by human players (incl. the host) can't be
+    // removed: the count can only go down to the highest occupied slot + 1.
+    const minTeams = Math.max(2, ...room.slots.filter(s => !s.isAI).map(s => s.slotIndex + 1))
+    if (numberInRange(incoming.numTeams, 2, 6, true) !== undefined && incoming.numTeams < minTeams) {
+      socket.emit('error', { code: 'SLOTS_OCCUPIED', message: `At least ${minTeams} teams: those slots are taken by players.` })
+    } else if (numberInRange(incoming.numTeams, 2, 6, true) !== undefined) {
       const oldCount = prev.numTeams
       const newCount = incoming.numTeams
       prev.numTeams = newCount
@@ -953,15 +956,7 @@ io.on('connection', socket => {
           })
         }
       } else if (newCount < oldCount) {
-        room.slots.slice(newCount).forEach(slot => {
-          if (!slot.isAI && slot.socketId) {
-            const kickedSocket = io.sockets.sockets.get(slot.socketId)
-            if (kickedSocket) {
-              kickedSocket.leave(code)
-              kickedSocket.emit('kicked', { reason: 'Slot removed by host.' })
-            }
-          }
-        })
+        // Only AI slots are removed here (see minTeams check above).
         room.slots = room.slots.slice(0, newCount)
         room.slots.forEach((s, i) => { s.slotIndex = i })
       }
