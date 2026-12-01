@@ -1090,7 +1090,8 @@ io.on('connection', socket => {
 
     const team = room.gameState.teams[slot.slotIndex]
     if (!team) return
-    const count = Math.max(1, parseInt(ships) || 1)
+    const count = parseInt(ships)
+    if (!Number.isInteger(count) || count < 1) return // 0 / invalid ships: rejected (was silently 1)
     const price = Math.max(1, parseInt(askingPrice) || 1)
     if (team.fleet - count < 1) return // must keep ≥1 ship
 
