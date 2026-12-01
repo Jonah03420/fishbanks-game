@@ -220,7 +220,12 @@ function EndPage({ gameState, onRestart }) {
                                     <div>
                                         <div className="font-bold text-xs">Auctions this game</div>
                                         <div className="text-blue-300 text-xs">
-                                            {gameState.auctionHistory.length} ship{gameState.auctionHistory.length !== 1 ? 's' : ''} at avg {Math.round(gameState.auctionHistory.reduce((s, e) => s + e.preis, 0) / gameState.auctionHistory.length).toLocaleString()}€
+                                            {(() => {
+                                                // preis = price of the whole lot → average per ship = Σ preis / Σ ships
+                                                const ships = gameState.auctionHistory.reduce((n, e) => n + (e.ships || 1), 0)
+                                                const total = gameState.auctionHistory.reduce((n, e) => n + e.preis, 0)
+                                                return `${ships} ship${ships !== 1 ? 's' : ''} at avg ${Math.round(total / ships).toLocaleString()}€/ship`
+                                            })()}
                                         </div>
                                     </div>
                                 </div>

@@ -9,6 +9,7 @@ import {
 } from '../game/fishLogic'
 import { teamHex } from '../game/teamColors'
 import { syncServerClock, serverNow } from '../game/serverClock'
+import { shipsLabel, lotPrice, lotLabel } from '../game/listingFormat'
 import {
     IconAlertTriangle, IconCheck, IconClipboard, IconFish, IconFishingRod,
     IconGavel, IconHourglass, IconNewspaper, IconPlug, IconRobot, IconShip,
@@ -526,10 +527,10 @@ function AuctionListingCard({ listing, mySlotIndex, myBalance, socket, roomCode 
         return (
             <div className="bg-green-900/30 border border-green-400/30 rounded-lg p-3">
                 <div className="text-xs text-blue-300 mb-1 flex items-center gap-1.5">
-                    <TeamDot farbe={listing.sellerFarbe} />{listing.sellerName} — {listing.ships} ship{listing.ships !== 1 ? 's' : ''} @ {listing.askingPrice.toLocaleString()}€
+                    <TeamDot farbe={listing.sellerFarbe} />{listing.sellerName} — {shipsLabel(listing.ships)}, asking {lotPrice(listing.ships, listing.askingPrice)}
                 </div>
                 <div className="text-sm font-bold text-green-300 flex items-center gap-1.5">
-                    <IconCheck className="w-3.5 h-3.5" /> Sold to {listing.resolution?.buyerName} for {listing.resolution?.price.toLocaleString()}€
+                    <IconCheck className="w-3.5 h-3.5" /> Sold to {listing.resolution?.buyerName} for {lotPrice(listing.ships, listing.resolution?.price)}
                 </div>
             </div>
         )
@@ -539,7 +540,7 @@ function AuctionListingCard({ listing, mySlotIndex, myBalance, socket, roomCode 
         return (
             <div className="bg-white/5 border border-white/10 rounded-lg p-3 opacity-60">
                 <div className="text-xs text-blue-300 mb-1">
-                    {listing.sellerFarbe} {listing.sellerName} — {listing.ships} ship{listing.ships !== 1 ? 's' : ''} @ {listing.askingPrice.toLocaleString()}€
+                    {listing.sellerFarbe} {listing.sellerName} — {shipsLabel(listing.ships)}, asking {lotPrice(listing.ships, listing.askingPrice)}
                 </div>
                 <div className="text-sm text-blue-400">↩️ No bids — ship returned to seller</div>
             </div>
@@ -553,7 +554,7 @@ function AuctionListingCard({ listing, mySlotIndex, myBalance, socket, roomCode 
                     <div className="text-xs font-bold text-white">
                         {listing.sellerFarbe} {listing.sellerName} — {listing.ships} ship{listing.ships !== 1 ? 's' : ''}
                     </div>
-                    <div className="text-xs text-blue-300">asking {listing.askingPrice.toLocaleString()}€</div>
+                    <div className="text-xs text-blue-300">asking {lotPrice(listing.ships, listing.askingPrice)}</div>
                 </div>
                 <div className="shrink-0 ml-2">
                     {isSeller && !hasBid && (
@@ -574,7 +575,7 @@ function AuctionListingCard({ listing, mySlotIndex, myBalance, socket, roomCode 
 
             {hasBid && (
                 <div className="text-xs text-blue-200 mb-2">
-                    Top bid: <span className="font-bold text-white">{listing.topBid.toLocaleString()}€</span>
+                    Top bid: <span className="font-bold text-white">{lotPrice(listing.ships, listing.topBid)}</span>
                     {' '}by <span className="text-blue-300">{listing.topBidderName}</span>
                 </div>
             )}
@@ -604,7 +605,7 @@ function AuctionListingCard({ listing, mySlotIndex, myBalance, socket, roomCode 
                         value={bidInput}
                         onChange={e => setBidInput(e.target.value)}
                         onKeyDown={e => e.key === 'Enter' && placeBid()}
-                        placeholder={`≥ ${minNext.toLocaleString()}€`}
+                        placeholder={`≥ ${minNext.toLocaleString()}€${listing.ships > 1 ? ' total' : ''}`}
                         className={`flex-1 bg-white/10 border rounded px-2 py-1 text-xs min-w-0 ${
                             (parseInt(bidInput) || 0) > maxBid ? 'border-red-400/50 text-red-300' : 'border-white/20 text-white'
                         }`}
@@ -1100,7 +1101,7 @@ function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, init
                     if (!old) {
                         const isMine = listing.sellerName === myTeamName
                         if (!isMine) {
-                            toasts.push({ id: `${listing.id}-new`, type: 'new', msg: `${listing.sellerName} listed ${listing.ships} ship${listing.ships > 1 ? 's' : ''} for ${listing.askingPrice.toLocaleString()}€` })
+                            toasts.push({ id: `${listing.id}-new`, type: 'new', msg: `${listing.sellerName} listed ${lotLabel(listing.ships, listing.askingPrice)}` })
                         }
                     } else {
                         const topBidChanged = listing.topBid != null && listing.topBid !== (old.topBid ?? null)
@@ -1390,7 +1391,7 @@ function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, init
                             ;(rundenErgebnis.listingEvents || []).forEach((ev, i) => items.push({
                                 key: `list-${i}`, Icon: IconClipboard, color: ev.erfolg ? 'text-indigo-200' : 'text-blue-400',
                                 text: ev.erfolg
-                                    ? `${ev.ships} ship${ev.ships !== 1 ? 's' : ''} from ${ev.sellerName} sold to ${ev.kaeufer} for ${ev.preis.toLocaleString()}€`
+                                    ? `${shipsLabel(ev.ships)} from ${ev.sellerName} sold to ${ev.kaeufer} for ${lotPrice(ev.ships, ev.preis)}`
                                     : `${ev.ships} ship${ev.ships !== 1 ? 's' : ''} from ${ev.sellerName} – no qualifying bid, returned to seller`
                             }))
 
@@ -2087,7 +2088,7 @@ function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, init
                                                 <div className="text-xs font-bold text-indigo-200 mb-2">List Ships for Sale</div>
                                                 <div className="flex gap-2 items-end mb-2 flex-wrap">
                                                     <div>
-                                                        <div className="text-xs text-blue-400 mb-1">Asking price (€)</div>
+                                                        <div className="text-xs text-blue-400 mb-1">{newListingCount > 1 ? 'Asking price (€, total)' : 'Asking price (€)'}</div>
                                                         <input
                                                             type="number"
                                                             min={1}
@@ -2108,6 +2109,9 @@ function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, init
                                                             className="w-16 bg-white/10 border border-white/20 rounded px-2 py-1 text-sm text-white"
                                                         />
                                                     </div>
+                                                    {newListingCount > 1 && Number(newListingPrice) > 0 && (
+                                                        <div className="text-xs text-blue-300 pb-1.5">= {Math.round(newListingPrice / newListingCount).toLocaleString()} €/ship</div>
+                                                    )}
                                                     <button
                                                         onClick={handleListShip}
                                                         className="bg-indigo-500/40 hover:bg-indigo-500/60 border border-indigo-400/40 text-xs font-bold px-4 py-1.5 rounded-lg transition-colors text-indigo-100"
@@ -2430,7 +2434,7 @@ function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, init
                                                 {ev.ships || 1} ship{(ev.ships || 1) !== 1 ? 's' : ''}
                                                 {ev.sellerName ? ` (${ev.sellerName})` : ''} → {ev.kaeufer}
                                             </span>
-                                            <span className="text-yellow-300">{ev.preis.toLocaleString()}€</span>
+                                            <span className="text-yellow-300">{lotPrice(ev.ships, ev.preis)}</span>
                                         </div>
                                     ))}
                                 </div>

@@ -324,10 +324,12 @@ export function kiAuctionBidDecision(team, listing, gameState, params) {
   const gameProgress = runde / maxRoundsVal
   const refPrice = marketShipPrice ?? GAME_CONFIG.auctionPreis
   const isHard = team.aiDifficulty === 'hard'
+  // A listing's price is for the whole lot; the AI values it per ship.
+  const ships = Math.max(1, listing.ships || 1)
 
   if (density < 0.30) return null                              // fishery too thin to expand into
   if (gameProgress > (isHard ? 0.60 : 0.55)) return null        // too late to bother
-  if ((team.fleet ?? 0) >= 10) return null                      // avoid runaway hoarding
+  if ((team.fleet ?? 0) + ships > 10) return null               // avoid runaway hoarding (max 10 ships)
   if (team.bankBalance < listing.askingPrice) return null
 
   // Easy AI is reactive and imperfect — sometimes just doesn't bother
@@ -335,7 +337,8 @@ export function kiAuctionBidDecision(team, listing, gameState, params) {
 
   const ceilingMultiplier = isHard ? 1.15 : 1.0
   const densityBonus = (isHard ? 0.10 : 0.05) * density
-  const maxWillingToPay = Math.round(refPrice * (ceilingMultiplier + densityBonus))
+  const maxPerShip = Math.round(refPrice * (ceilingMultiplier + densityBonus))
+  const maxWillingToPay = maxPerShip * ships
 
   const currentTop = listing.topBid ?? (listing.askingPrice - 1)
   const step = Math.max(10, Math.round(refPrice * 0.02))
