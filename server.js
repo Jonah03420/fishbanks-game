@@ -702,13 +702,16 @@ function processRound(room) {
   // Step 9: Marktpreis-Fortschreibung — vgl. Abschnitt 4.2 der Arbeit. Gab es
   // in dieser Runde erfolgreiche Auktionsverkäufe, bewegt sich der Marktpreis
   // gewichtet (40/60) in Richtung des durchschnittlich erzielten
-  // Auktionspreises. Ohne Verkäufe richtet er sich stattdessen nach Angebot/
-  // Nachfrage anhand der Gesamtflottengröße aller Teams (> 3,75 · Teamzahl
-  // Schiffe → −5%, < 2,25 · Teamzahl → +5%; bei 4 Teams wie bisher >15 / <9).
+  // Auktionspreises pro Schiff (Σ Zuschlagspreise / Σ verkaufte Schiffe).
+  // Ohne Verkäufe richtet er sich stattdessen nach Angebot/Nachfrage anhand
+  // der Gesamtflottengröße aller Teams (> 3,75 · Teamzahl Schiffe → −5%,
+  // < 2,25 · Teamzahl → +5%; bei 4 Teams wie bisher >15 / <9).
   // In beiden Fällen auf [150€, 1500€] begrenzt.
   const auctionSales = (gs.listingEvents || []).filter(e => e.erfolg)
   if (auctionSales.length > 0) {
-    const totalRevenue   = auctionSales.reduce((s, e) => s + e.preis * (e.ships || 1), 0)
+    // e.preis is the price of the whole listing (the winning bid is paid once
+    // for all its ships), so the average price per ship is Σ preis / Σ ships.
+    const totalRevenue   = auctionSales.reduce((s, e) => s + e.preis, 0)
     const totalShipsSold = auctionSales.reduce((s, e) => s + (e.ships || 1), 0)
     const avgPrice = totalRevenue / totalShipsSold
     gs.marketShipPrice = Math.max(150, Math.min(1500, Math.round((gs.marketShipPrice * 0.4 + avgPrice * 0.6) / 10) * 10))
