@@ -722,6 +722,10 @@ io.on('connection', socket => {
       return
     }
 
+    // One socket = one slot: leave any room this socket is still in
+    // (e.g. an ended game the client navigated away from).
+    releaseOtherSlots(socket, null)
+
     const validatedSettings = validateSettings(asObject(settings))
     const mergedSettings = createDefaultSettings(validatedSettings)
 
@@ -776,6 +780,11 @@ io.on('connection', socket => {
       return
     }
 
+    if (room.slots.some(s => s.socketId === socket.id)) {
+      socket.emit('error', { code: 'ALREADY_IN_ROOM', message: 'You are already in this room.' })
+      return
+    }
+
     if (room.phase !== 'lobby') {
       socket.emit('error', { code: 'GAME_IN_PROGRESS', message: 'Game already started.' })
       return
@@ -786,6 +795,9 @@ io.on('connection', socket => {
       socket.emit('error', { code: 'ROOM_FULL', message: 'No open slots.' })
       return
     }
+
+    // Join will succeed: release a slot this socket still holds in another room.
+    releaseOtherSlots(socket, code)
 
     aiSlot.name = playerName.trim()
     aiSlot.socketId = socket.id
@@ -1100,6 +1112,16 @@ io.on('connection', socket => {
     })
   })
 })
+
+// Releases every slot `socket` holds in rooms other than `exceptCode`, via the
+// normal voluntary-leave path (AI takeover / host handover as in handleLeave).
+function releaseOtherSlots(socket, exceptCode) {
+  const codes = []
+  rooms.forEach((room, code) => {
+    if (code !== exceptCode && room.slots.some(s => s.socketId === socket.id)) codes.push(code)
+  })
+  for (const code of codes) handleLeave(socket, code, true)
+}
 
 // ─── Leave Helper ─────────────────────────────────────────────────────────────
 // Host-Übergabe und KI-Übernahme bei Verbindungsabbruch — vgl. Abschnitt 4.2

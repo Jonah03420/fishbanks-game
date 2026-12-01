@@ -107,7 +107,11 @@ export default function LobbyPage({ socket, connected, onStart, onBack, initialV
     function onRoomUpdated({ room: r }) {
       setRoom(prev => prev?.code === r.code ? r : prev)
     }
-    function onServerError({ message }) { setError(message) }
+    function onServerError({ code, message }) {
+      // A double-click on "Join" lands here; the first join already succeeded.
+      if (code === 'ALREADY_IN_ROOM') return
+      setError(message)
+    }
     function onKicked() {
       setRoom(null); setMySlotIndex(null); setIsHost(false); onBack()
     }
