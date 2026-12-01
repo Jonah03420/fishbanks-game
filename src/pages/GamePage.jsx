@@ -1304,6 +1304,11 @@ function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode }) {
                                                 <span>Operating costs ({s.harborShips}H / {s.coastalShips}C / {s.deepSeaShips}D ships)</span>
                                                 <span className="text-red-300">−{s.opCosts.toLocaleString()}€</span>
                                             </div>
+                                            {s.requestedAllocation && (
+                                                <div className="text-[11px] text-amber-300 pl-2">
+                                                    Allocation corrected to your fleet of {s.deployedShips} ship{s.deployedShips !== 1 ? 's' : ''} (submitted {s.requestedAllocation.harbor}H / {s.requestedAllocation.coastal}C / {s.requestedAllocation.deep}D; unassigned ships stay in the harbor)
+                                                </div>
+                                            )}
                                             <div className="flex justify-between text-blue-200">
                                                 <span>Fish caught: {s.fang} fish × {fishP}€/fish</span>
                                                 <span className="text-green-300">+{s.fishRevenue.toLocaleString()}€</span>

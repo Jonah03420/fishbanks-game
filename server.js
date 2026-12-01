@@ -16,6 +16,7 @@ import {
   kiDecisionHard,
   kiAuctionBidDecision,
   kiListingDecision,
+  korrigiereZonenzuteilung,
 } from './src/game/fishLogic.js'
 
 const PORT = process.env.PORT || 3002
@@ -593,10 +594,20 @@ function processRound(room) {
     let balance    = startBalance
     let minBalance = balance
 
-    // Step 4: Operating costs per zone
-    const harbor  = Math.max(0, dec.harborShips  ?? 0)
-    const coastal = Math.max(0, dec.coastalShips  ?? 0)
-    const deep    = Math.max(0, dec.deepSeaShips  ?? 0)
+    // Step 4a: Zone allocation check — harbor + coastal + deep must equal the
+    // fleet (after emergency trades). Unallocated ships go to the harbor; an
+    // over-allocation is cut from deep sea first, then coastal.
+    const requested = {
+      harbor:  Math.max(0, dec.harborShips  ?? 0),
+      coastal: Math.max(0, dec.coastalShips ?? 0),
+      deep:    Math.max(0, dec.deepSeaShips ?? 0),
+    }
+    const alloc   = korrigiereZonenzuteilung(requested.harbor, requested.coastal, requested.deep, team.fleet)
+    const harbor  = alloc.harbor
+    const coastal = alloc.coastal
+    const deep    = alloc.deep
+
+    // Step 4b: Operating costs per zone
     const opCosts = harbor  * params.harborCost
                   + coastal * params.coastalCost
                   + deep    * params.deepSeaCost
@@ -645,6 +656,8 @@ function processRound(room) {
       harborShips: harbor,
       coastalShips: coastal,
       deepSeaShips: deep,
+      // Only set when the submitted allocation didn't match the fleet (shown in the round summary)
+      requestedAllocation: alloc.adjusted ? requested : null,
       coastalFang: coastalCatch,
       deepSeaFang: deepCatch,
       fang: teamCatch,

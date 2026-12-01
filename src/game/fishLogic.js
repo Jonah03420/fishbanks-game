@@ -55,6 +55,25 @@ export function berechneFischbestand(aktuellerBestand, gesamtFang, params) {
   return Math.min(maxFisch, Math.max(0, Math.round(neuerBestand)))
 }
 
+// Zonenzuteilung gegen die Flotte prüfen: Hafen + Küste + Tiefsee muss genau
+// der Flottengröße entsprechen. Nicht zugeteilte Schiffe gehen automatisch in
+// den Hafen (und zahlen Hafenkosten). Übersteigt die Summe die Flotte, wird
+// zuerst die Tiefsee, dann die Küste und zuletzt der Hafen gekürzt.
+export function korrigiereZonenzuteilung(harbor, coastal, deep, fleet) {
+  const f = Math.max(0, fleet)
+  let h = Math.max(0, harbor), c = Math.max(0, coastal), d = Math.max(0, deep)
+  let excess = h + c + d - f
+  if (excess > 0) {
+    const cutDeep = Math.min(excess, d); d -= cutDeep; excess -= cutDeep
+    const cutCoastal = Math.min(excess, c); c -= cutCoastal; excess -= cutCoastal
+    h -= excess
+  } else if (excess < 0) {
+    h -= excess // unallocated ships → harbor
+  }
+  const adjusted = h !== harbor || c !== coastal || d !== deep
+  return { harbor: h, coastal: c, deep: d, adjusted }
+}
+
 // Fangberechnung eines Teams: Total_Catch = SHIPS * Catch_per_Ship, mit
 // dichteabhängigem Catch_per_Ship = maxEff * sqrt(Fischdichte) — vgl.
 // Abschnitt 3.2.5, Gl. (1) der Arbeit. Die stochastische Abweichung
