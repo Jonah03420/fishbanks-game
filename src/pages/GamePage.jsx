@@ -1267,7 +1267,9 @@ function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode }) {
                                         <div className="flex items-center gap-2 mb-2">
                                             <span className="font-bold text-sm flex items-center gap-1.5"><TeamDot farbe={team.farbe} />{team.name}</span>
                                             {team.istKI && <span className="text-xs text-blue-400 flex items-center gap-1"><IconRobot className="w-3 h-3" />AI</span>}
-                                            {team.shipsInDelivery > 0 && (
+                                            {s.deliveredShips > 0 ? (
+                                                <span className="text-xs text-green-400 ml-auto">+{s.deliveredShips} new ship{s.deliveredShips !== 1 ? 's' : ''} delivered, ready next round</span>
+                                            ) : team.shipsInDelivery > 0 && (
                                                 <span className="text-xs text-green-400 ml-auto">+{team.shipsInDelivery} ship{team.shipsInDelivery !== 1 ? 's' : ''} arriving next round</span>
                                             )}
                                         </div>

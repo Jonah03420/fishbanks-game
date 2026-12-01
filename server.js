@@ -533,17 +533,10 @@ function processRound(room) {
   const wetterfaktor = erzeugeMarktereignis()
   let totalCatch = 0
 
-  // Step 1: Deliver ships ordered last round
-  const roundDeliveries = []
-  for (const team of gs.teams) {
-    if (team.shipsInDelivery > 0) {
-      roundDeliveries.push({ name: team.name, farbe: team.farbe, count: team.shipsInDelivery })
-    }
-    team.fleet += team.shipsInDelivery
-    team.shipsInDelivery = 0
-  }
+  // (Ship delivery now happens at the END of processRound, see Step 9b, so the
+  // fleet at decision time already contains every delivered ship.)
 
-  // Step 2: AI decisions (computed after delivery so fleet is up to date)
+  // Step 2: AI decisions (on the same fleet the human teams allocated)
   for (let i = 0; i < gs.teams.length; i++) {
     const team = gs.teams[i]
     if (!team.istKI) continue
@@ -664,7 +657,7 @@ function processRound(room) {
     balance        += zinsen
     team.letzteZinsen = zinsen
 
-    // Step 7: New ship orders — payment immediate, delivery next round
+    // Step 7: New ship orders — payment immediate, delivery at the end of this round (Step 9b)
     const maxOrder     = gs.runde >= gs.maxRunden ? 0 : Math.ceil(team.fleet / 2)
     const actualOrders = Math.min(Math.max(0, dec.newShipOrders ?? 0), maxOrder)
     const orderCost    = actualOrders * params.newShipPrice
@@ -727,6 +720,21 @@ function processRound(room) {
     if (totalShips > 3.75 * numTeams) gs.marketShipPrice = Math.round(gs.marketShipPrice * 0.95 / 10) * 10
     else if (totalShips < 2.25 * numTeams) gs.marketShipPrice = Math.round(gs.marketShipPrice * 1.05 / 10) * 10
     gs.marketShipPrice = Math.max(150, Math.min(1500, gs.marketShipPrice))
+  }
+
+  // Step 9b: Deliver this round's new ship orders at the end of the round, so
+  // ALL teams (human and AI) can deploy them in the next round's decision.
+  // (Before: delivered at the start of the next processRound, after humans had
+  // already allocated, so for humans they idled one extra round.)
+  const roundDeliveries = []
+  for (const team of gs.teams) {
+    const delivered = team.shipsInDelivery || 0
+    if (delivered > 0) {
+      roundDeliveries.push({ name: team.name, farbe: team.farbe, count: delivered })
+    }
+    if (team.roundSummary) team.roundSummary.deliveredShips = delivered
+    team.fleet += delivered
+    team.shipsInDelivery = 0
   }
 
   // Step 10: Recalculate net worth for all teams
