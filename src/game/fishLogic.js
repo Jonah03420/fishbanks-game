@@ -46,13 +46,23 @@ function clampBoote(value, max) {
 // wie im Ausgangsmodell beschrieben — qualitativ vergleichbar mit dem in
 // Abschnitt 3.2.4 der Arbeit beschriebenen Modell, aber keine exakte 1:1-
 // Umsetzung von dessen Einzelparametern (Hatch Rate, Death Rate getrennt).
-export function berechneFischbestand(aktuellerBestand, gesamtFang, params) {
+//
+// berechneFischbestandExakt() liefert den ungerundeten Wert. Der Server führt
+// den Bestand intern als Dezimalzahl (gameState.fischbestandExakt) und rundet
+// nur für die Anzeige, damit auch ein sehr kleiner Bestand langsam wieder
+// wachsen kann (mit Rundung blieb ein Bestand ≤ 10 für immer konstant).
+export function berechneFischbestandExakt(aktuellerBestand, gesamtFang, params) {
   const wachstum = (params?.fishReproductionRate ?? GAME_CONFIG.wachstumsRate)
     * aktuellerBestand
     * (1 - aktuellerBestand / (params?.maxFishPopulation ?? GAME_CONFIG.maxFischbestand))
   const neuerBestand = aktuellerBestand - gesamtFang + wachstum
   const maxFisch = params?.maxFishPopulation ?? GAME_CONFIG.maxFischbestand
-  return Math.min(maxFisch, Math.max(0, Math.round(neuerBestand)))
+  return Math.min(maxFisch, Math.max(0, neuerBestand))
+}
+
+// Gerundete Variante (unverändert; genutzt von der clientseitigen Fallback-Kopie).
+export function berechneFischbestand(aktuellerBestand, gesamtFang, params) {
+  return Math.round(berechneFischbestandExakt(aktuellerBestand, gesamtFang, params))
 }
 
 // Zonenzuteilung gegen die Flotte prüfen: Hafen + Küste + Tiefsee muss genau

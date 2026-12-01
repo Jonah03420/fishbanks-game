@@ -9,7 +9,7 @@ import process from 'node:process'
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 import {
   GAME_CONFIG,
-  berechneFischbestand,
+  berechneFischbestandExakt,
   erzeugeMarktereignis,
   berechneNetWorth,
   kiDecisionEasy,
@@ -444,7 +444,8 @@ function initGameState(room) {
 
   return {
     runde: 1,
-    fischbestand: s.startingFish,
+    fischbestand: Math.round(s.startingFish),   // display value (rounded)
+    fischbestandExakt: s.startingFish,         // internal decimal stock
     phase: 'entscheidung',
     maxRunden: s.maxRounds,
     schwierigkeitsgrad: s.aiDifficulty,
@@ -558,7 +559,9 @@ function processRound(room) {
 
   // Steps 3–7: Per-team processing
   const aiShipPurchases = []
-  const fischbestandVor = gs.fischbestand
+  // Fish stock is kept as a decimal internally (fischbestandExakt);
+  // gs.fischbestand is only the rounded display value.
+  const fischbestandVor = gs.fischbestandExakt ?? gs.fischbestand
   const plans = [] // per team: trades + allocation + raw catch (pass 1)
 
   for (let i = 0; i < gs.teams.length; i++) {
@@ -700,7 +703,8 @@ function processRound(room) {
   }
 
   // Step 8: Update fish stock — logistic growth after total catch removed
-  gs.fischbestand = berechneFischbestand(gs.fischbestand, totalCatch, params)
+  gs.fischbestandExakt = berechneFischbestandExakt(fischbestandVor, totalCatch, params)
+  gs.fischbestand      = Math.round(gs.fischbestandExakt)
 
   // Step 9: Marktpreis-Fortschreibung — vgl. Abschnitt 4.2 der Arbeit. Gab es
   // in dieser Runde erfolgreiche Auktionsverkäufe, bewegt sich der Marktpreis
@@ -735,10 +739,10 @@ function processRound(room) {
   // FishGraph and the Fishery Data table work identically in single-player and multiplayer.
   const verlaufEintrag = {
     runde: gs.runde,
-    fischbestand: fischbestandVor,
+    fischbestand: Math.round(fischbestandVor),
     gesamtFang: totalCatch,
     wetterfaktor,
-    wachstum: gs.fischbestand - fischbestandVor + totalCatch,
+    wachstum: Math.round(gs.fischbestandExakt - fischbestandVor + totalCatch),
     marketShipPrice: gs.marketShipPrice,
   }
   for (const team of gs.teams) {
