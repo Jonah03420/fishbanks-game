@@ -354,7 +354,32 @@ function numberInRange(value, min, max, int = false) {
 // ─── Validation Helpers ───────────────────────────────────────────────────────
 
 function validatePlayerName(name) {
-  return typeof name === 'string' && name.trim().length >= 1 && name.trim().length <= 20
+  return typeof name === 'string' && name.trim().length >= 1 && name.trim().length <= MAX_NAME_LENGTH
+}
+
+// Team names are used as keys in each verlauf entry (`name` and `name_rs`, see
+// processRound Step 11), next to these fixed keys. A name must therefore not
+// collide with another team, an AI team name, or a fixed key.
+const RESERVED_TEAM_NAMES = [
+  'runde', 'fischbestand', 'gesamtFang', 'wetterfaktor', 'wachstum', 'marketShipPrice',
+  '__proto__', 'constructor', 'prototype',
+]
+const MAX_NAME_LENGTH = 20
+
+// Returns `desired` or, if taken (case-insensitive), "desired 2", "desired 3", …
+function uniqueTeamName(desired, otherNames) {
+  const taken = new Set()
+  for (const n of [...otherNames, ...AI_NAMES, ...RESERVED_TEAM_NAMES]) {
+    taken.add(n.toLowerCase())
+    taken.add(`${n.toLowerCase()}_rs`)
+  }
+  const isFree = n => !taken.has(n.toLowerCase()) && !taken.has(`${n.toLowerCase()}_rs`)
+  if (isFree(desired)) return desired
+  for (let k = 2; ; k++) {
+    const suffix = ` ${k}`
+    const candidate = desired.slice(0, MAX_NAME_LENGTH - suffix.length).trimEnd() + suffix
+    if (isFree(candidate)) return candidate
+  }
 }
 
 function validateRoomCode(code) {
@@ -746,7 +771,7 @@ io.on('connection', socket => {
       slots: buildSlots(
         mergedSettings.numTeams,
         socket.id,
-        playerName.trim(),
+        uniqueTeamName(playerName.trim(), []),
         mergedSettings.aiDifficulty
       ),
       gameState: null,
@@ -762,7 +787,7 @@ io.on('connection', socket => {
       room: sanitizeRoom(room)
     })
 
-    console.log(`Room ${roomCode} created by ${playerName.trim()}`)
+    console.log(`Room ${roomCode} created by ${room.slots[0].name}`)
   })
 
   // ── join-room ───────────────────────────────────────────────────────────────
@@ -803,7 +828,10 @@ io.on('connection', socket => {
     // Join will succeed: release a slot this socket still holds in another room.
     releaseOtherSlots(socket, code)
 
-    aiSlot.name = playerName.trim()
+    aiSlot.name = uniqueTeamName(
+      playerName.trim(),
+      room.slots.filter(s => s !== aiSlot).map(s => s.name)
+    )
     aiSlot.socketId = socket.id
     aiSlot.isAI = false
     aiSlot.isConnected = true
@@ -819,7 +847,7 @@ io.on('connection', socket => {
 
     io.to(code).emit('room-updated', { room: sanitizeRoom(room) })
 
-    console.log(`${playerName.trim()} joined room ${code} as slot ${aiSlot.slotIndex}`)
+    console.log(`${aiSlot.name} joined room ${code} as slot ${aiSlot.slotIndex}`)
   })
 
   // ── leave-room ──────────────────────────────────────────────────────────────
