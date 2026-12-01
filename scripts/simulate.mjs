@@ -1,0 +1,195 @@
+// Headless Fish Banks simulation against the REAL server.js (processRound etc.).
+// Spawns `node server.js` on a free port and drives it with socket.io clients.
+// AI teams are played by the server itself; scripted "human" clients either use
+// the same AI functions from src/game/fishLogic.js or a fixed strategy.
+//
+// usage: node scripts/simulate.mjs <repoDir> [runsPerScenario]   e.g. node scripts/simulate.mjs . 20
+// Output: markdown tables (per-round sample runs, summary, invariant violations) on stdout.
+import { spawn } from 'node:child_process'
+import { createRequire } from 'node:module'
+import { pathToFileURL } from 'node:url'
+import path from 'node:path'
+
+const REPO = path.resolve(process.argv[2] || '.')
+const RUNS = parseInt(process.argv[3] || '20')
+const require = createRequire(path.join(REPO, 'package.json'))
+const { io } = require('socket.io-client')
+const FL = await import(pathToFileURL(path.join(REPO, 'src/game/fishLogic.js')).href)
+const { kiDecisionEasy, kiDecisionHard, berechneFischbestand } = FL
+
+const PORT = 39000 + Math.floor(Math.random() * 1000)
+const URL = `http://localhost:${PORT}`
+
+// ── server ────────────────────────────────────────────────────────────────────
+const srv = spawn(process.execPath, ['server.js'], { cwd: REPO, env: { ...process.env, PORT: String(PORT), NODE_ENV: 'test' }, stdio: ['ignore', 'pipe', 'pipe'] })
+let srvErr = ''
+srv.stderr.on('data', d => { srvErr += d })
+await new Promise((res, rej) => {
+  srv.stdout.on('data', d => { if (String(d).includes('running on port')) res() })
+  srv.on('exit', c => rej(new Error('server exited ' + c + srvErr)))
+  setTimeout(() => rej(new Error('server start timeout')), 10000)
+})
+
+const wait = (sock, ev) => new Promise(r => sock.once(ev, r))
+const connect = () => new Promise((res, rej) => {
+  const s = io(URL, { transports: ['websocket'], forceNew: true, reconnection: false })
+  s.once('connect', () => res(s)); s.once('connect_error', rej)
+})
+
+// ── strategies for scripted clients ───────────────────────────────────────────
+// Mimic the server's view: AI decisions on the server run AFTER delivery.
+const afterDelivery = t => ({ ...t, fleet: t.fleet + (t.shipsInDelivery || 0), shipsInDelivery: 0 })
+const STRATS = {
+  easy: (t, gs) => kiDecisionEasy(afterDelivery(t), gs, gs.params),
+  hard: (t, gs) => kiDecisionHard(afterDelivery(t), gs, gs.params),
+  greedy: t => ({ harborShips: 0, coastalShips: 0, deepSeaShips: t.fleet + (t.shipsInDelivery || 0), shipsToBuy: 0, shipsToSell: 0, newShipOrders: 0 }),
+  // greedy + maximum expansion every round (overcapitalisation)
+  greedyExpand: t => { const f = t.fleet + (t.shipsInDelivery || 0); return { harborShips: 0, coastalShips: 0, deepSeaShips: f, shipsToBuy: 0, shipsToSell: 0, newShipOrders: Math.ceil(f / 2) } },
+  // manipulated client: claims 50 deep-sea ships regardless of fleet
+  cheatPhantom: () => ({ harborShips: 0, coastalShips: 0, deepSeaShips: 50, shipsToBuy: 0, shipsToSell: 0, newShipOrders: 0 }),
+  // manipulated client: allocates nothing (pays no operating costs at all)
+  cheatIdle: () => ({ harborShips: 0, coastalShips: 0, deepSeaShips: 0, shipsToBuy: 0, shipsToSell: 0, newShipOrders: 0 }),
+}
+
+// ── one game ──────────────────────────────────────────────────────────────────
+// humans: array of strategy names for scripted clients (slot 0 = host)
+async function playGame({ humans, aiDifficulty, numTeams = 6, maxRounds = 20 }) {
+  const socks = []
+  const host = await connect(); socks.push(host)
+  host.emit('create-room', { playerName: 'P0', settings: { numTeams, maxRounds, aiDifficulty } })
+  const { roomCode } = await wait(host, 'room-created')
+  for (let i = 1; i < humans.length; i++) {
+    const s = await connect(); socks.push(s)
+    s.emit('join-room', { playerName: 'P' + i, roomCode }); await wait(s, 'room-joined')
+  }
+  const slotOf = new Map()
+  const started = socks.map(s => wait(s, 'game-started').then(d => slotOf.set(s, d.slotIndex)))
+  host.emit('start-game', { roomCode })
+  const first = await wait(host, 'game-started'); await Promise.all(started)
+
+  const rounds = []
+  let ended = null
+  const done = new Promise(res => host.once('game-ended', d => { ended = d.gameState; res() }))
+  let roundErr = null
+  host.on('round-error', e => { roundErr = e })
+
+  const submitAll = gs => {
+    for (const s of socks) {
+      const slot = slotOf.get(s); const strat = humans[slot]
+      s.emit('submit-decision', { roomCode, decision: STRATS[strat](gs.teams[slot], gs) })
+    }
+  }
+  const snap = gs => {
+    const v = gs.verlauf[gs.verlauf.length - 1]
+    return { runde: v.runde, fishBefore: v.fischbestand, catch: v.gesamtFang, fishAfter: gs.fischbestand, price: v.marketShipPrice, weather: v.wetterfaktor,
+      teams: gs.teams.map(t => ({ name: t.name, ai: t.istKI ? t.aiDifficulty : humans[gs.teams.indexOf(t)], fleet: t.fleet, del: t.shipsInDelivery, bank: t.bankBalance, nw: t.netWorth, rs: v[`${t.name}_rs`], buys: t.instantBuyCount })),
+      params: gs.params, maxRunden: gs.maxRunden }
+  }
+  host.on('round-complete', d => { rounds.push(snap(d.gameState)); submitAll(d.gameState) })
+  submitAll(first.gameState)
+  await Promise.race([done, new Promise((_, rej) => setTimeout(() => rej(new Error('game timeout ' + JSON.stringify(roundErr))), 30000))])
+  rounds.push(snap(ended))
+  socks.forEach(s => s.disconnect())
+  return { rounds, final: ended, roundErr }
+}
+
+// ── invariant checks ──────────────────────────────────────────────────────────
+function check(rounds, violations) {
+  const v = (k, msg) => { violations[k] = violations[k] || { n: 0, ex: msg }; violations[k].n++ }
+  let prevFleet = null
+  for (const r of rounds) {
+    const P = r.params; const max = P.maxFishPopulation
+    if (!Number.isFinite(r.fishAfter) || r.fishAfter < 0 || r.fishAfter > max) v('fish out of range', `R${r.runde} fish=${r.fishAfter}`)
+    if (r.catch > r.fishBefore) v('catch > available stock', `R${r.runde} catch=${r.catch} stock=${r.fishBefore}`)
+    const exp = berechneFischbestand(r.fishBefore, r.catch, P)
+    if (exp !== r.fishAfter) v('fish update ≠ berechneFischbestand', `R${r.runde} ${exp} vs ${r.fishAfter}`)
+    if (r.price < 150 || r.price > 1500 || !Number.isFinite(r.price)) v('market price out of [150,1500]', `R${r.runde} ${r.price}`)
+    r.teams.forEach((t, i) => {
+      for (const k of ['fleet', 'bank', 'nw', 'del']) if (!Number.isFinite(t[k])) v(`NaN/∞ in team.${k}`, `R${r.runde} ${t.name} ${k}=${t[k]}`)
+      if (t.fleet < 0 || !Number.isInteger(t.fleet)) v('fleet negative/non-integer', `R${r.runde} ${t.name} ${t.fleet}`)
+      if (Math.abs(t.nw - (t.bank + t.fleet * r.price)) > 0.5) v('netWorth ≠ bank + fleet·price', `R${r.runde} ${t.name}`)
+      const rs = t.rs; if (!rs) { v('missing roundSummary', `R${r.runde} ${t.name}`); return }
+      for (const [k, val] of Object.entries(rs)) if (typeof val === 'number' && !Number.isFinite(val)) v(`NaN in roundSummary.${k}`, `R${r.runde} ${t.name}`)
+      const alloc = rs.harborShips + rs.coastalShips + rs.deepSeaShips
+      if (alloc > rs.deployedShips) v('allocated ships > fleet (phantom ships)', `R${r.runde} ${t.name} alloc=${alloc} fleet=${rs.deployedShips}`)
+      if (alloc < rs.deployedShips) v('allocated ships < fleet (ships without op. cost)', `R${r.runde} ${t.name} alloc=${alloc} fleet=${rs.deployedShips}`)
+      const expOp = rs.harborShips * P.harborCost + rs.coastalShips * P.coastalCost + rs.deepSeaShips * P.deepSeaCost
+      if (expOp !== rs.opCosts) v('op costs ≠ 50/150/250 per ship', `R${r.runde} ${t.name}`)
+      const rate = rs.minBalance >= 0 ? P.interestRate : 0.05
+      if (rs.zinsen !== Math.round(rs.minBalance * rate)) v('interest ≠ minBalance·(2%|5%)', `R${r.runde} ${t.name}`)
+      if (rs.coastalShips && rs.coastalFang / rs.coastalShips > 15 * 1.1 + 0.5) v('coastal catch/ship > 15·1.1', `R${r.runde} ${t.name}`)
+      if (rs.deepSeaShips && rs.deepSeaFang / rs.deepSeaShips > 25 * 1.1 + 0.5) v('deep catch/ship > 25·1.1', `R${r.runde} ${t.name}`)
+      if (rs.fishRevenue !== Math.round(rs.fang * P.fishPrice)) v('revenue ≠ catch·20', `R${r.runde} ${t.name}`)
+      if (rs.actualOrder > Math.ceil(rs.deployedShips / 2)) v('orders > ceil(fleet/2)', `R${r.runde} ${t.name}`)
+      if (r.runde >= r.maxRunden && rs.actualOrder > 0) v('order in last round', `R${r.runde} ${t.name}`)
+      if (rs.orderCost !== rs.actualOrder * P.newShipPrice) v('order cost ≠ n·300', `R${r.runde} ${t.name}`)
+      if (rs.quickBuyCost > 2 * Math.round(1500 * 1.5)) v('emergency buys > 2', `R${r.runde} ${t.name}`)
+      if (t.bank < 0) v('negative bank balance (info)', `R${r.runde} ${t.name} ${t.bank}`)
+    })
+    prevFleet = r.teams.map(t => t.fleet)
+  }
+}
+
+// ── output ────────────────────────────────────────────────────────────────────
+const fmt = n => (Math.round(n)).toLocaleString('en-US')
+function printGame(title, rounds) {
+  console.log(`\n### ${title}\n`)
+  const names = rounds[0].teams.map((t, i) => `T${i}(${t.ai})`)
+  console.log('| R | fish before | catch | fish after | weather | ship price | ' + names.map(n => `${n} money / NW / fleet`).join(' | ') + ' |')
+  console.log('|' + '---|'.repeat(6 + names.length))
+  for (const r of rounds) {
+    console.log(`| ${r.runde} | ${fmt(r.fishBefore)} | ${fmt(r.catch)} | ${fmt(r.fishAfter)} | ${r.weather.toFixed(3)} | ${r.price} | ` + r.teams.map(t => `${fmt(t.bank)} / ${fmt(t.nw)} / ${t.fleet}${t.del ? '+' + t.del : ''}`).join(' | ') + ' |')
+  }
+}
+
+const SCENARIOS = [
+  { key: 'all-easy', desc: 'all easy AI (5 server AI + 1 scripted easy)', humans: ['easy'], aiDifficulty: 'easy' },
+  { key: 'all-hard', desc: 'all hard AI (5 server AI + 1 scripted hard)', humans: ['hard'], aiDifficulty: 'hard' },
+  { key: 'mixed', desc: 'mixed: 3 server easy AI + 3 scripted hard AI', humans: ['hard', 'hard', 'hard'], aiDifficulty: 'easy' },
+  { key: 'greedy', desc: 'greedy: 6 scripted teams, all ships deep sea, no trading/orders', humans: Array(6).fill('greedy'), aiDifficulty: 'easy' },
+  { key: 'greedy-expand', desc: 'greedy + max new orders every round (overcapitalisation)', humans: Array(6).fill('greedyExpand'), aiDifficulty: 'easy' },
+  { key: 'cheat-phantom', desc: 'manipulated client: slot 0 sends deepSeaShips=50 (fleet 3), 5 easy AI', humans: ['cheatPhantom'], aiDifficulty: 'easy' },
+  { key: 'cheat-idle', desc: 'manipulated client: slot 0 allocates 0 ships, 5 easy AI', humans: ['cheatIdle'], aiDifficulty: 'easy' },
+]
+
+const summary = []
+try {
+  for (const sc of SCENARIOS) {
+    const violations = {}
+    const stats = { collapseRound: [], finalFish: [], minFish: [], winnerNW: [], lastNW: [], rounds: [], negBankTeams: 0 }
+    let firstRounds = null
+    for (let run = 0; run < RUNS; run++) {
+      const { rounds } = await playGame(sc)
+      if (!firstRounds) firstRounds = rounds
+      check(rounds, violations)
+      const last = rounds[rounds.length - 1]
+      stats.rounds.push(last.runde)
+      stats.finalFish.push(last.fishAfter)
+      stats.minFish.push(Math.min(...rounds.map(r => r.fishAfter)))
+      const c = rounds.find(r => r.fishAfter <= 0); stats.collapseRound.push(c ? c.runde : null)
+      const nws = last.teams.map(t => t.nw).sort((a, b) => b - a)
+      stats.winnerNW.push(nws[0]); stats.lastNW.push(nws[nws.length - 1])
+      stats.negBankTeams += last.teams.filter(t => t.bank < 0).length
+    }
+    printGame(`${sc.key} — ${sc.desc} (sample run 1 of ${RUNS})`, firstRounds)
+    summary.push({ sc, stats, violations })
+  }
+} finally {
+  srv.kill()
+}
+
+const avg = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : NaN
+console.log(`\n### Summary over ${RUNS} runs per scenario\n`)
+console.log('| scenario | rounds played (avg) | collapsed runs | avg collapse round | final fish avg (min–max) | min fish avg | winner NW avg | last-place NW avg | teams ending with negative bank |')
+console.log('|---|---|---|---|---|---|---|---|---|')
+for (const { sc, stats } of summary) {
+  const col = stats.collapseRound.filter(x => x != null)
+  console.log(`| ${sc.key} | ${avg(stats.rounds).toFixed(1)} | ${col.length}/${RUNS} | ${col.length ? avg(col).toFixed(1) : '–'} | ${fmt(avg(stats.finalFish))} (${fmt(Math.min(...stats.finalFish))}–${fmt(Math.max(...stats.finalFish))}) | ${fmt(avg(stats.minFish))} | ${fmt(avg(stats.winnerNW))} | ${fmt(avg(stats.lastNW))} | ${stats.negBankTeams} |`)
+}
+console.log('\n### Invariant violations\n')
+for (const { sc, violations } of summary) {
+  const ks = Object.keys(violations)
+  console.log(`- **${sc.key}**: ` + (ks.length ? ks.map(k => `${k} ×${violations[k].n} (e.g. ${violations[k].ex})`).join('; ') : 'none'))
+}
+if (srvErr.trim()) console.log('\nserver stderr:\n' + srvErr)
+process.exit(0)

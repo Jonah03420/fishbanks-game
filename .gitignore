@@ -30,3 +30,6 @@ dist-ssr
 # Local-only files
 docs/arbeit.pdf
 .claude/worktrees/
+
+# Local-only docs (paper, audit reports)
+docs/
