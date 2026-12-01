@@ -923,6 +923,10 @@ io.on('connection', socket => {
       socket.emit('error', { code: 'NOT_HOST', message: 'Only the host can change settings.' })
       return
     }
+    if (room.phase !== 'lobby') {
+      socket.emit('error', { code: 'GAME_IN_PROGRESS', message: 'Settings cannot be changed once the game has started.' })
+      return
+    }
 
     const prev = room.settings
     const incoming = asObject(settings)
