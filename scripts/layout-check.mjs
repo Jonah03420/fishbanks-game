@@ -6,7 +6,7 @@
 // Starts server.js (dev mode, DEV_TOOLS=1 for the fast-forward to the end
 // screen) and the Vite dev server. Not part of `npm test` (needs a browser).
 //
-// usage:  node scripts/layout-check.mjs [--shots <dir>] [--mode full|hidden|all]
+// usage:  node scripts/layout-check.mjs [--shots <dir>] [--mode full|hidden|all] [--only <screen,...>]
 // needs:  npm i --no-save playwright && npx playwright install chromium
 /* global window, document, getComputedStyle -- page.evaluate() callbacks run in the browser */
 import path from 'node:path'
@@ -18,6 +18,7 @@ const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const args = process.argv.slice(2)
 const argVal = name => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : null }
 const SHOTS = argVal('--shots')
+const ONLY = argVal('--only')?.split(',') ?? null   // e.g. --only start,join
 const MODES = (argVal('--mode') || 'all') === 'all' ? ['full', 'hidden'] : [argVal('--mode')]
 const WIDTHS = [390, 768, 1366, 1920]
 const HEIGHTS = { 390: 844, 768: 1024, 1366: 768, 1920: 1080 }
@@ -58,6 +59,7 @@ function fail(screen, width, msg) { failures.push(`${screen} @${width}px: ${msg}
 
 // Measures the current screen at every width
 async function measure(page, screen, { touch = true, extra } = {}) {
+  if (ONLY && !ONLY.some(o => screen.startsWith(o))) return
   for (const w of WIDTHS) {
     await page.setViewportSize({ width: w, height: HEIGHTS[w] })
     await page.waitForTimeout(250) // charts (ResponsiveContainer) re-measure
@@ -82,6 +84,36 @@ async function measure(page, screen, { touch = true, extra } = {}) {
           if (out.offenders.length >= 5) break
         }
       }
+      // Content cut off: an element that sticks out of an ancestor with
+      // overflow hidden/clip (or out of the viewport), outside of scroll
+      // containers. Decoration (pointer-events: none) doesn't count.
+      out.clipped = []
+      for (const el of document.querySelectorAll('body *')) {
+        if (out.clipped.length >= 6) break
+        const cs = getComputedStyle(el)
+        if (cs.pointerEvents === 'none' || cs.visibility === 'hidden' || cs.display === 'contents') continue
+        if (el.closest('svg') && el.tagName.toLowerCase() !== 'svg') continue
+        const b = el.getBoundingClientRect()
+        if (b.width < 1 || b.height < 1) continue
+        let reason = null, inScroll = false
+        const fixed = cs.position === 'fixed'
+        for (let p = fixed ? null : el.parentElement; p && p !== document.documentElement; p = p.parentElement) {
+          const ps = getComputedStyle(p)
+          const pb = p.getBoundingClientRect()
+          const ox = ps.overflowX, oy = ps.overflowY
+          if (ox === 'auto' || ox === 'scroll') { inScroll = true; break } // scrolls horizontally: fine
+          if ((ox === 'hidden' || ox === 'clip') && (b.right > pb.right + 1 || b.left < pb.left - 1)) { reason = 'x'; break }
+          if ((oy === 'hidden' || oy === 'clip') && (b.bottom > pb.bottom + 1 || b.top < pb.top - 1)) { reason = 'y'; break }
+          if (oy === 'auto' || oy === 'scroll') { if (b.right > pb.right + 1) reason = 'x'; break }
+          if (ps.position === 'fixed') break
+        }
+        if (!reason && !inScroll && (b.right > vw + 1 || b.left < -1)) reason = 'viewport'
+        if (!reason) continue
+        // report only the outermost clipped element
+        const parentFlagged = out.clipped.some(c => c.el.contains(el))
+        if (!parentFlagged) out.clipped.push({ el, txt: `${reason}: ${el.tagName.toLowerCase()} "${(el.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 40)}" .${String(el.className.baseVal ?? el.className).slice(0, 60)}` })
+      }
+      out.clipped = out.clipped.map(c => c.txt)
       if (vw === phone) {
         for (const el of document.querySelectorAll('button, input, select, [role="tab"]')) {
           const b = el.getBoundingClientRect()
@@ -96,6 +128,7 @@ async function measure(page, screen, { touch = true, extra } = {}) {
       return out
     }, { phone: PHONE, minTouch: MIN_TOUCH })
     if (r.scrollWidth > r.vw) fail(screen, w, `horizontal overflow ${r.scrollWidth} > ${r.vw}\n      ${r.offenders.join('\n      ')}`)
+    if (r.clipped.length) fail(screen, w, `content cut off:\n      ${r.clipped.join('\n      ')}`)
     if (touch && r.small.length) fail(screen, w, `touch targets < ${MIN_TOUCH}px:\n      ${r.small.join('\n      ')}`)
     if (extra) {
       const msg = await extra(page, w)

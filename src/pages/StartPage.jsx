@@ -33,10 +33,15 @@ function FishLogo({ className }) {
 
 function StartPage({ connected, onCreateGame, onJoinGame, onOpenAdmin }) {
   return (
-    <div className="w-full h-full bg-blue-900 text-white flex overflow-hidden">
+    // Phone/tablet: one column (title, actions, features); desktop (lg): branding
+    // + features on the left, actions in the right column.
+    <div className="relative w-full min-h-dvh text-white bg-gradient-to-br from-blue-800 to-blue-950 overflow-hidden grid grid-cols-1 lg:grid-cols-[1fr_24rem] lg:grid-rows-[auto_auto] lg:content-center">
 
-      {/* Left panel — branding + feature highlights */}
-      <div className="relative flex-1 flex flex-col justify-center px-16 py-12 bg-gradient-to-br from-blue-800 to-blue-950 overflow-hidden">
+      {/* Desktop: background of the right column, full height */}
+      <div className="hidden lg:block absolute inset-y-0 right-0 w-96 bg-blue-950/60 border-l border-white/10 pointer-events-none" />
+
+      {/* Background decoration (left side) */}
+      <div className="absolute inset-0 lg:right-96 overflow-hidden pointer-events-none">
 
         {/* Background depth glows */}
         <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-cyan-400/[0.13] rounded-full blur-3xl pointer-events-none"/>
@@ -66,11 +71,14 @@ function StartPage({ connected, onCreateGame, onJoinGame, onOpenAdmin }) {
             <path d="M0,25 C300,48 600,4 900,25 C1200,48 1500,4 1800,25 C2100,48 2400,4 2700,25 L2700,50 L0,50 Z" fill="#38bdf8"/>
           </svg>
         </div>
+      </div>
 
+      {/* Branding */}
+      <div className="relative px-5 sm:px-10 lg:px-16 pt-10 pb-6 lg:pt-12">
         {/* Fishing line + hook — straight down, hook opens LEFT toward fish */}
         <svg
           className="absolute top-0 pointer-events-none hook-bob"
-          style={{left: '240px', width: '24px', height: '162px', zIndex: 6}}
+          style={{left: 'min(240px, 70vw)', width: '24px', height: '162px', zIndex: 6}}
           viewBox="0 0 24 162"
           fill="none"
         >
@@ -94,12 +102,15 @@ function StartPage({ connected, onCreateGame, onJoinGame, onOpenAdmin }) {
           <path d="M3 146 L8 153" stroke="rgba(185,215,255,0.62)" strokeWidth="1.3" strokeLinecap="round"/>
         </svg>
 
-        <FishLogo className="w-40 mb-6 float-fish" />
-        <h1 className="text-6xl font-bold mb-4 leading-tight">Fish Banks<br />Game</h1>
-        <p className="text-blue-200 text-xl mb-10 max-w-md">
+        <FishLogo className="w-28 sm:w-40 mb-4 sm:mb-6 float-fish" />
+        <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold mb-4 leading-tight">Fish Banks<br />Game</h1>
+        <p className="text-blue-200 text-lg sm:text-xl max-w-md">
           A shared ocean. Competing teams. Will anyone fish sustainably?
         </p>
+      </div>
 
+      {/* Feature highlights (below the actions on phones) */}
+      <div className="relative order-last lg:order-none lg:col-start-1 lg:row-start-2 px-5 sm:px-10 lg:px-16 pt-8 pb-12 lg:pt-4">
         <div className="grid grid-cols-2 gap-3 max-w-lg">
           <div className="bg-white/10 rounded-xl p-4 border border-white/5">
             <div className="w-7 h-7 rounded-lg bg-cyan-500/20 flex items-center justify-center mb-2 text-cyan-400">
@@ -141,7 +152,7 @@ function StartPage({ connected, onCreateGame, onJoinGame, onOpenAdmin }) {
             { value: `${GAME_CONFIG.bootKosten}€`,                                                label: 'New ship' },
             { value: `${GAME_CONFIG.auctionPreis}€`,                                              label: 'Auction price' },
           ].map((s, i) => (
-            <div key={i} className={`px-3 py-2.5 text-center ${i % 3 < 2 ? 'border-r border-white/10' : ''} ${i < 3 ? 'border-b border-white/10' : ''}`}>
+            <div key={i} className={`px-2 sm:px-3 py-2.5 text-center ${i % 3 < 2 ? 'border-r border-white/10' : ''} ${i < 3 ? 'border-b border-white/10' : ''}`}>
               <div className="font-bold text-white text-sm leading-tight">{s.value}</div>
               <div className="text-[10px] leading-tight mt-0.5">{s.label}</div>
             </div>
@@ -150,9 +161,10 @@ function StartPage({ connected, onCreateGame, onJoinGame, onOpenAdmin }) {
       </div>
 
       {/* Right panel — action */}
-      <div className="w-96 flex flex-col justify-center px-10 py-12 bg-blue-950/60 border-l border-white/10">
+      <div className="relative flex flex-col justify-center px-5 sm:px-10 py-8 lg:py-12 bg-blue-950/60 lg:bg-transparent border-y lg:border-y-0 border-white/10 lg:col-start-2 lg:row-start-1 lg:row-span-2">
+        <div className="w-full max-w-lg lg:max-w-none">
         <h2 className="text-2xl font-bold mb-2">Start Game</h2>
-        <p className="text-blue-300 text-sm mb-10">Host a session or join with a room code.</p>
+        <p className="text-blue-300 text-sm mb-6 lg:mb-10">Host a session or join with a room code.</p>
 
         <div className="flex flex-col gap-4">
           <button
@@ -183,7 +195,7 @@ function StartPage({ connected, onCreateGame, onJoinGame, onOpenAdmin }) {
 
         </div>
 
-        <div className="mt-12 bg-white/5 rounded-xl p-5 text-xs text-blue-400">
+        <div className="mt-8 lg:mt-12 bg-white/5 rounded-xl p-5 text-xs text-blue-400">
           <div className="font-bold text-blue-300 mb-2">How it works</div>
           <ol className="space-y-1.5 list-decimal list-inside">
             <li>Host opens a room and shares the 4-letter code</li>
@@ -193,10 +205,10 @@ function StartPage({ connected, onCreateGame, onJoinGame, onOpenAdmin }) {
           </ol>
         </div>
 
-        <div className="mt-6 flex flex-col gap-3">
+        <div className="mt-4 flex flex-col gap-1">
           <button
             onClick={onOpenAdmin}
-            className="text-blue-600 hover:text-blue-400 text-xs flex items-center gap-1.5 transition-colors"
+            className="text-blue-500 hover:text-blue-300 text-xs flex items-center gap-1.5 transition-colors min-h-11 self-start"
           >
             <IconGear />
             Instructor Settings
@@ -205,6 +217,7 @@ function StartPage({ connected, onCreateGame, onJoinGame, onOpenAdmin }) {
             <span className={`w-2 h-2 rounded-full flex-shrink-0 ${connected ? 'bg-green-500 server-online' : 'bg-red-400'}`}/>
             {connected ? 'Server online' : 'Server offline'}
           </div>
+        </div>
         </div>
       </div>
     </div>

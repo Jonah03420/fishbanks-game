@@ -65,7 +65,7 @@ function SlotList({ slots, mySlotIndex, hostSlotIndex }) {
 
 function OceanBg({ children, wide = false }) {
   return (
-    <div className="w-full h-full bg-gradient-to-br from-blue-800 to-blue-950 text-white flex items-center justify-center overflow-hidden relative">
+    <div className="w-full min-h-dvh bg-gradient-to-br from-blue-800 to-blue-950 text-white flex items-center justify-center overflow-hidden relative py-4 sm:py-10">
       {/* Glows */}
       <div className="absolute top-1/4 left-1/5 w-[500px] h-[500px] bg-cyan-400/[0.08] rounded-full blur-3xl pointer-events-none"/>
       <div className="absolute bottom-1/3 right-1/5 w-80 h-80 bg-blue-300/[0.07] rounded-full blur-2xl pointer-events-none"/>
@@ -85,16 +85,17 @@ function OceanBg({ children, wide = false }) {
         </svg>
       </div>
       {/* Card — z-10 keeps it above bubbles */}
-      <div className={`relative z-10 w-full px-16 ${wide ? 'max-w-[1300px]' : 'max-w-[1100px]'} mx-auto`}>
+      <div className={`relative z-10 w-full px-3 sm:px-8 lg:px-16 ${wide ? 'max-w-[1300px]' : 'max-w-[1100px]'} mx-auto`}>
         {children}
       </div>
     </div>
   )
 }
 
+// Info and form side by side on desktop (lg), stacked on phones and tablets
 function Card({ children, className = '' }) {
   return (
-    <div className={`flex rounded-2xl overflow-hidden border border-white/10 shadow-2xl ${className}`}>
+    <div className={`flex flex-col lg:flex-row rounded-2xl overflow-hidden border border-white/10 shadow-2xl ${className}`}>
       {children}
     </div>
   )
@@ -194,7 +195,7 @@ export default function LobbyPage({ socket, connected, onStart, onBack, initialV
   }
 
   const featureCard = (icon, title, desc, accent = 'cyan') => (
-    <div className="flex gap-3 bg-white/[0.06] rounded-xl p-4 border border-white/[0.05]">
+    <div className="flex gap-3 bg-white/[0.06] rounded-xl p-3 sm:p-4 border border-white/[0.05]">
       <div className={`w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5 ${accent === 'cyan' ? 'bg-cyan-500/20 text-cyan-400' : 'bg-blue-500/20 text-blue-300'}`}>
         {icon}
       </div>
@@ -210,12 +211,12 @@ export default function LobbyPage({ socket, connected, onStart, onBack, initialV
     <OceanBg>
       <Card>
         {/* Left — info */}
-        <div className="flex-1 flex flex-col justify-center px-12 py-12 bg-white/[0.03]">
-          <h2 className="text-5xl font-bold mb-3">Create Room</h2>
-          <p className="text-blue-200 text-lg mb-8 max-w-lg leading-relaxed">
+        <div className="flex-1 min-w-0 flex flex-col justify-center px-5 sm:px-10 lg:px-12 py-6 sm:py-8 lg:py-12 bg-white/[0.03]">
+          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold mb-3">Create Room</h2>
+          <p className="text-blue-200 text-base sm:text-lg mb-6 lg:mb-8 max-w-lg leading-relaxed">
             Open a room as host, invite teams, and start the game when everyone is ready.
           </p>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {featureCard(
               <svg className="w-4 h-4" viewBox="0 0 16 16" fill="none"><rect x="4" y="4" width="8" height="8" rx="1.5" stroke="currentColor" strokeWidth="1.4"/><path d="M4 7H2M4 9H2M12 7H14M12 9H14M7 4V2M9 4V2M7 12V14M9 12V14" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/><circle cx="8" cy="8" r="1.5" fill="currentColor"/></svg>,
               'AI fills empty slots', 'No need to wait for all players.'
@@ -236,8 +237,8 @@ export default function LobbyPage({ socket, connected, onStart, onBack, initialV
         </div>
 
         {/* Right — form */}
-        <div className="w-[380px] flex flex-col justify-center px-10 py-12 bg-blue-950/50 border-l border-white/10">
-          <div className="flex justify-end mb-8">
+        <div className="w-full lg:w-[380px] lg:flex-none flex flex-col justify-center px-5 sm:px-10 py-6 sm:py-8 lg:py-12 bg-blue-950/50 border-t lg:border-t-0 lg:border-l border-white/10">
+          <div className="flex justify-end mb-4 lg:mb-8">
             <ConnectionStatus connected={connected} />
           </div>
 
@@ -273,7 +274,7 @@ export default function LobbyPage({ socket, connected, onStart, onBack, initialV
               <span>Create Room</span>
               <IconArrowRight className="w-5 h-5 text-green-200" />
             </button>
-            <button onClick={onBack} className="w-full text-blue-400 hover:text-white text-sm transition-colors py-2">
+            <button onClick={onBack} className="w-full text-blue-400 hover:text-white text-sm transition-colors py-2 min-h-11">
               ← Back
             </button>
           </div>
@@ -287,12 +288,12 @@ export default function LobbyPage({ socket, connected, onStart, onBack, initialV
     <OceanBg>
       <Card>
         {/* Left — info */}
-        <div className="flex-1 flex flex-col justify-center px-12 py-12 bg-white/[0.03]">
-          <h2 className="text-5xl font-bold mb-3">Join Room</h2>
-          <p className="text-blue-200 text-lg mb-8 max-w-lg leading-relaxed">
+        <div className="flex-1 min-w-0 flex flex-col justify-center px-5 sm:px-10 lg:px-12 py-6 sm:py-8 lg:py-12 bg-white/[0.03]">
+          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold mb-3">Join Room</h2>
+          <p className="text-blue-200 text-base sm:text-lg mb-6 lg:mb-8 max-w-lg leading-relaxed">
             Enter the 4-letter code that the host shared with you to join the session.
           </p>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {featureCard(
               <svg className="w-4 h-4" viewBox="0 0 16 16" fill="none"><path d="M8 13 Q4 11.5 2 12.5 L2 3.5 Q4 2.5 8 4 Q12 2.5 14 3.5 L14 12.5 Q12 11.5 8 13Z" stroke="currentColor" strokeWidth="1.4" fill="none" strokeLinejoin="round"/><line x1="8" y1="4" x2="8" y2="13" stroke="currentColor" strokeWidth="1.4"/></svg>,
               'Where is the code?', 'The host sees it right after creating the room.',
@@ -307,8 +308,8 @@ export default function LobbyPage({ socket, connected, onStart, onBack, initialV
         </div>
 
         {/* Right — form */}
-        <div className="w-[380px] flex flex-col justify-center px-10 py-12 bg-blue-950/50 border-l border-white/10">
-          <div className="flex justify-end mb-8">
+        <div className="w-full lg:w-[380px] lg:flex-none flex flex-col justify-center px-5 sm:px-10 py-6 sm:py-8 lg:py-12 bg-blue-950/50 border-t lg:border-t-0 lg:border-l border-white/10">
+          <div className="flex justify-end mb-4 lg:mb-8">
             <ConnectionStatus connected={connected} />
           </div>
 
@@ -349,7 +350,7 @@ export default function LobbyPage({ socket, connected, onStart, onBack, initialV
               <span>Join Room</span>
               <IconArrowRight className="w-5 h-5 text-blue-200" />
             </button>
-            <button onClick={onBack} className="w-full text-blue-400 hover:text-white text-sm transition-colors py-2">
+            <button onClick={onBack} className="w-full text-blue-400 hover:text-white text-sm transition-colors py-2 min-h-11">
               ← Back
             </button>
           </div>
@@ -374,7 +375,7 @@ export default function LobbyPage({ socket, connected, onStart, onBack, initialV
       <OceanBg wide>
         <Card>
           {/* Left — room code + players */}
-          <div className="flex-1 flex flex-col justify-center px-12 py-12 bg-white/[0.03]">
+          <div className="flex-1 min-w-0 flex flex-col justify-center px-5 sm:px-10 lg:px-12 py-6 sm:py-8 lg:py-12 bg-white/[0.03]">
             <div className="mb-8">
               <p className="text-blue-400 text-xs font-bold uppercase tracking-wider mb-3">
                 {isHost ? 'Room code — share with participants' : 'You joined — Room code'}
