@@ -15,7 +15,7 @@ export default function AuctionPanel({ activeTeam, listings, mySlotIndex, socket
 
     return (
         <div className="bg-indigo-900/30 border border-indigo-400/30 rounded-xl p-3 mb-2">
-            <div className="flex items-center gap-2 mb-3">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mb-3">
                 <IconGavel className="w-4 h-4 text-indigo-300" />
                 <span className="font-bold text-sm text-indigo-100">Ship Auction</span>
                 <span className="text-xs text-indigo-400">— primary ship market · negotiate your price</span>
@@ -34,7 +34,7 @@ export default function AuctionPanel({ activeTeam, listings, mySlotIndex, socket
                                 step={10}
                                 value={newListingPrice}
                                 onChange={e => setNewListingPrice(e.target.value === '' ? '' : parseInt(e.target.value) || '')}
-                                className="w-24 bg-white/10 border border-white/20 rounded px-2 py-1 text-sm text-white"
+                                className="w-24 max-sm:min-h-11 bg-white/10 border border-white/20 rounded px-2 py-1 text-sm text-white"
                             />
                         </div>
                         <div>
@@ -45,7 +45,7 @@ export default function AuctionPanel({ activeTeam, listings, mySlotIndex, socket
                                 max={activeTeam.fleet - 1}
                                 value={newListingCount}
                                 onChange={e => setNewListingCount(Math.max(1, Math.min(activeTeam.fleet - 1, parseInt(e.target.value) || 1)))}
-                                className="w-16 bg-white/10 border border-white/20 rounded px-2 py-1 text-sm text-white"
+                                className="w-16 max-sm:min-h-11 bg-white/10 border border-white/20 rounded px-2 py-1 text-sm text-white"
                             />
                         </div>
                         {newListingCount > 1 && Number(newListingPrice) > 0 && (
@@ -53,7 +53,7 @@ export default function AuctionPanel({ activeTeam, listings, mySlotIndex, socket
                         )}
                         <button
                             onClick={handleListShip}
-                            className="bg-indigo-500/40 hover:bg-indigo-500/60 border border-indigo-400/40 text-xs font-bold px-4 py-1.5 rounded-lg transition-colors text-indigo-100"
+                            className="bg-indigo-500/40 hover:bg-indigo-500/60 border border-indigo-400/40 text-xs font-bold px-4 py-1.5 max-sm:min-h-11 rounded-lg transition-colors text-indigo-100"
                         >
                             List for Auction
                         </button>

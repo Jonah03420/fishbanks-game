@@ -10,7 +10,7 @@ export default function AuctionHistory({ auctionHistory }) {
             ) : (
                 <div className="space-y-1">
                     {[...(auctionHistory || [])].reverse().map((ev, i) => (
-                        <div key={i} className="flex justify-between text-xs bg-white/5 rounded px-2.5 py-1">
+                        <div key={i} className="flex flex-wrap justify-between gap-x-2 text-xs bg-white/5 rounded px-2.5 py-1">
                             <span className="text-blue-300">Round {ev.runde}</span>
                             <span className="text-white">
                                 {shipsLabel(ev.ships)}

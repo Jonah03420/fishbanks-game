@@ -72,7 +72,7 @@ export default function AuctionListingCard({ listing, mySlotIndex, myBalance, so
                     {isSeller && !hasBid && (
                         <button
                             onClick={() => socket.emit('cancel-listing', { roomCode, listingId: listing.id })}
-                            className="text-xs bg-red-500/20 hover:bg-red-500/40 border border-red-400/30 px-2 py-0.5 rounded transition-colors text-red-300"
+                            className="text-xs bg-red-500/20 hover:bg-red-500/40 border border-red-400/30 px-2 py-0.5 max-sm:min-h-11 max-sm:min-w-11 rounded transition-colors text-red-300"
                         >
                             Cancel
                         </button>
@@ -118,14 +118,14 @@ export default function AuctionListingCard({ listing, mySlotIndex, myBalance, so
                         onChange={e => setBidInput(e.target.value)}
                         onKeyDown={e => e.key === 'Enter' && placeBid()}
                         placeholder={`≥ ${minNext.toLocaleString()}€${listing.ships > 1 ? ' total' : ''}`}
-                        className={`flex-1 bg-white/10 border rounded px-2 py-1 text-xs min-w-0 ${
+                        className={`flex-1 bg-white/10 border rounded px-2 py-1 max-sm:min-h-11 text-xs min-w-0 ${
                             (parseInt(bidInput) || 0) > maxBid ? 'border-red-400/50 text-red-300' : 'border-white/20 text-white'
                         }`}
                     />
                     <button
                         onClick={placeBid}
                         disabled={(parseInt(bidInput) || 0) > maxBid}
-                        className="bg-blue-500/30 hover:bg-blue-500/50 disabled:opacity-40 disabled:cursor-not-allowed border border-blue-400/30 text-xs font-medium px-3 py-1 rounded transition-colors whitespace-nowrap"
+                        className="bg-blue-500/30 hover:bg-blue-500/50 disabled:opacity-40 disabled:cursor-not-allowed border border-blue-400/30 text-xs font-medium px-3 py-1 max-sm:min-h-11 max-sm:min-w-11 rounded transition-colors whitespace-nowrap"
                     >
                         Bid
                     </button>
@@ -133,7 +133,7 @@ export default function AuctionListingCard({ listing, mySlotIndex, myBalance, so
                     {!isWinning && (
                         <button
                             onClick={() => socket.emit('pass-listing', { roomCode, listingId: listing.id })}
-                            className="bg-white/10 hover:bg-white/20 border border-white/10 text-xs text-blue-400 px-3 py-1 rounded transition-colors"
+                            className="bg-white/10 hover:bg-white/20 border border-white/10 text-xs text-blue-400 px-3 py-1 max-sm:min-h-11 rounded transition-colors"
                         >
                             Pass
                         </button>

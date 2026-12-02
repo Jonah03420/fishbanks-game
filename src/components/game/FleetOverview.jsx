@@ -15,7 +15,10 @@ export default function FleetOverview({ teams, activeSlot, marketShipPrice }) {
     return (
         <div className="bg-white/10 rounded-xl p-3">
             <h3 className="font-bold text-sm mb-2">Fleet Overview</h3>
-            <div className="grid grid-cols-6 gap-x-2 text-xs text-blue-400 font-medium px-3 py-1 mb-1 border-b border-white/10">
+            {/* Scrolls horizontally inside the card on narrow screens */}
+            <div className="overflow-x-auto">
+            <div className="min-w-[560px]">
+            <div className="grid grid-cols-[3rem_minmax(9rem,2fr)_3.5rem_1fr_1fr_1fr] gap-x-2 text-xs text-blue-400 font-medium px-3 py-1 mb-1 border-b border-white/10">
                 <div>Rank</div>
                 <div>Team</div>
                 <div className="text-center">Ships</div>
@@ -31,12 +34,12 @@ export default function FleetOverview({ teams, activeSlot, marketShipPrice }) {
                     const isMe = team.slot === activeSlot
                     return (
                         <div key={team.slot}
-                            className={`grid grid-cols-6 gap-x-2 text-xs rounded-lg px-3 py-1.5 items-center ${isLeader ? 'bg-yellow-500/15 border border-yellow-400/20' : 'bg-white/5'} ${isMe ? 'ring-2 ring-cyan-400/50' : ''}`}
+                            className={`grid grid-cols-[3rem_minmax(9rem,2fr)_3.5rem_1fr_1fr_1fr] gap-x-2 text-xs rounded-lg px-3 py-1.5 items-center ${isLeader ? 'bg-yellow-500/15 border border-yellow-400/20' : 'bg-white/5'} ${isMe ? 'ring-2 ring-cyan-400/50' : ''}`}
                             style={isMe ? { boxShadow: `inset 0 0 0 1px ${teamHex(team.farbe)}55` } : undefined}>
                             <div className={`font-bold ${isLeader ? 'text-yellow-300' : 'text-blue-500'}`}>{rank == null ? hiddenCell : ordinal(rank)}</div>
-                            <div className={`flex items-center gap-1.5 font-bold truncate ${isLeader ? 'text-yellow-100' : ''}`}>
-                                <TeamDot farbe={team.farbe} />{team.name} {team.istKI ? 'AI' : ''}
-                                {isMe && <span className="text-[10px] font-bold text-cyan-300 bg-cyan-500/15 border border-cyan-400/30 px-1 py-0.5 rounded">You</span>}
+                            <div className={`flex items-center gap-1.5 font-bold min-w-0 ${isLeader ? 'text-yellow-100' : ''}`}>
+                                <TeamDot farbe={team.farbe} /><span className="truncate">{team.name} {team.istKI ? 'AI' : ''}</span>
+                                {isMe && <span className="shrink-0 text-[10px] font-bold text-cyan-300 bg-cyan-500/15 border border-cyan-400/30 px-1 py-0.5 rounded">You</span>}
                             </div>
                             <div className="text-center text-blue-200">{team.fleet}{(team.shipsInDelivery || 0) > 0 ? <span className="text-green-400"> +{team.shipsInDelivery}</span> : ''}</div>
                             <div className="text-right text-yellow-300">{fleetValue.toLocaleString()}€</div>
@@ -45,6 +48,8 @@ export default function FleetOverview({ teams, activeSlot, marketShipPrice }) {
                         </div>
                     )
                 })}
+            </div>
+            </div>
             </div>
         </div>
     )

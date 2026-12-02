@@ -12,7 +12,8 @@ export default function MarketTab({
     draft, listingDraft,
 }) {
     return (
-        <div className="p-3 flex gap-3">
+        // One column on phones and tablets, two on desktop
+        <div className="p-2 sm:p-3 flex flex-col lg:flex-row gap-3">
         <div className="flex-1 flex flex-col gap-3 min-w-0">
 
             {/* Ship market summary */}
@@ -72,7 +73,7 @@ export default function MarketTab({
         </div>
 
         {/* Right column — price history & auction history */}
-        <div className="w-[32%] flex-none flex flex-col gap-3">
+        <div className="w-full lg:w-[32%] lg:flex-none flex flex-col gap-3 min-w-0">
 
             {gameState.verlauf.some(v => v.marketShipPrice != null) && (
                 <PriceHistoryChart verlauf={gameState.verlauf} />
