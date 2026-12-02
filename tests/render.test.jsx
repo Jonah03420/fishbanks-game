@@ -64,6 +64,18 @@ describe('GamePage', () => {
   })
 })
 
+describe('empty states (0 completed rounds)', () => {
+  it('Reports shows shadcn Empty for the charts and the fishery data', () => {
+    const gs = playRounds(0)
+    const html = renderToString(
+      <ReportsTab gameState={{ ...gs, playerIndex: 0 }} activeSlot={0} roomCode="ABCD" showOtherCatches maxFisch={6000} selectedTeamForIncome={0} onSelectTeam={() => {}} />
+    )
+    expect(html.match(/data-slot="empty"/g)?.length).toBe(4) // stock history, fishery data, income, fish per ship
+    expect(html).toContain('No data yet – complete the first round')
+    expect(html).not.toContain('>CSV<') // nothing to export yet
+  })
+})
+
 describe('EndPage', () => {
   it('renders the dashboard after the last round with real ranks', () => {
     const gs = playRounds(20)
@@ -116,6 +128,7 @@ describe('EndPage', () => {
     const html = renderToString(<EndPage gameState={endEarly(gs, 0)} onRestart={() => {}} />)
     expect(html).toContain('Ended early before round 1 of 20 was completed')
     expect(html).toContain('No round was completed')
+    expect(html).toContain('data-slot="empty"')
     expect(html).not.toContain('Net Worth Comparison')
     expect(html).not.toContain('NaN')
   })

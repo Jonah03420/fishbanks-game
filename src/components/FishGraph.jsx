@@ -2,6 +2,7 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid } from 'recharts'
 import { GAME_CONFIG } from '../game/fishLogic'
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart'
 import { roundFromPayload, TICK_KEEP } from './game/chartTheme'
+import NoData from './NoData'
 
 // Fish stock line in teal (not a team colour)
 const CONFIG = { fischbestand: { label: 'Fish Stock', color: '#14b8a6' } }
@@ -18,8 +19,9 @@ function FishGraph({ verlauf, maxFisch, hidden = false }) {
     </div>
   )
   if (verlauf.length === 0) return (
-    <div className="w-full h-full bg-white/10 rounded-xl flex items-center justify-center text-blue-200 text-sm">
-      No data yet – complete the first round
+    <div className="w-full h-full bg-white/10 rounded-xl p-3 text-white flex flex-col">
+      <div className="flex-none text-sm font-bold mb-1">Fish Stock History</div>
+      <NoData className="flex-1">No data yet – complete the first round</NoData>
     </div>
   )
 

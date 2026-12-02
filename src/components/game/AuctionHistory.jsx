@@ -1,5 +1,7 @@
 import { shipsLabel, lotPrice } from '../../game/listingFormat'
 import TableScroll from './TableScroll'
+import { Gavel } from 'lucide-react'
+import NoData from '../NoData'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 
 // Auction history: every sold listing, newest first (shadcn Table)
@@ -8,7 +10,7 @@ export default function AuctionHistory({ auctionHistory }) {
         <div className="bg-white/10 rounded-xl p-3">
             <h3 className="font-bold text-sm mb-2">Auction History</h3>
             {(auctionHistory || []).length === 0 ? (
-                <p className="text-xs text-blue-200">No auction sales yet.</p>
+                <NoData icon={Gavel}>No auction sales yet.</NoData>
             ) : (
                 <TableScroll>
                 <Table className="text-xs">

@@ -11,6 +11,7 @@ import {
     DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
+import NoData from '../NoData'
 import { fisheryColumns, fisheryRows, fisheryCsv, fisheryCsvFilename } from '../../lib/fisheryData'
 
 // Reports → Fishery Data: raw data per round as a TanStack data table.
@@ -120,7 +121,7 @@ export default function FisheryDataTable({ gameState, activeSlot, roomCode, hidd
                 <p className="text-sm text-blue-200 mb-2">Stock, total catch and growth: hidden until the end of the game. Your own catch per ship (chart below) is your signal.</p>
             )}
             {data.length === 0 ? (
-                <p className="text-sm text-blue-200">No data yet – complete the first round.</p>
+                <NoData>No data yet – complete the first round.</NoData>
             ) : (
                 <Table className="text-sm">
                     <TableHeader>

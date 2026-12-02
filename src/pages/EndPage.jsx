@@ -11,6 +11,7 @@ import { legendText, compactTick, roundFromPayload, TICK_KEEP } from '../compone
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart'
 import { sustainabilityScore as scoreOf, sustainabilityBand, BAND_LABEL } from '../game/sustainability'
 import TableScroll from '../components/game/TableScroll'
+import NoData from '../components/NoData'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 
 // Axis labels in a light colour (WCAG AA on the dark panels); the axis line keeps its stroke
@@ -375,7 +376,7 @@ function EndPage({ gameState, onRestart }) {
                 <div className="flex flex-col gap-3 min-h-0">
                     <div className="flex-1 bg-white/10 rounded-xl p-4">
                         <h2 className="font-bold text-sm mb-1">Fish Stock &amp; Net Worth</h2>
-                        <p className="text-blue-100 text-xs">No round was completed, so there is no history to show.</p>
+                        <NoData>No round was completed, so there is no history to show.</NoData>
                     </div>
                 </div>
                 ) : (

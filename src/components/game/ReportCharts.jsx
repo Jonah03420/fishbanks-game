@@ -104,3 +104,4 @@ export function FishPerShipChart({ gameState, slots = null }) {
         </div>
     )
 }
+

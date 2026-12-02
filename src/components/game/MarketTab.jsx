@@ -3,6 +3,7 @@ import QuickTrade from './QuickTrade'
 import FleetOverview from './FleetOverview'
 import { PriceHistoryChart, FleetValueChart } from './MarketCharts'
 import AuctionHistory from './AuctionHistory'
+import { ChartPlaceholder } from '../NoData'
 import { shipCount } from '../../game/listingFormat'
 
 // Tab 3: ship market (prices, auction, quick trade), fleet overview, charts, auction history
@@ -75,9 +76,9 @@ export default function MarketTab({
         {/* Right column — price history & auction history */}
         <div className="w-full lg:w-[32%] lg:flex-none flex flex-col gap-3 min-w-0">
 
-            {gameState.verlauf.some(v => v.marketShipPrice != null) && (
+            {gameState.verlauf.some(v => v.marketShipPrice != null) ? (
                 <PriceHistoryChart verlauf={gameState.verlauf} />
-            )}
+            ) : <ChartPlaceholder title="Ship Market Price History" />}
 
             <FleetValueChart teams={gameState.teams} marketShipPrice={marketShipPrice} />
 

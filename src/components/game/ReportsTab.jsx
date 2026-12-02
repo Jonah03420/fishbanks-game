@@ -4,6 +4,7 @@ import { teamHex } from '../../game/teamColors'
 import { rsKey } from '../../game/rules'
 import TeamDot from '../TeamDot'
 import { IncomeChart, FishPerShipChart } from './ReportCharts'
+import { ChartPlaceholder } from '../NoData'
 import FisheryDataTable from './FisheryDataTable'
 
 // Tab 2: annual report per team, income chart, fishery graph and data.
@@ -27,9 +28,9 @@ export default function ReportsTab({ gameState, activeSlot, roomCode, showOtherC
                         <AnnualReport key={slot} team={gameState.teams[slot]} slot={slot} verlauf={gameState.verlauf} />
                     ))}
 
-                {gameState.verlauf.length > 0 && (
+                {gameState.verlauf.length > 0 ? (
                     <IncomeChart gameState={gameState} selectableSlots={stockHidden ? visibleSlots : null} selectedTeamForIncome={selectedTeamForIncome} onSelectTeam={onSelectTeam} />
-                )}
+                ) : <ChartPlaceholder title="Income & Expenses per Year" />}
             </div>
 
             {/* Right column: Graph + Fishery Data */}
@@ -44,9 +45,9 @@ export default function ReportsTab({ gameState, activeSlot, roomCode, showOtherC
 
                 <FisheryDataTable gameState={gameState} activeSlot={activeSlot} roomCode={roomCode} hidden={stockHidden} />
 
-                {gameState.verlauf.length > 0 && (
+                {gameState.verlauf.length > 0 ? (
                     <FishPerShipChart gameState={gameState} slots={stockHidden ? visibleSlots : null} />
-                )}
+                ) : <ChartPlaceholder title="Fish per Ship per Year" />}
             </div>
         </div>
     )
