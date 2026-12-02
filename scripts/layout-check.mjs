@@ -269,8 +269,9 @@ try {
     if (mode === 'full') await measure(page, 'create')
     await page.getByRole('button', { name: 'Create Room' }).click()
     await page.getByText('Game Settings').first().waitFor()
-    if (mode === 'hidden') await clickText(page, 'Original (hidden stock)')
-    await page.getByRole('button', { name: '6', exact: true }).click()
+    // the lobby settings are toggle groups (role "radio", same labels)
+    if (mode === 'hidden') await page.getByRole('radio', { name: 'Original (hidden stock)' }).click()
+    await page.getByRole('radio', { name: '6', exact: true }).click()
     await page.waitForTimeout(200)
 
     // a second player in the waiting room (guest view)
