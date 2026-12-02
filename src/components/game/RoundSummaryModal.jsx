@@ -6,25 +6,111 @@ import {
 } from '../icons'
 import TeamDot from '../TeamDot'
 import { catchPerShip } from '../../game/stockSignal'
+import { useState } from 'react'
+import { ChevronRight } from 'lucide-react'
+import { Dialog as DialogPrimitive } from 'radix-ui'
+import { Button } from '@/components/ui/button'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
+import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from '@/components/ui/drawer'
+import { ScrollArea } from '@/components/ui/scroll-area'
+import { useMediaQuery } from '../../hooks/useMediaQuery'
+
+// Esc, outside clicks and swipes must not close the popup: only "Continue"
+// does (it applies the new round state, see GamePage.handleWeiter).
+const keepOpen = e => e.preventDefault()
+// Scrolling body between header and Continue: the ScrollArea is a flex
+// column and its viewport a shrinking flex item (its own height: 100% does
+// not resolve here, the popup only has a max-height)
+const SCROLL_BODY = 'flex-1 min-h-0 flex flex-col overflow-hidden [&>[data-slot=scroll-area-viewport]]:flex-1 [&>[data-slot=scroll-area-viewport]]:min-h-0'
 
 // Popup after each round: summary strip, every visible team's account
 // statement, fishery update and the round's market activity.
 // `result` is built by useGameSocket (round-complete / game-ended). In the
 // 'Original' information mode (result.stockHidden) stock, total catch and
 // weather read "hidden" and only the own account statement is shown.
+// Popup frame: Dialog from 768 px, bottom-sheet Drawer below; both have the
+// same header, scrolling content (ScrollArea) and the Continue button.
 export default function RoundSummaryModal({ result, mySlotIndex, params, showOtherCatches, maxFisch, newShipPrice, onContinue }) {
     const ownTeam = mySlotIndex != null ? result.teams[mySlotIndex] ?? null : null
+    // "Other teams" open state lives here, so it survives a Dialog <-> Drawer
+    // switch (resize, rotation). Closed by default; without an own team (no
+    // slot) it starts open, as before.
+    const [othersOpen, setOthersOpen] = useState(!ownTeam)
+    const desktop = useMediaQuery('(min-width: 768px)')
+    const title = `Round ${result.runde} Complete`
+    const subtitle = `End of year ${result.runde}`
+    const body = (
+        <SummaryBody result={result} ownTeam={ownTeam} mySlotIndex={mySlotIndex} params={params}
+            showOtherCatches={showOtherCatches} maxFisch={maxFisch} newShipPrice={newShipPrice}
+            othersOpen={othersOpen} onOthersOpenChange={setOthersOpen} />
+    )
+    const continueButton = (
+        <Button
+            onClick={onContinue}
+            className="w-full h-12 bg-primary hover:bg-teal-800 font-bold rounded-xl text-base text-white"
+        >
+            {/* The game always runs to the last round (no early end on collapse) */}
+            {result.gameStateNachRunde?.phase === 'ende'
+                ? 'View Final Results →'
+                : `Continue to Round ${result.runde + 1} →`
+            }
+        </Button>
+    )
+
+    if (!desktop) return (
+        // dismissible={false}: no swipe, outside click or Esc
+        <Drawer open dismissible={false} repositionInputs={false}>
+            <DrawerContent className="bg-blue-900 border-blue-700 text-white data-[vaul-drawer-direction=bottom]:max-h-[94dvh] data-[vaul-drawer-direction=bottom]:mt-0 [&>div:first-child]:hidden">
+                <div className="px-3 pt-3 pb-2 text-center shrink-0">
+                    <DrawerTitle className="text-xl font-bold text-white">{title}</DrawerTitle>
+                    <DrawerDescription className="text-blue-200 text-xs">{subtitle}</DrawerDescription>
+                </div>
+                <ScrollArea className={SCROLL_BODY}>
+                    <div className="px-3 pb-3">{body}</div>
+                </ScrollArea>
+                <div className="shrink-0 px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-white/10 bg-blue-950/60">
+                    {continueButton}
+                </div>
+            </DrawerContent>
+        </Drawer>
+    )
+
+    return (
+        // Rendered in place (no portal), so it also renders on the server
+        // (render tests); fixed positioning puts it over the page.
+        <DialogPrimitive.Root open modal>
+            <DialogPrimitive.Overlay className="fixed inset-0 bg-black/70 z-50" />
+            <DialogPrimitive.Content
+                onEscapeKeyDown={keepOpen}
+                onPointerDownOutside={keepOpen}
+                onInteractOutside={keepOpen}
+                className="fixed z-50 left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[calc(100%-2rem)] max-w-3xl lg:max-w-4xl max-h-[90dvh] flex flex-col bg-blue-900 border border-blue-700 rounded-xl shadow-2xl text-white outline-none"
+            >
+                <div className="px-5 pt-5 pb-3 text-center shrink-0">
+                    <DialogPrimitive.Title className="text-xl font-bold mb-0.5">{title}</DialogPrimitive.Title>
+                    <DialogPrimitive.Description className="text-blue-200 text-xs">{subtitle}</DialogPrimitive.Description>
+                </div>
+                <ScrollArea className={SCROLL_BODY}>
+                    <div className="px-5 pb-4">{body}</div>
+                </ScrollArea>
+                <div className="shrink-0 px-5 pt-3 pb-5 border-t border-white/10">
+                    {continueButton}
+                </div>
+            </DialogPrimitive.Content>
+        </DialogPrimitive.Root>
+    )
+}
+
+// Content of the popup: summary strip, every visible team's account
+// statement, fishery update and the round's market activity.
+function SummaryBody({ result, ownTeam, mySlotIndex, params, showOtherCatches, maxFisch, newShipPrice, othersOpen, onOthersOpenChange }) {
     // Other teams' statements: none in the 'Original' mode; AI teams only
     // when other catches are shown (unchanged visibility rule)
     const otherTeams = result.stockHidden ? [] : result.teams
         .map((team, slot) => ({ team, slot }))
         .filter(({ team, slot }) => slot !== mySlotIndex && team.roundSummary && (showOtherCatches || !team.istKI))
     return (
-        <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-2 sm:p-4">
-            <div className="bg-blue-900 border border-blue-700 rounded-xl p-3 sm:p-5 max-w-3xl lg:max-w-4xl w-full shadow-2xl max-h-[calc(100dvh-1rem)] sm:max-h-[90dvh] overflow-y-auto">
-                <h2 className="text-xl font-bold mb-0.5 text-center">Round {result.runde} Complete</h2>
-                <p className="text-blue-200 text-xs text-center mb-3">End of year {result.runde}</p>
-
+        <>
                 <RoundStatsStrip result={result} />
 
                 {/* One column on phones, results | fishery & market from sm */}
@@ -34,18 +120,17 @@ export default function RoundSummaryModal({ result, mySlotIndex, params, showOth
                     <div className="text-xs font-bold text-blue-200 uppercase tracking-wider mb-2 flex items-center gap-1.5"><IconFishingRod className="w-3.5 h-3.5" />Your Results</div>
                     {ownTeam && <TeamRoundSummary team={ownTeam} params={params} newShipPrice={newShipPrice} isOwn />}
                     {otherTeams.length > 0 && (
-                        // closed by default; without an own team (no slot) it starts open
-                        <details className="group mt-3" open={!ownTeam}>
-                            <summary className="cursor-pointer select-none list-none [&::-webkit-details-marker]:hidden flex items-center gap-1.5 text-xs font-bold text-blue-200 uppercase tracking-wider py-2 max-sm:min-h-11 hover:text-white">
-                                <span aria-hidden="true" className="inline-block transition-transform group-open:rotate-90">▸</span>
+                        <Collapsible open={othersOpen} onOpenChange={onOthersOpenChange} className="group/others mt-3">
+                            <CollapsibleTrigger className="cursor-pointer select-none flex items-center gap-1.5 text-xs font-bold text-blue-200 uppercase tracking-wider py-2 max-sm:min-h-11 hover:text-white">
+                                <ChevronRight aria-hidden="true" className="size-3.5 transition-transform group-data-[state=open]/others:rotate-90" />
                                 Other teams ({otherTeams.length})
-                            </summary>
-                            <div className="mt-1">
+                            </CollapsibleTrigger>
+                            <CollapsibleContent className="mt-1">
                                 {otherTeams.map(({ team, slot }) => (
                                     <TeamRoundSummary key={slot} team={team} params={params} newShipPrice={newShipPrice} />
                                 ))}
-                            </div>
-                        </details>
+                            </CollapsibleContent>
+                        </Collapsible>
                     )}
                 </div>
 
@@ -63,19 +148,7 @@ export default function RoundSummaryModal({ result, mySlotIndex, params, showOth
                 )}
                 </div>
                 </div>
-
-                <button
-                    onClick={onContinue}
-                    className="w-full bg-green-700 hover:bg-green-600 font-bold py-3 rounded-xl transition-colors text-base mt-4"
-                >
-                    {/* The game always runs to the last round (no early end on collapse) */}
-                    {result.gameStateNachRunde?.phase === 'ende'
-                        ? 'View Final Results →'
-                        : `Continue to Round ${result.runde + 1} →`
-                    }
-                </button>
-            </div>
-        </div>
+        </>
     )
 }
 

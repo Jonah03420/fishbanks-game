@@ -302,7 +302,7 @@ try {
     await allocateAndConfirm(page)
     await page.getByRole('button', { name: /Continue to Round 2/ }).waitFor()
     await measure(page, `round-summary${sfx}`)
-    const others = page.locator('summary', { hasText: 'Other teams' })
+    const others = page.getByRole('button', { name: /^Other teams/ }) // Collapsible trigger
     if (await others.count()) {
       await others.click()
       await measure(page, `round-summary-others${sfx}`)
