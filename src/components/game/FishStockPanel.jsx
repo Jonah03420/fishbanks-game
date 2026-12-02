@@ -8,8 +8,7 @@ import AnimatedNumber from '../AnimatedNumber'
 // > 30 % warn, else bad) and the rolling stock number; the bar is a
 // progressbar for assistive tech (aria-valuenow = stock, aria-valuemax =
 // capacity, label "Fish stock 3,787 of 6,000").
-// Hidden: exactly the markup of before (full neutral bar, no number, no
-// progress value), so nothing hints at the real stock.
+// Hidden: neutral striped placeholder track, no number, no progress value.
 export default function FishStockPanel({ fischbestand, maxFisch, fishDichte, fishPct, showFishStock }) {
     if (!showFishStock) return <HiddenFishStock />
     const level = fishDichte > 0.60 ? 'good' : fishDichte > 0.30 ? 'warn' : 'bad'
@@ -44,24 +43,24 @@ export default function FishStockPanel({ fischbestand, maxFisch, fishDichte, fis
     )
 }
 
-// 'Original' mode: unchanged from before the redesign
+// 'Original' mode / stock hidden by the instructor: a neutral placeholder
+// track (muted, diagonal stripes) of fixed look – no progressbar role, no
+// value, no width that depends on data – so nothing hints at the real stock.
 function HiddenFishStock() {
     return (
-        <div className="flex-none bg-white/10 border border-white/5 rounded-xl px-3 py-2">
-            <div className="flex justify-between items-center mb-1">
+        <Card className="flex-none gap-1 py-2 px-3 bg-white/10 ring-white/5 text-base text-white">
+            <div className="flex justify-between items-center">
                 <span className="font-bold text-sm">Fish Stock</span>
                 <span className="font-bold text-sm text-blue-200">Hidden by instructor</span>
             </div>
-            <div className="w-full rounded-full h-3 overflow-hidden mb-1 relative" style={{ background: 'rgba(255,255,255,0.12)' }}>
-                <div
-                    className="absolute top-0 right-0 h-full fish-bar-transition rounded-r-full"
-                    style={{ width: '0%', background: 'rgba(10,20,40,0.8)' }}
-                />
-                <div className="absolute inset-0 rounded-full fish-bar-transition" style={{ background: '#3b82f6' }} />
-            </div>
+            <div
+                data-stock-placeholder
+                aria-hidden="true"
+                className="h-3 w-full rounded-full border border-dashed border-white/20 bg-white/5 bg-[repeating-linear-gradient(135deg,rgb(255_255_255/0.10)_0_6px,transparent_6px_12px)]"
+            />
             <div className="text-xs text-blue-200">
                 Hidden – your catch per ship is your only signal
             </div>
-        </div>
+        </Card>
     )
 }

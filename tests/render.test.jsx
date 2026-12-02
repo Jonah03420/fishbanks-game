@@ -149,6 +149,11 @@ describe("hidden-stock mode ('Original')", () => {
       <GamePage gameState={{ ...view, playerIndex: me }} setGameState={() => {}} socket={fakeSocket} mySlotIndex={me} roomCode="ABCD" />
     )
     expect(html).toContain('Hidden by instructor')
+    // the stock placeholder carries no value: no progressbar, no data-dependent width
+    expect(html).not.toContain('aria-label="Fish stock')
+    const placeholder = html.match(/<div data-stock-placeholder[^>]*>/)?.[0]
+    expect(placeholder).toBeTruthy()
+    expect(placeholder).not.toMatch(/style=|aria-value/)
     expect(html).toContain('fish density hidden')
     expect(html).toContain('Your catch last round')
     expect(html).toContain('hidden')
