@@ -13,7 +13,12 @@ import { catchPerShip } from '../../game/stockSignal'
 // 'Original' information mode (result.stockHidden) stock, total catch and
 // weather read "hidden" and only the own account statement is shown.
 export default function RoundSummaryModal({ result, mySlotIndex, params, showOtherCatches, maxFisch, newShipPrice, onContinue }) {
-    const ownTeam = mySlotIndex != null ? result.teams[mySlotIndex] : null
+    const ownTeam = mySlotIndex != null ? result.teams[mySlotIndex] ?? null : null
+    // Other teams' statements: none in the 'Original' mode; AI teams only
+    // when other catches are shown (unchanged visibility rule)
+    const otherTeams = result.stockHidden ? [] : result.teams
+        .map((team, slot) => ({ team, slot }))
+        .filter(({ team, slot }) => slot !== mySlotIndex && team.roundSummary && (showOtherCatches || !team.istKI))
     return (
         <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-2 sm:p-4">
             <div className="bg-blue-900 border border-blue-700 rounded-xl p-3 sm:p-5 max-w-3xl lg:max-w-4xl w-full shadow-2xl max-h-[calc(100dvh-1rem)] sm:max-h-[90dvh] overflow-y-auto">
@@ -27,9 +32,21 @@ export default function RoundSummaryModal({ result, mySlotIndex, params, showOth
                 {/* YOUR RESULTS */}
                 <div className="flex-1 min-w-0">
                     <div className="text-xs font-bold text-blue-200 uppercase tracking-wider mb-2 flex items-center gap-1.5"><IconFishingRod className="w-3.5 h-3.5" />Your Results</div>
-                    {result.teams.map((team, slot) => ({ team, slot })).filter(({ team, slot }) => result.stockHidden ? slot === mySlotIndex : (showOtherCatches || !team.istKI)).map(({ team, slot }) => (
-                        <TeamRoundSummary key={slot} team={team} params={params} newShipPrice={newShipPrice} />
-                    ))}
+                    {ownTeam && <TeamRoundSummary team={ownTeam} params={params} newShipPrice={newShipPrice} isOwn />}
+                    {otherTeams.length > 0 && (
+                        // closed by default; without an own team (no slot) it starts open
+                        <details className="group mt-3" open={!ownTeam}>
+                            <summary className="cursor-pointer select-none list-none [&::-webkit-details-marker]:hidden flex items-center gap-1.5 text-xs font-bold text-blue-200 uppercase tracking-wider py-2 max-sm:min-h-11 hover:text-white">
+                                <span aria-hidden="true" className="inline-block transition-transform group-open:rotate-90">▸</span>
+                                Other teams ({otherTeams.length})
+                            </summary>
+                            <div className="mt-1">
+                                {otherTeams.map(({ team, slot }) => (
+                                    <TeamRoundSummary key={slot} team={team} params={params} newShipPrice={newShipPrice} />
+                                ))}
+                            </div>
+                        </details>
+                    )}
                 </div>
 
                 {/* Right column — fishery update & market activity */}
@@ -94,15 +111,16 @@ function RoundStatsStrip({ result }) {
 }
 
 // Account statement of one team for the round (team.roundSummary)
-function TeamRoundSummary({ team, params, newShipPrice }) {
+function TeamRoundSummary({ team, params, newShipPrice, isOwn = false }) {
     const s = team.roundSummary
     if (!s) return null
     const fishP = params?.fishPrice ?? GAME_CONFIG.fischPreis
     const intRate = params?.interestRate ?? GAME_CONFIG.zinsRate
     return (
-        <div className="bg-white/10 rounded-lg p-3 mb-2 last:mb-0">
+        <div className={`rounded-lg p-3 mb-2 last:mb-0 ${isOwn ? 'bg-cyan-400/[0.08] ring-2 ring-cyan-400/50' : 'bg-white/10'}`}>
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mb-2">
                 <span className="font-bold text-sm flex items-center gap-1.5"><TeamDot farbe={team.farbe} />{team.name}</span>
+                {isOwn && <span className="shrink-0 text-[10px] font-bold text-cyan-200 bg-cyan-500/15 border border-cyan-400/30 px-1 py-0.5 rounded">You</span>}
                 {team.istKI && <span className="text-xs text-blue-200 flex items-center gap-1"><IconRobot className="w-3 h-3" />AI</span>}
                 {s.deliveredShips > 0 ? (
                     <span className="text-xs text-green-200 ml-auto">+{shipCount(s.deliveredShips, 'new')} delivered, ready next round</span>

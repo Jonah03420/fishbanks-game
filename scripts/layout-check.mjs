@@ -301,6 +301,11 @@ try {
     await allocateAndConfirm(page)
     await page.getByRole('button', { name: /Continue to Round 2/ }).waitFor()
     await measure(page, `round-summary${sfx}`)
+    const others = page.locator('summary', { hasText: 'Other teams' })
+    if (await others.count()) {
+      await others.click()
+      await measure(page, `round-summary-others${sfx}`)
+    }
     await clickText(page, 'Continue to Round 2')
     // a few more rounds so the tables and charts have data
     for (let r = 2; r <= 3; r++) {
