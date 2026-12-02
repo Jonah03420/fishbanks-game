@@ -23,12 +23,13 @@ function Section({ title, children }) {
 
 function Row({ label, hint, children }) {
   return (
-    <div className="flex items-center justify-between gap-3 py-3">
+    // phone: control below the label; from sm: side by side
+    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 py-3">
       <div className="flex-1 min-w-0">
         <div className="text-sm font-medium text-white leading-tight">{label}</div>
         {hint && <div className="text-xs text-blue-500 mt-0.5">{hint}</div>}
       </div>
-      <div className="flex-none">{children}</div>
+      <div className="sm:flex-none">{children}</div>
     </div>
   )
 }
@@ -47,7 +48,7 @@ function NumInput({ value, onChange, min, max, step = 1, prefix = '', suffix = '
         min={min}
         max={max}
         step={step}
-        className="w-24 bg-white/10 border border-white/20 rounded-lg px-2 py-1.5 text-white text-sm text-right focus:outline-none focus:border-blue-400 transition-colors"
+        className="w-24 min-h-11 bg-white/10 border border-white/20 rounded-lg px-2 py-1.5 text-white text-sm text-right focus:outline-none focus:border-blue-400 transition-colors"
       />
       {suffix && <span className="text-blue-300 text-xs">{suffix}</span>}
     </div>
@@ -56,12 +57,12 @@ function NumInput({ value, onChange, min, max, step = 1, prefix = '', suffix = '
 
 function BtnGroup({ value, options, onChange }) {
   return (
-    <div className="flex gap-1">
+    <div className="flex flex-wrap gap-1">
       {options.map(opt => (
         <button
           key={opt.value}
           onClick={() => onChange(opt.value)}
-          className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+          className={`px-2.5 py-1.5 min-h-11 min-w-11 rounded-lg text-xs font-bold transition-colors ${
             value === opt.value
               ? (opt.activeClass ?? 'bg-green-500 text-white')
               : 'bg-white/10 hover:bg-white/20 text-blue-200'
@@ -110,10 +111,10 @@ export default function AdminPage({ onBack, onSave }) {
   const maxFish = settings.maxFishPopulation
 
   return (
-    <div className="w-full h-full bg-blue-900 text-white flex flex-col overflow-hidden">
+    <div className="w-full min-h-dvh bg-blue-900 text-white flex flex-col">
 
-      {/* Header */}
-      <div className="flex-none flex items-center justify-between px-6 py-3.5 border-b border-white/10 bg-blue-950/40">
+      {/* Header (stays on top while scrolling, so Save is always reachable) */}
+      <div className="sticky top-0 z-10 flex-none flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-3 border-b border-white/10 bg-blue-950/95 backdrop-blur">
         <div className="flex items-center gap-3">
           <IconGear className="w-4 h-4" />
           <div>
@@ -121,25 +122,25 @@ export default function AdminPage({ onBack, onSave }) {
             <p className="text-blue-400 text-xs">Applied to the rooms you create on this device (and to your waiting room)</p>
           </div>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 ml-auto">
           <button
             onClick={handleReset}
-            className="px-3 py-2 bg-orange-500/15 hover:bg-orange-500/25 border border-orange-500/30 text-orange-300 rounded-xl text-xs font-medium transition-colors"
+            className="px-3 py-2 min-h-11 bg-orange-500/15 hover:bg-orange-500/25 border border-orange-500/30 text-orange-300 rounded-xl text-xs font-medium transition-colors"
           >
             Reset to Defaults
           </button>
           <button
             onClick={handleSave}
-            className="px-4 py-2 bg-green-500 hover:bg-green-400 rounded-xl text-xs font-bold transition-colors"
+            className="px-4 py-2 min-h-11 bg-green-500 hover:bg-green-400 rounded-xl text-xs font-bold transition-colors"
           >
             Save & Return
           </button>
         </div>
       </div>
 
-      {/* Scrollable content */}
-      <div className="flex-1 min-h-0 overflow-y-auto p-5">
-        <div className="grid grid-cols-2 gap-4">
+      {/* Content: one column on phones and tablets, two on desktop */}
+      <div className="flex-1 p-3 sm:p-5">
+        <div className="w-full max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-2 gap-4">
 
           {/* Left column */}
           <div className="space-y-4">
