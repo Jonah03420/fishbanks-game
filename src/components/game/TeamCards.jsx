@@ -1,0 +1,81 @@
+import { teamHex } from '../../game/teamColors'
+import { IconPlug, IconRobot } from '../icons'
+import TeamDot from '../TeamDot'
+
+// Team cards — single row, rich data (Dashboard tab)
+export default function TeamCards({ teams, activeSlot, marketShipPrice, runde }) {
+    return (
+        <div className="flex-none flex gap-2">
+            {teams.map((team, index) => {
+                const isActive = index === activeSlot
+                const fleetVal = team.fleet * marketShipPrice
+                const rs = team.roundSummary
+                const lastNetIncome = rs ? rs.fishRevenue - rs.opCosts : null
+                return (
+                    <div
+                        key={index}
+                        className={`flex-1 rounded-xl px-3 py-2.5 overflow-hidden transition-all border-l-4 ${
+                            isActive ? 'bg-white/15' : 'bg-white/8'
+                        }`}
+                        style={{
+                            borderLeftColor: teamHex(team.farbe),
+                            boxShadow: isActive ? `0 0 20px ${teamHex(team.farbe)}33, inset 0 0 0 1px ${teamHex(team.farbe)}22` : 'none'
+                        }}
+                    >
+                        <div className="flex justify-between items-center mb-0.5">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                                <TeamDot farbe={team.farbe} />
+                                <span className="font-bold text-sm truncate">{team.name}</span>
+                            </div>
+                            <span className="text-xs opacity-70 shrink-0 ml-1 inline-flex items-center">
+                                {team.istKI ? (
+                                    team.disconnectedHuman
+                                        ? <IconPlug className="w-3 h-3 text-orange-400" />
+                                        : <IconRobot className="w-3 h-3" />
+                                ) : isActive ? (
+                                    <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
+                                ) : (
+                                    <span className="w-1.5 h-1.5 rounded-full bg-white/40" />
+                                )}
+                            </span>
+                        </div>
+                        {team.istKI && (
+                            <div className="text-xs mb-1">
+                                {team.disconnectedHuman
+                                    ? <span className="text-orange-400">Disconnected · AI playing</span>
+                                    : <span className="text-blue-500">{team.aiDifficulty === 'hard' ? 'Hard AI' : 'Easy AI'}</span>
+                                }
+                            </div>
+                        )}
+                        <div className="text-xs space-y-0.5 mb-1">
+                            <div className="flex justify-between">
+                                <span className="text-blue-300">Balance</span>
+                                <span className="text-white">{team.bankBalance.toLocaleString()}€</span>
+                            </div>
+                            <div className="flex justify-between">
+                                <span className="text-blue-300">Fleet</span>
+                                <span className="text-yellow-300">{team.fleet} × {marketShipPrice.toLocaleString()}€ = {fleetVal.toLocaleString()}€</span>
+                            </div>
+                            <div className="border-t border-white/20" />
+                            <div className="flex justify-between font-bold">
+                                <span className="text-blue-200">Net Worth</span>
+                                <span className="text-white text-sm">{team.netWorth.toLocaleString()}€</span>
+                            </div>
+                        </div>
+                        {(team.shipsInDelivery || 0) > 0 && (
+                            <div className="text-xs text-green-400 mb-0.5">+{team.shipsInDelivery} arriving next round</div>
+                        )}
+                        {rs && (
+                            <div className="text-xs border-t border-white/10 pt-0.5 mt-0.5 text-blue-400">
+                                Rnd {runde - 1}: {rs.fang} fish ·{' '}
+                                <span className={lastNetIncome >= 0 ? 'text-green-400' : 'text-red-400'}>
+                                    {lastNetIncome >= 0 ? '+' : ''}{lastNetIncome.toLocaleString()}€
+                                </span>
+                            </div>
+                        )}
+                    </div>
+                )
+            })}
+        </div>
+    )
+}

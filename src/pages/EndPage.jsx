@@ -4,10 +4,7 @@ import { teamHex } from '../game/teamColors'
 import { nwKey, rsKey } from '../game/rules'
 import { rankOf } from '../game/ranking'
 import { IconMedal, IconRobot, IconTrophy } from '../components/icons'
-
-function TeamDot({ farbe }) {
-    return <span className="inline-block w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: teamHex(farbe) }} />
-}
+import TeamDot from '../components/TeamDot'
 
 // Reference scenario ("conservative play"): every team sends 1 of its ships to
 // the deep sea each round. Scales with the number of teams in the game.

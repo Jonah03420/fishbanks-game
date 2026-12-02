@@ -139,7 +139,9 @@ fishbanks-game/
 │   ├── main.jsx                   # React-Einstiegspunkt
 │   ├── App.jsx                    # Seiten-Routing (Start → Lobby → Spiel → Ende)
 │   ├── hooks/
-│   │   └── useSocket.js           # Socket.io-Client-Verbindung
+│   │   ├── useSocket.js           # Socket.io-Client-Verbindung
+│   │   ├── useGameSocket.js       # Socket-Events im Spiel (Rundenergebnis, Auktions-Updates, Toasts)
+│   │   └── useDecisionDraft.js    # Rundenentscheidung in Vorbereitung (Zonen, Bestellung, Quick Trade)
 │   ├── game/                      # Von Client UND Server gemeinsam genutzte Spiellogik
 │   │   ├── rules.js               #   Rundenregeln ohne Seiteneffekte (processRoundState):
 │   │   │                          #   Fang, Fangobergrenze, Zinsen, Bestellungen, Marktpreis …
@@ -154,12 +156,21 @@ fishbanks-game/
 │   ├── pages/
 │   │   ├── StartPage.jsx          # Startbildschirm
 │   │   ├── LobbyPage.jsx          # Raum erstellen/beitreten, Warteraum, Host-Einstellungen
-│   │   ├── GamePage.jsx           # Hauptspielseite: Dashboard, Reports, Market (Auktionsmarkt)
+│   │   ├── GamePage.jsx           # Hauptspielseite (schlanker Rahmen: Tabs, Zustand, Verdrahtung)
 │   │   ├── EndPage.jsx            # Auswertungsdashboard nach Spielende
 │   │   └── AdminPage.jsx          # Instructor Settings (siehe Abschnitt 6, Einschränkungen)
 │   └── components/
 │       ├── FishGraph.jsx          # Verlaufsgraph Fischbestand
-│       └── icons.jsx              # UI-Icons
+│       ├── TeamDot.jsx            # Farbpunkt eines Teams
+│       ├── icons.jsx              # UI-Icons
+│       └── game/                  # Bausteine der Spielseite
+│           ├── DashboardTab.jsx   #   Tab 1: TeamCards, FishStockPanel, AllocationPanel,
+│           │                      #   ZoneStats, OrderPanel
+│           ├── ReportsTab.jsx     #   Tab 2: Jahresberichte, Fischerei-Daten (+ ReportCharts)
+│           ├── MarketTab.jsx      #   Tab 3: AuctionPanel/AuctionListingCard, QuickTrade,
+│           │                      #   FleetOverview, MarketCharts, AuctionHistory
+│           ├── RoundSummaryModal.jsx # Rundenergebnis-Popup
+│           └── GameHeader.jsx, AuctionToasts.jsx, chartTheme.js
 ├── scripts/
 │   ├── simulate.mjs               # Headless-Simulation gegen den echten Server
 │   ├── seed-random.mjs            # deterministisches Math.random für geseedete Läufe

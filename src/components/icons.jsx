@@ -177,3 +177,36 @@ export function IconGavel({ className = 'w-3.5 h-3.5' }) {
         </svg>
     )
 }
+
+// ─── Fishing zone icons (ship allocation) ─────────────────────────────────────
+
+export function IconHarbor() {
+    return (
+        <svg viewBox="0 0 16 16" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+            <circle cx="8" cy="3.5" r="1.5" />
+            <line x1="8" y1="5" x2="8" y2="13" />
+            <path d="M5 10l3 3 3-3" />
+            <path d="M5 8h6" />
+        </svg>
+    )
+}
+
+export function IconCoastal() {
+    return (
+        <svg viewBox="0 0 16 16" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+            <path d="M1 6c1.5-2 3-2 4.5 0s3 2 4.5 0 3-2 4.5 0" />
+            <path d="M1 10c1.5-2 3-2 4.5 0s3 2 4.5 0 3-2 4.5 0" />
+        </svg>
+    )
+}
+
+export function IconDeepSea() {
+    return (
+        <svg viewBox="0 0 16 16" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+            <path d="M8 2v10" />
+            <path d="M5 9l3 3 3-3" />
+            <path d="M3 5h2M11 5h2" />
+            <circle cx="8" cy="2" r="1" fill="currentColor" stroke="none" />
+        </svg>
+    )
+}

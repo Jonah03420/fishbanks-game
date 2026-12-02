@@ -1,0 +1,44 @@
+import { teamHex } from '../../game/teamColors'
+import { rankOf, ordinal } from '../../game/ranking'
+import TeamDot from '../TeamDot'
+
+// Fleet overview — sorted by net worth (ties share a rank)
+export default function FleetOverview({ teams, activeSlot, marketShipPrice }) {
+    const ranked = teams.map((t, slot) => ({ ...t, slot })).sort((a, b) => b.netWorth - a.netWorth)
+    return (
+        <div className="bg-white/10 rounded-xl p-3">
+            <h3 className="font-bold text-sm mb-2">Fleet Overview</h3>
+            <div className="grid grid-cols-6 gap-x-2 text-xs text-blue-400 font-medium px-3 py-1 mb-1 border-b border-white/10">
+                <div>Rank</div>
+                <div>Team</div>
+                <div className="text-center">Ships</div>
+                <div className="text-right">Fleet Value</div>
+                <div className="text-right">Balance</div>
+                <div className="text-right">Net Worth</div>
+            </div>
+            <div className="space-y-1">
+                {ranked.map(team => {
+                    const rank = rankOf(team, ranked)
+                    const fleetValue = team.fleet * marketShipPrice
+                    const isLeader = rank === 1
+                    const isMe = team.slot === activeSlot
+                    return (
+                        <div key={team.slot}
+                            className={`grid grid-cols-6 gap-x-2 text-xs rounded-lg px-3 py-1.5 items-center ${isLeader ? 'bg-yellow-500/15 border border-yellow-400/20' : 'bg-white/5'} ${isMe ? 'ring-2 ring-cyan-400/50' : ''}`}
+                            style={isMe ? { boxShadow: `inset 0 0 0 1px ${teamHex(team.farbe)}55` } : undefined}>
+                            <div className={`font-bold ${isLeader ? 'text-yellow-300' : 'text-blue-500'}`}>{ordinal(rank)}</div>
+                            <div className={`flex items-center gap-1.5 font-bold truncate ${isLeader ? 'text-yellow-100' : ''}`}>
+                                <TeamDot farbe={team.farbe} />{team.name} {team.istKI ? 'AI' : ''}
+                                {isMe && <span className="text-[10px] font-bold text-cyan-300 bg-cyan-500/15 border border-cyan-400/30 px-1 py-0.5 rounded">You</span>}
+                            </div>
+                            <div className="text-center text-blue-200">{team.fleet}{(team.shipsInDelivery || 0) > 0 ? <span className="text-green-400"> +{team.shipsInDelivery}</span> : ''}</div>
+                            <div className="text-right text-yellow-300">{fleetValue.toLocaleString()}€</div>
+                            <div className="text-right text-blue-200">{team.bankBalance.toLocaleString()}€</div>
+                            <div className={`text-right font-bold ${isLeader ? 'text-yellow-200' : 'text-white'}`}>{team.netWorth.toLocaleString()}€</div>
+                        </div>
+                    )
+                })}
+            </div>
+        </div>
+    )
+}

@@ -1,0 +1,238 @@
+import { GAME_CONFIG } from '../../game/fishLogic'
+import { shipsLabel, lotPrice } from '../../game/listingFormat'
+import {
+    IconClipboard, IconFish, IconFishingRod, IconGavel, IconHourglass,
+    IconNewspaper, IconRobot, IconShip,
+} from '../icons'
+import TeamDot from '../TeamDot'
+
+// Popup after each round: summary strip, every visible team's account
+// statement, fishery update and the round's market activity.
+// `result` is built by useGameSocket (round-complete / game-ended).
+export default function RoundSummaryModal({ result, params, showOtherCatches, maxFisch, newShipPrice, onContinue }) {
+    return (
+        <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
+            <div className="bg-blue-900 border border-blue-700 rounded-xl p-5 max-w-3xl w-full shadow-2xl max-h-[90vh] overflow-y-auto">
+                <h2 className="text-xl font-bold mb-0.5 text-center">Round {result.runde} Complete</h2>
+                <p className="text-blue-400 text-xs text-center mb-3">End of year {result.runde}</p>
+
+                <RoundStatsStrip result={result} />
+
+                <div className="flex gap-3">
+                {/* YOUR RESULTS */}
+                <div className="flex-1 min-w-0">
+                    <div className="text-xs font-bold text-blue-400 uppercase tracking-wider mb-2 flex items-center gap-1.5"><IconFishingRod className="w-3.5 h-3.5" />Your Results</div>
+                    {result.teams.map((team, slot) => ({ team, slot })).filter(({ team }) => showOtherCatches || !team.istKI).map(({ team, slot }) => (
+                        <TeamRoundSummary key={slot} team={team} params={params} newShipPrice={newShipPrice} />
+                    ))}
+                </div>
+
+                {/* Right column — fishery update & market activity */}
+                <div className="w-[38%] flex-none flex flex-col gap-3 self-stretch">
+
+                <FisheryUpdate result={result} />
+
+                <MarketActivityFeed result={result} />
+
+                {result.neuerFischbestand < maxFisch * 0.40 && (
+                    <div className="bg-orange-500/20 border border-orange-400/40 rounded-lg p-2.5 text-xs text-orange-200 text-center">
+                        <strong>Warning:</strong> Fish stock is below 40% — sustainable yields are at risk!
+                    </div>
+                )}
+                </div>
+                </div>
+
+                <button
+                    onClick={onContinue}
+                    className="w-full bg-green-500 hover:bg-green-400 font-bold py-3 rounded-xl transition-colors text-base mt-4"
+                >
+                    {/* The game always runs to the last round (no early end on collapse) */}
+                    {result.gameStateNachRunde?.phase === 'ende'
+                        ? 'View Final Results →'
+                        : `Continue to Round ${result.runde + 1} →`
+                    }
+                </button>
+            </div>
+        </div>
+    )
+}
+
+// At-a-glance summary strip
+function RoundStatsStrip({ result }) {
+    const totalDelivered = result.roundDeliveries.reduce((s, d) => s + d.count, 0)
+    const tradedShips = (result.auctionEvents || []).filter(e => e.erfolg).length
+        + (result.listingEvents || []).reduce((s, e) => s + (e.erfolg ? e.ships : 0), 0)
+    const stats = [
+        { Icon: IconFishingRod, label: 'Total catch', value: `${(result.gesamtFang || 0).toLocaleString()} fish` },
+        { Icon: IconFish, label: 'Fish stock', value: Math.max(0, result.neuerFischbestand).toLocaleString(), delta: result.fischDelta },
+        { Icon: IconShip, label: 'Ships delivered', value: totalDelivered > 0 ? `+${totalDelivered}` : '—' },
+        { Icon: IconGavel, label: 'Ships traded', value: tradedShips > 0 ? tradedShips : '—' },
+    ]
+    return (
+        <div className="grid grid-cols-4 gap-2 mb-4">
+            {stats.map((s, i) => (
+                <div key={i} className="bg-white/10 rounded-lg p-2 text-center">
+                    <div className="w-7 h-7 mx-auto rounded-lg bg-cyan-500/20 flex items-center justify-center mb-1 text-cyan-300"><s.Icon className="w-4 h-4" /></div>
+                    <div className="text-[11px] text-blue-300">{s.label}</div>
+                    <div className="text-sm font-bold text-white">
+                        {s.value}
+                        {s.delta != null && s.delta !== 0 && (
+                            <span className={`ml-1 text-xs font-bold ${s.delta >= 0 ? 'text-green-300' : 'text-red-300'}`}>
+                                {s.delta >= 0 ? '+' : ''}{s.delta.toLocaleString()}
+                            </span>
+                        )}
+                    </div>
+                </div>
+            ))}
+        </div>
+    )
+}
+
+// Account statement of one team for the round (team.roundSummary)
+function TeamRoundSummary({ team, params, newShipPrice }) {
+    const s = team.roundSummary
+    if (!s) return null
+    const fishP = params?.fishPrice ?? GAME_CONFIG.fischPreis
+    const intRate = params?.interestRate ?? GAME_CONFIG.zinsRate
+    return (
+        <div className="bg-white/10 rounded-lg p-3 mb-2 last:mb-0">
+            <div className="flex items-center gap-2 mb-2">
+                <span className="font-bold text-sm flex items-center gap-1.5"><TeamDot farbe={team.farbe} />{team.name}</span>
+                {team.istKI && <span className="text-xs text-blue-400 flex items-center gap-1"><IconRobot className="w-3 h-3" />AI</span>}
+                {s.deliveredShips > 0 ? (
+                    <span className="text-xs text-green-400 ml-auto">+{s.deliveredShips} new ship{s.deliveredShips !== 1 ? 's' : ''} delivered, ready next round</span>
+                ) : team.shipsInDelivery > 0 && (
+                    <span className="text-xs text-green-400 ml-auto">+{team.shipsInDelivery} ship{team.shipsInDelivery !== 1 ? 's' : ''} arriving next round</span>
+                )}
+            </div>
+            <div className="space-y-0.5 text-xs">
+                <div className="flex justify-between text-blue-200">
+                    <span>Balance at start of round</span>
+                    <span className="text-white">{s.startBalance.toLocaleString()}€</span>
+                </div>
+                {(s.auctionSaleIncome || 0) > 0 && (
+                    <div className="flex justify-between text-blue-200">
+                        <span>Auction sale income</span>
+                        <span className="text-green-300">+{s.auctionSaleIncome.toLocaleString()}€</span>
+                    </div>
+                )}
+                {(s.auctionBuyCost || 0) > 0 && (
+                    <div className="flex justify-between text-blue-200">
+                        <span>Auction purchase cost</span>
+                        <span className="text-red-300">−{s.auctionBuyCost.toLocaleString()}€</span>
+                    </div>
+                )}
+                {(s.quickSellIncome || 0) > 0 && (
+                    <div className="flex justify-between text-blue-200">
+                        <span>Quick sell (distress, ½ price)</span>
+                        <span className="text-green-300">+{s.quickSellIncome.toLocaleString()}€</span>
+                    </div>
+                )}
+                {(s.quickBuyCost || 0) > 0 && (
+                    <div className="flex justify-between text-blue-200">
+                        <span>Quick buy (emergency, 1.5× price)</span>
+                        <span className="text-red-300">−{s.quickBuyCost.toLocaleString()}€</span>
+                    </div>
+                )}
+                <div className="flex justify-between text-blue-200">
+                    <span>Operating costs ({s.harborShips}H / {s.coastalShips}C / {s.deepSeaShips}D ships)</span>
+                    <span className="text-red-300">−{s.opCosts.toLocaleString()}€</span>
+                </div>
+                {s.requestedAllocation && (
+                    <div className="text-[11px] text-amber-300 pl-2">
+                        Allocation corrected to your fleet of {s.deployedShips} ship{s.deployedShips !== 1 ? 's' : ''} (submitted {s.requestedAllocation.harbor}H / {s.requestedAllocation.coastal}C / {s.requestedAllocation.deep}D; unassigned ships stay in the harbor)
+                    </div>
+                )}
+                <div className="flex justify-between text-blue-200">
+                    <span>Fish caught: {s.fang} fish × {fishP}€/fish{s.catchFactor != null && s.catchFactor < 1 ? ` (limited by fish stock: ${Math.round(s.catchFactor * 100)}% of normal catch)` : ''}</span>
+                    <span className="text-green-300">+{s.fishRevenue.toLocaleString()}€</span>
+                </div>
+                <div className="flex justify-between text-blue-200">
+                    <span>Interest ({s.minBalance >= 0 ? `+${(intRate * 100).toFixed(0)}%` : '−5%'} on {s.minBalance.toLocaleString()}€ min balance)</span>
+                    <span className={s.zinsen >= 0 ? 'text-green-300' : 'text-red-300'}>{s.zinsen >= 0 ? '+' : ''}{s.zinsen.toLocaleString()}€</span>
+                </div>
+                {s.actualOrder > 0 && (
+                    <div className="flex justify-between text-blue-200">
+                        <span>Ship orders ({s.actualOrder} × {(s.newShipPrice ?? newShipPrice).toLocaleString()}€)</span>
+                        <span className="text-red-300">−{s.orderCost.toLocaleString()}€</span>
+                    </div>
+                )}
+                <div className="flex justify-between font-bold text-sm pt-1.5 border-t border-white/15 mt-1">
+                    <span>Final balance</span>
+                    <span>{s.finalBalance.toLocaleString()}€</span>
+                </div>
+            </div>
+        </div>
+    )
+}
+
+// FISHERY UPDATE
+function FisheryUpdate({ result }) {
+    const naturalGrowth = result.neuerFischbestand - result.alterFischbestand + (result.gesamtFang || 0)
+    return (
+        <div className="shrink-0">
+            <div className="text-xs font-bold text-blue-400 uppercase tracking-wider mb-2 flex items-center gap-1.5"><IconFish className="w-3.5 h-3.5" />Fishery Update</div>
+            <div className={`rounded-lg p-3 ${result.fischDelta < 0 ? 'bg-red-500/20 border border-red-400/30' : 'bg-green-500/15 border border-green-400/20'}`}>
+                <div className="grid grid-cols-2 gap-x-3 text-xs leading-relaxed mb-2">
+                    <div className="text-blue-200">Total catch: <span className="text-white font-bold">{(result.gesamtFang || 0).toLocaleString()} fish</span></div>
+                    <div className="text-blue-200">Weather factor: <span className="text-white font-bold">{result.wetterfaktor != null ? result.wetterfaktor.toFixed(2) : '—'}×</span></div>
+                    <div className="text-blue-200">Natural growth: <span className={naturalGrowth >= 0 ? 'text-green-300' : 'text-red-300'}>{naturalGrowth >= 0 ? '+' : ''}{naturalGrowth.toLocaleString()} fish</span></div>
+                    <div className="text-blue-200">Net stock change: <span className={result.fischDelta >= 0 ? 'text-green-300' : 'text-red-300'}>{result.fischDelta >= 0 ? '+' : ''}{result.fischDelta.toLocaleString()} fish</span></div>
+                </div>
+                <div className={`font-bold text-sm text-center ${result.fischDelta < 0 ? 'text-red-200' : 'text-green-200'}`}>
+                    Fish stock: {Math.max(0, result.alterFischbestand).toLocaleString()} → {Math.max(0, result.neuerFischbestand).toLocaleString()}
+                </div>
+            </div>
+        </div>
+    )
+}
+
+// Merged Market Activity feed — deliveries, AI purchases, pending offers, auction & listing results
+function MarketActivityFeed({ result }) {
+    const items = []
+    result.roundDeliveries.forEach((d, i) => items.push({
+        key: `del-${i}`, Icon: IconShip, color: 'text-green-200', farbe: d.farbe,
+        text: `${d.name}: +${d.count} ship${d.count !== 1 ? 's' : ''} delivered`
+    }))
+    ;(result.aiShipPurchases || []).forEach((p, i) => items.push({
+        key: `aip-${i}`, Icon: IconRobot, color: 'text-blue-200', farbe: p.farbe,
+        text: `${p.name} purchased ${p.count} ship${p.count !== 1 ? 's' : ''} at auction (${p.price.toLocaleString()}€ each)`
+    }))
+    ;(result.newPendingOffers || []).forEach((o, i) => items.push({
+        key: `pend-${i}`, Icon: IconHourglass, color: 'text-yellow-200', farbe: o.sellerFarbe,
+        text: `${o.sellerName} offered ${o.count} ship${o.count !== 1 ? 's' : ''} at auction — bid in the Market tab next round`
+    }))
+    result.auctionEvents.forEach((ev, i) => items.push({
+        key: `auc-${i}`, Icon: IconGavel, color: ev.erfolg ? 'text-yellow-200' : 'text-blue-400',
+        text: ev.erfolg
+            ? `1 ship sold to ${ev.kaeufer} for ${ev.preis.toLocaleString()}€`
+            : 'No bid received – ship not sold'
+    }))
+    ;(result.listingEvents || []).forEach((ev, i) => items.push({
+        key: `list-${i}`, Icon: IconClipboard, color: ev.erfolg ? 'text-indigo-200' : 'text-blue-400',
+        text: ev.erfolg
+            ? `${shipsLabel(ev.ships)} from ${ev.sellerName} sold to ${ev.kaeufer} for ${lotPrice(ev.ships, ev.preis)}`
+            : `${ev.ships} ship${ev.ships !== 1 ? 's' : ''} from ${ev.sellerName} – no qualifying bid, returned to seller`
+    }))
+
+    return (
+        <div className="bg-white/5 border border-white/10 rounded-lg p-2.5 flex-1 flex flex-col min-h-[8rem]">
+            <div className="text-xs font-bold text-blue-400 uppercase tracking-wider mb-1.5 flex items-center gap-1.5"><IconNewspaper className="w-3.5 h-3.5" />Market Activity</div>
+            {items.length === 0 ? (
+                <div className="flex-1 flex items-center justify-center text-xs text-blue-400 italic text-center px-4">
+                    No deliveries, trades or auction activity this round.
+                </div>
+            ) : (
+                <div className="space-y-1.5 overflow-y-auto pr-1">
+                    {items.map(item => (
+                        <div key={item.key} className={`text-xs flex items-start gap-1.5 ${item.color}`}>
+                            <item.Icon className="w-3.5 h-3.5 mt-0.5" />
+                            {item.farbe && <span className="mt-0.5"><TeamDot farbe={item.farbe} /></span>}
+                            <span>{item.text}</span>
+                        </div>
+                    ))}
+                </div>
+            )}
+        </div>
+    )
+}
