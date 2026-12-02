@@ -19,6 +19,15 @@ export default defineConfig([
     },
   },
   {
+    // shadcn/ui components (generated, keep them regenerable): they export
+    // variants next to components and keep `import * as React`
+    files: ['src/components/ui/**/*.jsx'],
+    rules: {
+      'react-refresh/only-export-components': 'off',
+      'no-unused-vars': ['error', { varsIgnorePattern: '^React$' }],
+    },
+  },
+  {
     // Node code: server, simulation/check scripts and tests (incl. .mjs)
     files: ['server.js', 'server/**/*.js', 'scripts/**/*.{js,mjs}', 'tests/**/*.{js,jsx,mjs}'],
     extends: [js.configs.recommended],

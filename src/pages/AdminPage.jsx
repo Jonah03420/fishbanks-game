@@ -76,7 +76,7 @@ function BtnGroup({ value, options, onChange }) {
           className={`disabled:opacity-30 disabled:cursor-not-allowed px-2.5 py-1.5 min-h-11 min-w-11 rounded-lg text-xs font-bold transition-colors ${
             value === opt.value
               ? (opt.activeClass ?? 'bg-green-700 text-white')
-              : 'bg-white/10 hover:bg-white/20 text-blue-200'
+              : 'bg-white/10 hover:bg-white/20 text-blue-200 hover:text-white'
           }`}
         >
           {opt.label}
