@@ -1,4 +1,5 @@
 // Shared SVG icon set — replaces emoji throughout the UI for a consistent, professional look.
+// (Start, lobby and Instructor Settings use lucide-react icons instead.)
 // Style convention: viewBox 0 0 16 16, stroke="currentColor", strokeWidth 1.5, no fill (unless noted).
 
 const base = {
@@ -8,23 +9,6 @@ const base = {
     strokeWidth: 1.5,
     strokeLinecap: 'round',
     strokeLinejoin: 'round',
-}
-
-export function IconArrowRight({ className = 'w-5 h-5' }) {
-    return (
-        <svg className={`${className} shrink-0 group-hover:translate-x-0.5 transition-transform`} viewBox="0 0 20 20" fill="none">
-            <path d="M4 10h12M11 5l5 5-5 5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-    )
-}
-
-export function IconGear({ className = 'w-3.5 h-3.5' }) {
-    return (
-        <svg {...base} className={`${className} shrink-0`}>
-            <circle cx="8" cy="8" r="2.2" />
-            <path d="M8 2.2v1.6M8 12.2v1.6M13.8 8h-1.6M3.8 8H2.2M11.8 4.2l-1.1 1.1M5.3 10.7l-1.1 1.1M11.8 11.8l-1.1-1.1M5.3 5.3 4.2 4.2" />
-        </svg>
-    )
 }
 
 export function IconTrophy({ className = 'w-3.5 h-3.5' }) {
