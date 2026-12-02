@@ -1,15 +1,30 @@
 import { useState, useEffect, useRef } from 'react'
-import { berechneNetWorth } from '../game/fishLogic'
+import { berechneNetWorth, korrigiereZonenzuteilung } from '../game/fishLogic'
 
 // The round decision the player is putting together on the game screen:
 // zone allocation (harbor / coastal / deep sea), ship order and this round's
 // quick trades (emergency buy / distress sale). Nothing is calculated here
 // except the optimistic preview of the quick trades; the server decides.
+// Form default of the zone allocation: last round's allocation (team.harborShips
+// / coastalShips / deepSeaShips = what the team actually deployed), fitted to
+// the current fleet with the round rule korrigiereZonenzuteilung (ships
+// without a zone → harbor; too many → cut from deep sea, then coastal).
+// Before the first round (nothing deployed yet): the whole fleet in the deep
+// sea, as before. Only the pre-filled form changes, not the rules.
+export function prefillAllocation(team) {
+    const fleet = team?.fleet ?? 0
+    const h = team?.harborShips ?? 0, c = team?.coastalShips ?? 0, d = team?.deepSeaShips ?? 0
+    if (h + c + d === 0) return { harbor: 0, coastal: 0, deep: fleet }
+    const { harbor, coastal, deep } = korrigiereZonenzuteilung(h, c, d, fleet)
+    return { harbor, coastal, deep }
+}
+
 export function useDecisionDraft({ gameState, setGameState, mySlotIndex, maxShipOrder, marketShipPrice, emergencyBuyPrice, distressSalePrice }) {
-    const [currentHarbor, setCurrentHarbor] = useState(0)
-    const [currentCoastal, setCurrentCoastal] = useState(0)
-    // Default allocation: my whole fleet in the deep sea (my slot, not the first human team)
-    const [currentDeepSea, setCurrentDeepSea] = useState(() => gameState.teams[mySlotIndex]?.fleet ?? 0)
+    // Default allocation of my slot (not the first human team): prefillAllocation
+    const [initialAlloc] = useState(() => prefillAllocation(gameState.teams[mySlotIndex]))
+    const [currentHarbor, setCurrentHarbor] = useState(initialAlloc.harbor)
+    const [currentCoastal, setCurrentCoastal] = useState(initialAlloc.coastal)
+    const [currentDeepSea, setCurrentDeepSea] = useState(initialAlloc.deep)
     const [currentShipsOrdered, setCurrentShipsOrdered] = useState(0)
     const [buyConfirm, setBuyConfirm] = useState(false)
     const [pendingBuys, setPendingBuys] = useState(0)
@@ -99,11 +114,13 @@ export function useDecisionDraft({ gameState, setGameState, mySlotIndex, maxShip
         setCurrentShipsOrdered(0)
     }
 
-    // New round: whole fleet in the deep sea again, no order, no quick trades
-    function resetForNewRound(fleet) {
-        setCurrentHarbor(0)
-        setCurrentCoastal(0)
-        setCurrentDeepSea(fleet)
+    // New round: last round's allocation fitted to the fleet (prefillAllocation),
+    // no order, no quick trades. `team` = my team in the new round's state.
+    function resetForNewRound(team) {
+        const alloc = prefillAllocation(team)
+        setCurrentHarbor(alloc.harbor)
+        setCurrentCoastal(alloc.coastal)
+        setCurrentDeepSea(alloc.deep)
         setCurrentShipsOrdered(0)
         setPendingBuys(0)
         setPendingSells(0)

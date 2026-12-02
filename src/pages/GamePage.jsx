@@ -90,7 +90,7 @@ function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, init
                 ? prev.auctionHistory : newState.auctionHistory,
         }))
         setRundenErgebnis(null)
-        draft.resetForNewRound(myTeamInNew ? myTeamInNew.fleet : 0)
+        draft.resetForNewRound(myTeamInNew)
         prevFischRef.current = newState.fischbestand
     }
 
