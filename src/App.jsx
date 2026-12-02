@@ -147,7 +147,7 @@ function App() {
   }, [notice])
 
   const noticeBanner = notice && (
-    <div role="status" className={`fixed top-3 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl shadow-lg text-sm font-medium text-white ${notice.kind === 'ok' ? 'bg-green-600' : 'bg-orange-600'}`}>
+    <div role="status" className={`fixed top-3 left-1/2 -translate-x-1/2 z-50 w-max max-w-[calc(100vw-1.5rem)] text-center px-4 py-2 rounded-xl shadow-lg text-sm font-medium text-white ${notice.kind === 'ok' ? 'bg-green-600' : 'bg-orange-600'}`}>
       {notice.text}
     </div>
   )

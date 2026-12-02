@@ -4,7 +4,7 @@ import { IconAlertTriangle, IconGavel, IconTag } from '../icons'
 export default function AuctionToasts({ auctionToasts, dismissToast }) {
     if (auctionToasts.length === 0) return null
     return (
-        <div className="fixed top-4 right-4 z-[60] flex flex-col gap-2 items-end pointer-events-none">
+        <div className="fixed top-4 right-4 left-4 sm:left-auto z-[60] flex flex-col gap-2 items-end pointer-events-none">
             {auctionToasts.map(toast => {
                 const ToastIcon = toast.type === 'outbid' ? IconAlertTriangle : toast.type === 'bid' ? IconGavel : IconTag
                 return (
@@ -24,7 +24,7 @@ export default function AuctionToasts({ auctionToasts, dismissToast }) {
                         <button
                             onClick={() => dismissToast(toast.id)}
                             aria-label="Dismiss notification"
-                            className="shrink-0 text-current/50 hover:text-current transition-colors px-1 leading-none text-base"
+                            className="shrink-0 text-current/50 hover:text-current transition-colors px-1 max-sm:min-w-11 max-sm:min-h-11 leading-none text-base"
                         >
                             ×
                         </button>
