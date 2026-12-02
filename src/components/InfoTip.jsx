@@ -1,15 +1,18 @@
 import { useRef, useState } from 'react'
 import { Info } from 'lucide-react'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 
 // Small (i) button with an explanation. Opens on hover and keyboard focus
 // (Radix default) and toggles on tap/click, because Radix tooltips never open
 // on touch by themselves. 44 px touch target on phones (max-sm).
 // `label` names the setting, so the button reads "About: Teams".
+// Own TooltipProvider: a global one in main.jsx would put Radix tooltip into
+// the entry chunk (the start page has no tooltips).
 export default function InfoTip({ label, children, side = 'top' }) {
   const [open, setOpen] = useState(false)
   const triggerRef = useRef(null)
   return (
+    <TooltipProvider delayDuration={300}>
     <Tooltip open={open} onOpenChange={setOpen}>
       <TooltipTrigger asChild>
         <button
@@ -32,5 +35,6 @@ export default function InfoTip({ label, children, side = 'top' }) {
         {children}
       </TooltipContent>
     </Tooltip>
+    </TooltipProvider>
   )
 }

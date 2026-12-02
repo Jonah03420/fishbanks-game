@@ -1,12 +1,17 @@
 import { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react'
 import StartPage from './pages/StartPage'
-import LobbyPage from './pages/LobbyPage'
 import { useSocket } from './hooks/useSocket'
 import { rejoinCandidates, clearSession, forgetRoom } from './game/session'
 import { syncServerClock } from './game/serverClock'
 
 // Loaded on demand (code splitting): the start and lobby screens don't need
 // the game screens or the charts library (own 'charts' chunk, vite.config.js).
+// The lobby is its own chunk too (form, room code and toggle components), so
+// the start page loads only what it shows; it is fetched in the background
+// when the browser is idle and on hover/focus of Create/Join (prefetchLobby).
+const loadLobbyPage = () => import('./pages/LobbyPage')
+const LobbyPage = lazy(loadLobbyPage)
+const prefetchLobby = () => { loadLobbyPage().catch(() => {}) }
 const loadGamePage = () => import('./pages/GamePage')
 const GamePage = lazy(loadGamePage)
 const EndPage = lazy(() => import('./pages/EndPage'))
@@ -39,6 +44,16 @@ function App() {
   useEffect(() => { phaseRef.current = shownPhase }, [shownPhase])
   // In the lobby, fetch the game screen in the background so the game starts without a delay
   useEffect(() => { if (shownPhase === 'lobby') loadGamePage() }, [shownPhase])
+  // On the start page, fetch the lobby once the browser is idle
+  useEffect(() => {
+    if (shownPhase !== 'start') return
+    if ('requestIdleCallback' in window) {
+      const id = window.requestIdleCallback(prefetchLobby, { timeout: 3000 })
+      return () => window.cancelIdleCallback(id)
+    }
+    const t = setTimeout(prefetchLobby, 1500)
+    return () => clearTimeout(t)
+  }, [shownPhase])
 
   // Stable callbacks (LobbyPage subscribes its socket listeners with them)
   const handleGameStart = useCallback((serverGS, slotIndex, rCode, hostSlot) => {
@@ -200,8 +215,10 @@ function App() {
           onCreateGame={() => { setLobbyView('create'); setPhase('lobby') }}
           onJoinGame={() => { setLobbyView('join'); setPhase('lobby') }}
           onOpenAdmin={handleOpenAdmin}
+          onPrefetchLobby={prefetchLobby}
         />
       )}
+      <Suspense fallback={pageFallback}>
       {shownPhase === 'lobby' && (
         <LobbyPage
           socket={socket}
@@ -211,7 +228,6 @@ function App() {
           onBack={goToStart}
         />
       )}
-      <Suspense fallback={pageFallback}>
       {shownPhase === 'game' && gameState && (
         <GamePage
           key={gameKey}

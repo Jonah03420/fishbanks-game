@@ -42,7 +42,8 @@ function FishLogo({ className }) {
   )
 }
 
-function StartPage({ connected, onCreateGame, onJoinGame, onOpenAdmin }) {
+// onPrefetchLobby: fetch the lobby chunk early (hover / focus of Create, Join)
+function StartPage({ connected, onCreateGame, onJoinGame, onOpenAdmin, onPrefetchLobby }) {
   return (
     // Phone/tablet: one column (title, actions, features); desktop (lg): branding
     // + features on the left, actions in the right column.
@@ -163,6 +164,8 @@ function StartPage({ connected, onCreateGame, onJoinGame, onOpenAdmin }) {
         <div className="flex flex-col gap-4">
           <Button
             onClick={onCreateGame}
+            onPointerEnter={onPrefetchLobby}
+            onFocus={onPrefetchLobby}
             className="h-auto w-full justify-between py-5 px-6 rounded-xl text-lg text-left shadow-lg transition-all hover:-translate-y-0.5 hover:bg-teal-800"
           >
             <span>
@@ -175,6 +178,8 @@ function StartPage({ connected, onCreateGame, onJoinGame, onOpenAdmin }) {
           <Button
             variant="secondary"
             onClick={onJoinGame}
+            onPointerEnter={onPrefetchLobby}
+            onFocus={onPrefetchLobby}
             className="h-auto w-full justify-between py-5 px-6 rounded-xl text-lg text-left shadow-lg ring-1 ring-white/15 transition-all hover:-translate-y-0.5 hover:bg-blue-800"
           >
             <span>
