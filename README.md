@@ -70,6 +70,16 @@ Das Backend läuft dabei auf `http://localhost:3002` (Socket.io-Verbindung
 erfolgt automatisch; siehe `src/hooks/useSocket.js`). Beide Ports sind
 Standardwerte ohne weitere Konfiguration.
 
+**Entwicklerwerkzeug „DEV: fast-forward“** (z. B. für Dashboard-Screenshots):
+Mit der Umgebungsvariable `DEV_TOOLS=1` zeigt das Spiel dem Host einen Button,
+über den die KI alle verbleibenden Runden für jedes Team spielt. In Produktion
+(`NODE_ENV=production`, z. B. auf Render) ist er nie aktiv.
+
+```bash
+DEV_TOOLS=1 npm run dev:all          # bash / zsh
+$env:DEV_TOOLS=1; npm run dev:all    # PowerShell
+```
+
 ### 2.3 Produktions-Build
 
 ```bash

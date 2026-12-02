@@ -21,6 +21,9 @@ import {
 } from './src/game/fishLogic.js'
 
 const PORT = process.env.PORT || 3002
+// Developer tools (dev-fast-forward). Only with DEV_TOOLS=1 and never in
+// production (Render sets NODE_ENV=production, see render.yaml).
+const DEV_TOOLS = process.env.DEV_TOOLS === '1' && process.env.NODE_ENV !== 'production'
 const CORS_ORIGIN = process.env.CORS_ORIGIN || 'http://localhost:5173'
 
 const app = express()
@@ -475,6 +478,7 @@ function initGameState(room) {
     teams,
     verlauf: [],
     params,
+    ...(DEV_TOOLS ? { devTools: true } : {}), // client shows the dev button only then
   }
 }
 
@@ -1228,6 +1232,31 @@ io.on('connection', socket => {
   })
 
   // ── disconnect ──────────────────────────────────────────────────────────────
+  // ── dev-fast-forward (DEV_TOOLS=1 only) ─────────────────────────────────────
+  // The AI plays all remaining rounds for EVERY team (humans included, with the
+  // room's AI difficulty), e.g. to produce dashboard screenshots quickly.
+  if (DEV_TOOLS) {
+    safeOn(socket, 'dev-fast-forward', ({ roomCode }) => {
+      const code = normalizeRoomCode(roomCode)
+      const room = rooms.get(code)
+      if (!room || room.phase !== 'game' || !room.gameState) return
+      if (room.host !== socket.id) {
+        socket.emit('error', { code: 'NOT_HOST', message: 'Only the host can fast-forward.' })
+        return
+      }
+      console.log(`[dev] fast-forward in room ${code} from round ${room.gameState.runde}`)
+      for (let guard = 0; room.phase === 'game' && guard <= room.gameState.maxRunden; guard++) {
+        const gs = room.gameState
+        gs.teams.forEach((team, i) => {
+          if (team.istKI) return // AI teams decide inside processRound
+          const fn = room.settings.aiDifficulty === 'hard' ? kiDecisionHard : kiDecisionEasy
+          room.pendingDecisions[i] = fn(team, gs, gs.params)
+        })
+        processRound(room)
+      }
+    })
+  }
+
   // ── rejoin-room ─────────────────────────────────────────────────────────────
   // A player whose connection dropped during a running game gets their team
   // back from the AI. The client sends the session token(s) it stored at

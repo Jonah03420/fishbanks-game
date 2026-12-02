@@ -8,9 +8,10 @@ export const REPO = path.resolve(process.argv[2] || '.')
 const require = createRequire(path.join(REPO, 'package.json'))
 const { io } = require('socket.io-client')
 
-export async function startServer() {
+export async function startServer(extraEnv = {}) {
   const port = 43000 + Math.floor(Math.random() * 1000)
-  const proc = spawn(process.execPath, ['server.js'], { cwd: REPO, env: { ...process.env, PORT: String(port), NODE_ENV: 'test' }, stdio: ['ignore', 'pipe', 'pipe'] })
+  const env = { ...process.env, PORT: String(port), NODE_ENV: 'test', DEV_TOOLS: '', ...extraEnv }
+  const proc = spawn(process.execPath, ['server.js'], { cwd: REPO, env, stdio: ['ignore', 'pipe', 'pipe'] })
   let log = ''
   proc.stdout.on('data', d => { log += d }); proc.stderr.on('data', d => { log += d })
   await new Promise((res, rej) => {

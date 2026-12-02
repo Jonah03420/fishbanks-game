@@ -1,12 +1,7 @@
 import FishGraph from '../components/FishGraph'
 import { BarChart, Bar, Cell, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts'
 import { useState, useEffect, useRef } from 'react'
-import {
-    GAME_CONFIG, berechneFischbestand, berechneNetWorth,
-    kiDecisionEasy, kiDecisionHard,
-    kiAuctionBidDecision, kiListingDecision,
-    erzeugeMarktereignis,
-} from '../game/fishLogic'
+import { GAME_CONFIG, berechneNetWorth } from '../game/fishLogic'
 import { teamHex } from '../game/teamColors'
 import { syncServerClock, serverNow } from '../game/serverClock'
 import { shipsLabel, lotPrice, lotLabel } from '../game/listingFormat'
@@ -15,483 +10,6 @@ import {
     IconGavel, IconHourglass, IconNewspaper, IconPlug, IconRobot, IconShip,
     IconTag, IconTrophy,
 } from '../components/icons'
-
-// ─── MIT Order Verification Test (DEV only) ───────────────────────────────────
-// Scenario: fleet=3 ships (1 harbor, 1 coastal, 1 deep sea), startBalance=$5000
-// Step 3: op costs  1×$50 + 1×$150 + 1×$250 = $450  → balance $4550, min $4550
-// Step 4: fish      30 fish × $20 = $600             → balance $5150, min stays $4550
-// Step 5: interest  $4550 × 2% = $91                 → balance $5241
-// Step 6: no orders
-if (import.meta.env.DEV) {
-    ;(function verifyMITZoneCosts() {
-        const startBalance = 5000
-        const fleet = 3
-        const harborSh = 1, coastalSh = 1, deepSeaSh = 1
-        const fang = 30
-
-        let balance = startBalance
-        let minBalance = balance
-
-        const opCosts = harborSh * GAME_CONFIG.harborCost + coastalSh * GAME_CONFIG.coastalCost + deepSeaSh * GAME_CONFIG.deepSeaCost
-        balance -= opCosts
-        minBalance = Math.min(minBalance, balance)
-
-        const fishRevenue = fang * GAME_CONFIG.fischPreis
-        balance += fishRevenue
-        minBalance = Math.min(minBalance, balance)
-
-        const zinsen = Math.round(minBalance * GAME_CONFIG.zinsRate)
-        balance += zinsen
-
-        const pass = opCosts === 450 && minBalance === 4550 && zinsen === 91 && balance === 5241
-        console.log('[MIT Zone Cost Test]')
-        console.log(`  Start: ${startBalance}€  |  Fleet: 1H + 1C + 1D`)
-        console.log(`  Op costs: 1×$50 + 1×$150 + 1×$250 = −${opCosts}€  → ${startBalance - opCosts}€`)
-        console.log(`  Fish sales: ${fang} × $20 = +${fishRevenue}€  → ${startBalance - opCosts + fishRevenue}€`)
-        console.log(`  Min balance: ${minBalance}€  |  Interest: +${zinsen}€  → ${balance}€`)
-        console.log(`  ${pass ? 'PASS ✅' : 'FAIL ❌'}  expected: opCosts=450, minBalance=4550, interest=91, final=5241`)
-    })()
-}
-
-// ─── Helpers ─────────────────────────────────────────────────────────────────
-
-function aktualisiereMarktpreis(aktuellPreis, alleTeams, listingEvents = []) {
-    const successfulSales = listingEvents.filter(e => e.erfolg)
-    if (successfulSales.length > 0) {
-        const totalRevenue   = successfulSales.reduce((s, e) => s + e.preis * (e.ships || 1), 0)
-        const totalShipsSold = successfulSales.reduce((s, e) => s + (e.ships || 1), 0)
-        const avgPrice = totalRevenue / totalShipsSold
-        return Math.max(150, Math.min(1500, Math.round((aktuellPreis * 0.4 + avgPrice * 0.6) / 10) * 10))
-    }
-    const totalBoote = alleTeams.reduce((sum, t) => sum + t.fleet, 0)
-    let neuerPreis = aktuellPreis
-    if (totalBoote > 15) neuerPreis *= 0.95
-    else if (totalBoote < 9) neuerPreis *= 1.05
-    return Math.max(150, Math.min(1500, Math.round(neuerPreis / 10) * 10))
-}
-
-function kiMaxGebot(team, fischbestand, marketShipPrice) {
-    // Hard AI bids up to 10% over market; Easy AI bids up to market price.
-    const maxBid = team.aiDifficulty === 'hard'
-        ? Math.round(marketShipPrice * 1.1)
-        : marketShipPrice
-    return Math.min(maxBid, team.bankBalance)
-}
-
-// humanBids: { [buyerSlotIdx]: bidAmount } — optional human player bids
-function loeseAuktion(teams, sellerIdx, anzahlAngebote, fischbestand, marketShipPrice, humanBids = {}) {
-    if (anzahlAngebote === 0) return { teams, auctionEvents: [] }
-    let t = teams.map(x => ({ ...x }))
-    const auctionEvents = []
-    for (let i = 0; i < anzahlAngebote; i++) {
-        if (t[sellerIdx].fleet <= 1) break
-        let bestBid = 149
-        let bestBidderIdx = -1
-        t.forEach((team, idx) => {
-            if (idx === sellerIdx) return
-            let gebot = 0
-            if (team.istKI) {
-                gebot = kiMaxGebot(team, fischbestand, marketShipPrice)
-            } else {
-                gebot = humanBids[idx] || 0
-            }
-            if (gebot > bestBid && team.bankBalance >= gebot) { bestBid = gebot; bestBidderIdx = idx }
-        })
-        if (bestBidderIdx === -1) {
-            auctionEvents.push({ erfolg: false })
-        } else {
-            t[sellerIdx] = { ...t[sellerIdx], fleet: t[sellerIdx].fleet - 1, bankBalance: t[sellerIdx].bankBalance + bestBid }
-            t[bestBidderIdx] = { ...t[bestBidderIdx], fleet: t[bestBidderIdx].fleet + 1, bankBalance: t[bestBidderIdx].bankBalance - bestBid }
-            auctionEvents.push({ erfolg: true, kaeufer: t[bestBidderIdx].name, preis: bestBid })
-        }
-    }
-    return { teams: t, auctionEvents }
-}
-
-// Calls the appropriate AI decision function, then applies instant buy/sell to fleet and balance.
-// Returns updated fleet, bankBalance, zone allocation, and aiNewShipOrders for Step 6.
-function kiTeamAktionen(team, gameState, params) {
-    const decision = team.aiDifficulty === 'hard'
-        ? kiDecisionHard(team, gameState, params)
-        : kiDecisionEasy(team, gameState, params)
-
-    let fleet = team.fleet
-    let bankBalance = team.bankBalance
-    const auctionPrice = gameState.marketShipPrice ?? GAME_CONFIG.auctionPreis
-
-    // Auction sell — goes to pending offers, resolved next round by all bidders
-    let shipsToAuction = 0
-    if (decision.shipsToSell > 0 && fleet > 1) {
-        shipsToAuction = Math.min(decision.shipsToSell, fleet - 1)
-        // Fleet and balance unchanged until auction resolves next round
-    }
-
-    // Instant buy (AI buys at current market price)
-    if (decision.shipsToBuy > 0 && bankBalance >= decision.shipsToBuy * auctionPrice) {
-        fleet += decision.shipsToBuy
-        bankBalance -= decision.shipsToBuy * auctionPrice
-    }
-
-    const { harborShips, coastalShips, deepSeaShips } = decision
-    return {
-        fleet,
-        bankBalance,
-        harborShips,
-        coastalShips,
-        deepSeaShips,
-        ausgesandteBoote: coastalShips + deepSeaShips,
-        aiNewShipOrders: decision.newShipOrders,
-        shipsToAuction,
-    }
-}
-
-// ─── Core round simulation — MIT order of debits & credits ───────────────────
-//
-// DEV-FALLBACK, NICHT der autoritative Pfad: Im regulären Spielfluss (Client
-// verbunden mit einer Lobby/Raum) läuft die Rundenberechnung ausschließlich
-// serverseitig in processRound() (server.js), vgl. Abschnitt 4.3 der Arbeit.
-// simuliereRunde() dupliziert dieselbe Logik rein clientseitig und wird nur
-// erreicht, wenn isMultiplayer === false (kein socket/roomCode) sowie über
-// den Dev-Shortcut Strg/Cmd+Shift+S (siehe handleDevSkip, nur DEV-Build) zum
-// schnellen Durchspielen beim Testen. Bei jeder Änderung an der Rundenlogik
-// muss diese Kopie manuell synchron gehalten werden.
-//
-// humanDecisions: { [slotIndex]: { harbor, coastal, deepSea, boatsOffered, shipsOrdered } }
-//
-// MIT Step sequence within a round:
-//   (Ship deliveries from last round happen first)
-//   Step 2: Auction buy/sell — already reflected in team.bankBalance on entry
-//   Step 3: Operating costs — ALL ships in fleet (Harbor, Coastal, Deep Sea)
-//   Step 4: Fish catch & sales revenue (zone-based: coastal 15/ship, deep sea 25/ship)
-//   Step 5: Interest on MINIMUM balance reached during Steps 2–4
-//   Step 6: New ship orders — paid now, delivered at start of NEXT round
-function simuliereRunde(state, humanDecisions, schwierigkeit) {
-    const marketShipPrice = state.marketShipPrice || GAME_CONFIG.auctionPreis
-    const maxRunden = state.maxRunden || GAME_CONFIG.maxRunden
-    const params = state.params
-    const fishPrice = params?.fishPrice ?? GAME_CONFIG.fischPreis
-    const newShipPrice = params?.newShipPrice ?? GAME_CONFIG.bootKosten
-    const interestRate = params?.interestRate ?? GAME_CONFIG.zinsRate
-    const harborCostRate  = params?.harborCost  ?? GAME_CONFIG.harborCost
-    const coastalCostRate = params?.coastalCost ?? GAME_CONFIG.coastalCost
-    const deepSeaCostRate = params?.deepSeaCost ?? GAME_CONFIG.deepSeaCost
-    const maxFisch = params?.maxFishPopulation ?? GAME_CONFIG.maxFischbestand
-
-    // ── Deliver ships ordered last round (MIT: delivered at START of new year) ──
-    const roundDeliveries = []
-    const teamsNachLieferung = state.teams.map(team => {
-        const delivered = team.shipsInDelivery || 0
-        if (delivered > 0) {
-            roundDeliveries.push({ name: team.name, farbe: team.farbe, count: delivered })
-        }
-        return { ...team, fleet: team.fleet + delivered, shipsInDelivery: 0, auctionPurchases: 0, instantBuyCount: 0, instantSellCount: 0 }
-    })
-
-    if (import.meta.env.DEV) {
-        console.log(`\n=== ROUND ${state.runde} PROCESSING ===`)
-        if (roundDeliveries.length > 0)
-            roundDeliveries.forEach(d => console.log(`  Step 1 - Ships delivered to ${d.name}: +${d.count}`))
-        else
-            console.log('  Step 1 - No ship deliveries')
-    }
-
-    // ── Step 1b: Resolve pending auction offers from previous round ──
-    const prevPendingOffers = state.pendingAuctionOffers || []
-    let teamsAfterPending = teamsNachLieferung.map(t => ({ ...t }))
-    let pendingAuctionEvents = []
-    for (const offer of prevPendingOffers) {
-        if ((teamsAfterPending[offer.sellerIdx]?.fleet ?? 0) <= 1) continue
-        const humanBids = {}
-        Object.entries(humanDecisions).forEach(([idxStr, d]) => {
-            const bid = d.auctionBids?.[offer.id]
-            if (bid > 0) humanBids[parseInt(idxStr)] = bid
-        })
-        const { teams: updated, auctionEvents } = loeseAuktion(
-            teamsAfterPending, offer.sellerIdx, offer.count, state.fischbestand, marketShipPrice, humanBids
-        )
-        teamsAfterPending = updated
-        pendingAuctionEvents = pendingAuctionEvents.concat(auctionEvents)
-    }
-
-    // ── Step 1c: Resolve auction listings from previous round ──
-    const listingAuctionEvents = []
-    const preListingBalances = teamsAfterPending.map(t => t.bankBalance)
-    let teamsAfterListings = teamsAfterPending.map(t => ({ ...t }))
-
-    for (const listing of (state.auctionListings || [])) {
-        const allBids = { ...(listing.bids || {}) }
-
-        // AI teams react to the listing (and to each other) up to a small cap,
-        // so the marketplace stays competitive but humans always get the final word.
-        let currentTopBid = null
-        let currentTopBidderIdx = null
-        Object.entries(allBids).forEach(([idxStr, bid]) => {
-            const idx = parseInt(idxStr)
-            if (idx === listing.sellerSlot) return
-            if (bid >= listing.askingPrice && (currentTopBid == null || bid > currentTopBid)) {
-                currentTopBid = bid
-                currentTopBidderIdx = idx
-            }
-        })
-        const AI_BID_CAP = 3
-        for (let i = 0; i < AI_BID_CAP; i++) {
-            let bestIdx = -1
-            let bestBid = -1
-            teamsAfterListings.forEach((team, idx) => {
-                if (idx === listing.sellerSlot || idx === currentTopBidderIdx || !team.istKI) return
-                const syntheticListing = { ...listing, topBid: currentTopBid, status: 'open' }
-                const bid = kiAuctionBidDecision(team, syntheticListing, { fischbestand: state.fischbestand, runde: state.runde, maxRunden, marketShipPrice }, params)
-                if (bid != null && bid > bestBid) { bestBid = bid; bestIdx = idx }
-            })
-            if (bestIdx === -1) break
-            allBids[bestIdx] = bestBid
-            currentTopBid = bestBid
-            currentTopBidderIdx = bestIdx
-        }
-
-        let bestBid = listing.askingPrice - 1
-        let bestBidderIdx = -1
-        Object.entries(allBids).forEach(([idxStr, bid]) => {
-            const idx = parseInt(idxStr)
-            if (idx === listing.sellerSlot) return
-            if (bid >= listing.askingPrice && bid > bestBid && (teamsAfterListings[idx]?.bankBalance ?? 0) >= bid) {
-                bestBid = bid; bestBidderIdx = idx
-            }
-        })
-        if (bestBidderIdx >= 0) {
-            teamsAfterListings = teamsAfterListings.map((t, idx) => {
-                if (idx === listing.sellerSlot) return { ...t, bankBalance: t.bankBalance + bestBid }
-                if (idx === bestBidderIdx) return { ...t, fleet: t.fleet + listing.ships, bankBalance: t.bankBalance - bestBid }
-                return t
-            })
-            listingAuctionEvents.push({ erfolg: true, sellerName: listing.sellerName, kaeufer: teamsAfterListings[bestBidderIdx].name, preis: bestBid, ships: listing.ships })
-        } else {
-            teamsAfterListings = teamsAfterListings.map((t, idx) => {
-                if (idx === listing.sellerSlot) return { ...t, fleet: t.fleet + listing.ships }
-                return t
-            })
-            listingAuctionEvents.push({ erfolg: false, sellerName: listing.sellerName, ships: listing.ships })
-        }
-    }
-
-    const teamAuctionIncome = teamsAfterListings.map((t, i) => Math.max(0,  t.bankBalance - preListingBalances[i]))
-    const teamAuctionSpent  = teamsAfterListings.map((t, i) => Math.max(0, preListingBalances[i] - t.bankBalance))
-
-    // ── Step 2: Fleet decisions (AI buy/sell + human pre-round sells already applied) ──
-    const teamsNachEntscheidung = teamsAfterListings.map((team, index) => {
-        if (!team.istKI) {
-            const d = humanDecisions[index] || { harbor: 0, coastal: 0, deepSea: 0, boatsOffered: 0, shipsOrdered: 0 }
-            const harbor = d.harbor || 0
-            const coastal = d.coastal || 0
-            const deepSea = d.deepSea || 0
-            return {
-                ...team,
-                harborShips: harbor,
-                coastalShips: coastal,
-                deepSeaShips: deepSea,
-                ausgesandteBoote: coastal + deepSea,
-            }
-        }
-        const stateForAI = { ...state, teams: teamsAfterListings, marketShipPrice }
-        return { ...team, ...kiTeamAktionen(team, stateForAI, params) }
-    })
-
-    // Detect AI ship purchases this round (fleet grew vs. post-pending-resolution fleet)
-    const aiShipPurchases = []
-    teamsNachEntscheidung.forEach((t, i) => {
-        if (t.istKI && t.fleet > teamsAfterPending[i].fleet) {
-            aiShipPurchases.push({ name: t.name, farbe: t.farbe, count: t.fleet - teamsAfterPending[i].fleet, price: marketShipPrice })
-        }
-    })
-
-    // Collect new AI auction offers (pending for next round); skip if seller already has a pending offer
-    const existingPendingSellerIdxs = new Set(prevPendingOffers.map(o => o.sellerIdx))
-    const newPendingAuctionOffers = []
-    teamsNachEntscheidung.forEach((t, i) => {
-        if (t.istKI && (t.shipsToAuction || 0) > 0 && !existingPendingSellerIdxs.has(i)) {
-            newPendingAuctionOffers.push({
-                id: `ai-${i}-${state.runde}`,
-                sellerIdx: i,
-                sellerName: t.name,
-                sellerFarbe: t.farbe,
-                count: t.shipsToAuction,
-            })
-        }
-    })
-
-    // ── AI market listings (ships removed from fleet immediately, resolved next round) ──
-    const aiNewListings = []
-    let teamsWithAIListings = teamsNachEntscheidung.map(t => ({ ...t }))
-    teamsNachEntscheidung.forEach((team, idx) => {
-        if (!team.istKI || teamsWithAIListings[idx].fleet <= 2) return
-        const decision = kiListingDecision(team, { fischbestand: state.fischbestand, marketShipPrice }, params)
-        if (!decision) return
-        const count = Math.min(decision.ships, teamsWithAIListings[idx].fleet - 1)
-        if (count <= 0) return
-        aiNewListings.push({ id: `al-${idx}-${state.runde}`, sellerSlot: idx, sellerName: team.name, sellerFarbe: team.farbe, ships: count, askingPrice: decision.askingPrice, bids: {} })
-        teamsWithAIListings[idx] = { ...teamsWithAIListings[idx], fleet: teamsWithAIListings[idx].fleet - count }
-    })
-
-    // ── Step 2 continued: Auction — resolve human ship offers (H→H and H→AI) ──
-    let allAuctionEvents = [...pendingAuctionEvents]
-    let teamsNachStep2 = [...teamsWithAIListings]
-    for (const [idxStr, decision] of Object.entries(humanDecisions)) {
-        const idx = parseInt(idxStr)
-        if ((decision.boatsOffered || 0) > 0) {
-            const maxOffer = Math.min(decision.boatsOffered, Math.max(0, teamsNachStep2[idx].fleet - 1))
-            // Collect human bids on this same-round offer (keyed as `h-${sellerSlotIdx}`)
-            const humanBids = {}
-            Object.entries(humanDecisions).forEach(([bidderIdxStr, d]) => {
-                const bidderIdx = parseInt(bidderIdxStr)
-                if (bidderIdx === idx) return
-                const bid = d.auctionBids?.[`h-${idx}`]
-                if (bid > 0) humanBids[bidderIdx] = bid
-            })
-            const { teams: updated, auctionEvents } = loeseAuktion(teamsNachStep2, idx, maxOffer, state.fischbestand, marketShipPrice, humanBids)
-            teamsNachStep2 = updated
-            allAuctionEvents = [...allAuctionEvents, ...auctionEvents]
-        }
-    }
-
-    // ONE weather roll per round — same value used for all teams (MIT spec)
-    const wetterfaktor = erzeugeMarktereignis()
-
-    // ── Fish catch: per-team zone calculation with weather factor ──
-    // Formula: teamCatch = (coastalShips × 15 + deepSeaShips × 25) × sqrt(density) × weatherFactor
-    const dichte = state.fischbestand / maxFisch
-    const sqrtDichte = Math.sqrt(Math.max(0, dichte))
-    const teamCatches = teamsNachStep2.map(t => {
-        const coastal = Math.round((t.coastalShips || 0) * 15 * sqrtDichte * wetterfaktor)
-        const deepSea = Math.round((t.deepSeaShips || 0) * 25 * sqrtDichte * wetterfaktor)
-        return { coastal, deepSea, total: coastal + deepSea }
-    })
-    const rawTotalCatch = teamCatches.reduce((sum, c) => sum + c.total, 0)
-    const capFactor = rawTotalCatch > 0 && rawTotalCatch > state.fischbestand
-        ? state.fischbestand / rawTotalCatch
-        : 1
-    const gesamtFang = Math.round(Math.min(rawTotalCatch, state.fischbestand))
-    const neuerFischbestand = berechneFischbestand(state.fischbestand, gesamtFang, params)
-
-    // ── Steps 3–6 per team ──
-    let teamsNachRunde = teamsNachStep2.map((team, index) => {
-        const shipsOrdered = !team.istKI ? (humanDecisions[index]?.shipsOrdered || 0) : (team.aiNewShipOrders || 0)
-
-        // Starting balance after Step 2 (pre-round auction activity)
-        const startBalance = team.bankBalance
-        let balance = startBalance
-        let minBalance = balance
-
-        // Step 3: Operating costs — zone-based per ship per MIT spec
-        const harborSh  = team.harborShips  || 0
-        const coastalSh = team.coastalShips || 0
-        const deepSeaSh = team.deepSeaShips || 0
-        const deployedShips = team.fleet
-        const opCosts = harborSh * harborCostRate + coastalSh * coastalCostRate + deepSeaSh * deepSeaCostRate
-        balance -= opCosts
-        minBalance = Math.min(minBalance, balance)
-
-        // Step 4: Fish catch & sales revenue (zone-based, capped proportionally)
-        const catches = teamCatches[index]
-        const coastalFang = Math.round(catches.coastal * capFactor)
-        const deepSeaFang = Math.round(catches.deepSea * capFactor)
-        const fang = coastalFang + deepSeaFang
-        const fishRevenue = Math.round(fang * fishPrice)
-        balance += fishRevenue
-        minBalance = Math.min(minBalance, balance)   // fish income is positive; min won't change
-
-        // Step 5: Interest — +2% reward on positive min balance, −5% penalty on negative
-        const effectiveRate = minBalance >= 0 ? interestRate : 0.05
-        const zinsen = Math.round(minBalance * effectiveRate)
-        balance += zinsen
-
-        // Step 6: New ship orders — disabled in the final round (ship never arrives)
-        const maxOrder = state.runde >= maxRunden ? 0 : Math.ceil(team.fleet / 2)
-        const actualOrder = Math.max(0, Math.min(shipsOrdered, maxOrder))
-        const orderCost = actualOrder * newShipPrice
-        balance -= orderCost
-
-        if (import.meta.env.DEV) {
-            console.log(`  [${team.name}] Step 2 - After auction:         ${startBalance.toLocaleString()}€`)
-            console.log(`  [${team.name}] Step 3 - After operating costs: ${(startBalance - opCosts).toLocaleString()}€  (−${opCosts}€ | H:${harborSh}×${harborCostRate} C:${coastalSh}×${coastalCostRate} D:${deepSeaSh}×${deepSeaCostRate})`)
-            console.log(`  [${team.name}] Step 4 - After fish sales:      ${(startBalance - opCosts + fishRevenue).toLocaleString()}€  (+${fishRevenue}€, ${fang} fish)`)
-            console.log(`  [${team.name}] Step 5 - Min balance was: ${minBalance.toLocaleString()}€  Interest: ${zinsen >= 0 ? '+' : ''}${zinsen.toLocaleString()}€`)
-            console.log(`  [${team.name}] Step 6 - After ship orders:     ${balance.toLocaleString()}€  (${actualOrder} × ${newShipPrice}€ ordered)`)
-        }
-
-        return {
-            ...team,
-            letzterFang: fang,
-            letzteZinsen: zinsen,
-            bankBalance: balance,
-            shipsInDelivery: actualOrder,
-            roundSummary: {
-                startBalance,
-                auctionSaleIncome: teamAuctionIncome[index] ?? 0,
-                auctionBuyCost:    teamAuctionSpent[index]  ?? 0,
-                quickBuyCost: 0,
-                quickSellIncome: 0,
-                opCosts,
-                deployedShips,
-                harborShips: team.harborShips || 0,
-                coastalShips: team.coastalShips || 0,
-                deepSeaShips: team.deepSeaShips || 0,
-                coastalFang,
-                deepSeaFang,
-                fang,
-                wetterfaktor,
-                fishRevenue,
-                minBalance,
-                zinsen,
-                actualOrder,
-                orderCost,
-                newShipPrice,
-                finalBalance: balance,
-            },
-            netWorth: berechneNetWorth(balance, team.fleet, marketShipPrice),
-        }
-    })
-
-    const neuerMarktpreis = aktualisiereMarktpreis(marketShipPrice, teamsNachRunde, listingAuctionEvents)
-    const finalTeams = teamsNachRunde.map(team => ({
-        ...team,
-        netWorth: berechneNetWorth(team.bankBalance, team.fleet, neuerMarktpreis),
-    }))
-
-    if (import.meta.env.DEV) {
-        console.log(`  Step 7 - Fish stock: ${state.fischbestand.toLocaleString()} → ${neuerFischbestand.toLocaleString()}  (total catch: ${gesamtFang}, weather: ${wetterfaktor.toFixed(2)}×)`)
-        finalTeams.forEach(t => console.log(`  Step 8 - Net Worth [${t.name}]: ${t.netWorth.toLocaleString()}€  (${t.bankBalance.toLocaleString()}€ + ${t.fleet} ships × ${neuerMarktpreis}€)`))
-        console.log('=== END ROUND ===')
-    }
-
-    const finalFischbestand = Math.max(0, neuerFischbestand)
-    const verlaufEintrag = { runde: state.runde, fischbestand: state.fischbestand, gesamtFang, wetterfaktor, wachstum: finalFischbestand - state.fischbestand + gesamtFang, marketShipPrice: neuerMarktpreis }
-    finalTeams.forEach(team => {
-        verlaufEintrag[team.name] = team.netWorth
-        verlaufEintrag[`${team.name}_rs`] = team.roundSummary
-    })
-
-    const neueAuctionHistory = allAuctionEvents.some(e => e.erfolg)
-        ? [...(state.auctionHistory || []), ...allAuctionEvents.filter(e => e.erfolg).map(e => ({ runde: state.runde, ...e }))]
-        : (state.auctionHistory || [])
-    return {
-        ...state,
-        runde: state.runde + 1,
-        fischbestand: finalFischbestand,
-        marketShipPrice: neuerMarktpreis,
-        teams: finalTeams,
-        verlauf: [...state.verlauf, verlaufEintrag],
-        auctionHistory: neueAuctionHistory,
-        letzteAuktionEvents: allAuctionEvents,
-        pendingAuctionOffers: newPendingAuctionOffers,
-        roundDeliveries,
-        letzterWetterfaktor: wetterfaktor,
-        letzterGesamtFang: gesamtFang,
-        aiShipPurchases,
-        auctionListings: aiNewListings,
-        letzteListingEvents: listingAuctionEvents,
-        phase: (state.runde >= maxRunden || finalFischbestand <= 0) ? 'ende' : 'entscheidung',
-    }
-}
 
 // ─── AuctionListingCard ───────────────────────────────────────────────────────
 
@@ -677,7 +195,6 @@ function IconDeepSea() {
 // ─── Component ────────────────────────────────────────────────────────────────
 
 function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, initialWaitingForServer = false }) {
-    const [humanDecisions, setHumanDecisions] = useState({})
     const [currentHarbor, setCurrentHarbor] = useState(0)
     const [currentCoastal, setCurrentCoastal] = useState(0)
     const [currentDeepSea, setCurrentDeepSea] = useState(() => {
@@ -685,10 +202,8 @@ function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, init
         return firstHuman ? firstHuman.fleet : 0
     })
     const [currentShipsOrdered, setCurrentShipsOrdered] = useState(0)
-    const [humanBids, setHumanBids] = useState({})
     const [rundenErgebnis, setRundenErgebnis] = useState(null)
     const [activeTab, setActiveTab] = useState('dashboard')
-    const [devToast, setDevToast] = useState(false)
     const [buyConfirm, setBuyConfirm] = useState(false)
     // true after a rejoin when this round's decision was already submitted
     const [waitingForServer, setWaitingForServer] = useState(initialWaitingForServer)
@@ -696,7 +211,6 @@ function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, init
     const [totalPlayers, setTotalPlayers] = useState(0)
     const [pendingBuys, setPendingBuys] = useState(0)
     const [pendingSells, setPendingSells] = useState(0)
-    const devSkipRef = useRef(null)
     const prevFischRef = useRef(gameState.fischbestand)
     const [selectedTeamForIncome, setSelectedTeamForIncome] = useState(() => {
         if (mySlotIndex != null && gameState.teams[mySlotIndex]) return gameState.teams[mySlotIndex].name
@@ -718,8 +232,8 @@ function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, init
     // carry the server's pre-decision balances) don't wipe the optimistic preview.
     const pendingAdjustRef = useRef({ slotIndex: null, buys: 0, sells: 0, buyPrice: 0, sellPrice: 0, marketShipPrice: 0 })
 
-    const isMultiplayer = !!(socket && roomCode)
-
+    // The client only renders server state and sends decisions (server.js,
+    // processRound). There is no local round calculation any more.
     // Always-current ref for my team name — avoids stale closure in socket handlers.
     myTeamNameRef.current = (mySlotIndex != null && gameState.teams?.[mySlotIndex]?.name) || null
 
@@ -727,27 +241,14 @@ function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, init
     const allocRef = useRef({ h: 0, c: 0, d: 0 })
 
     const maxRunden = gameState.maxRunden || GAME_CONFIG.maxRunden
-    const schwierigkeit = gameState.schwierigkeitsgrad || 'leicht'
     const marketShipPrice = gameState.marketShipPrice || GAME_CONFIG.auctionPreis
     const showFishStock = gameState.params?.showFishStock ?? true
     const showOtherCatches = gameState.params?.showOtherCatches ?? true
     const newShipPriceUI = gameState.params?.newShipPrice ?? GAME_CONFIG.bootKosten
     const maxFischUI = gameState.params?.maxFishPopulation ?? GAME_CONFIG.maxFischbestand
 
-    // All human teams in slot order
-    const humanTeams = gameState.teams
-        .map((t, i) => ({ ...t, slotIndex: i }))
-        .filter(t => !t.istKI)
-
-    // Hot-seat tracking (single-player only)
-    const hotSeatEntry = !isMultiplayer ? humanTeams.find(t => !humanDecisions[t.slotIndex]) : null
-    const hotSeatEntryIdx = hotSeatEntry ? humanTeams.indexOf(hotSeatEntry) : -1
-    const nextEntry = hotSeatEntryIdx >= 0 && hotSeatEntryIdx < humanTeams.length - 1
-        ? humanTeams[hotSeatEntryIdx + 1]
-        : null
-
-    // Active player: in multiplayer = my assigned slot; in single-player = next hot-seat player
-    const activeSlot = isMultiplayer ? mySlotIndex : (hotSeatEntry ? hotSeatEntry.slotIndex : null)
+    // Active player = my assigned slot
+    const activeSlot = mySlotIndex ?? null
     const activeTeam = activeSlot !== null ? gameState.teams[activeSlot] : null
 
     const fleetSize = activeTeam ? activeTeam.fleet : 0
@@ -783,7 +284,7 @@ function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, init
         })
         // Auto-allocate the new ship to deep sea so allAllocated stays true
         setCurrentDeepSea(prev => prev + 1)
-        if (isMultiplayer) setPendingBuys(prev => prev + 1)
+        setPendingBuys(prev => prev + 1)
         setBuyConfirm(true)
         setTimeout(() => setBuyConfirm(false), 2000)
     }
@@ -808,95 +309,36 @@ function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, init
                 return { ...team, fleet: neueBoote, bankBalance: newBankBalance, instantSellCount: sellCount + 1, netWorth: berechneNetWorth(newBankBalance, neueBoote, marketShipPrice) }
             })
         })
-        if (isMultiplayer) setPendingSells(prev => prev + 1)
+        setPendingSells(prev => prev + 1)
     }
 
     function handleSubmit() {
         if (activeSlot === null) return
-
-        if (isMultiplayer) {
-            socket.emit('submit-decision', {
-                roomCode,
-                runde: gameState.runde,
-                decision: {
-                    harborShips: currentHarbor,
-                    coastalShips: currentCoastal,
-                    deepSeaShips: currentDeepSea,
-                    shipsToBuy: pendingBuys,
-                    shipsToSell: pendingSells,
-                    newShipOrders: safeShipsOrdered,
-                }
-            })
-            setPendingBuys(0)
-            setPendingSells(0)
-            setWaitingForServer(true)
-            setCurrentHarbor(0)
-            setCurrentCoastal(0)
-            setCurrentDeepSea(0)
-            setCurrentShipsOrdered(0)
-            setHumanBids({})
-            return
-        }
-
-        const newDecisions = {
-            ...humanDecisions,
-            [activeSlot]: {
-                harbor: currentHarbor,
-                coastal: currentCoastal,
-                deepSea: currentDeepSea,
-                shipsOrdered: safeShipsOrdered,
-                auctionBids: { ...humanBids },
-            }
-        }
-        const allDone = humanTeams.every(t => newDecisions[t.slotIndex] !== undefined)
-
-        if (allDone) {
-            resolveRound(newDecisions)
-            setCurrentHarbor(0)
-            setCurrentCoastal(0)
-            setCurrentDeepSea(0)
-            setHumanBids({})
-        } else {
-            setHumanDecisions(newDecisions)
-            // Reset zone allocator for the next player's fleet
-            if (nextEntry) {
-                const nextTeam = gameState.teams[nextEntry.slotIndex]
-                setCurrentDeepSea(nextTeam.fleet)
-            } else {
-                setCurrentDeepSea(0)
-            }
-            setCurrentHarbor(0)
-            setCurrentCoastal(0)
-            setCurrentShipsOrdered(0)
-            setHumanBids({})
-        }
-    }
-
-    function resolveRound(decisions) {
-        const nachRunde = simuliereRunde(gameState, decisions, schwierigkeit)
-        setRundenErgebnis({
+        socket.emit('submit-decision', {
+            roomCode,
             runde: gameState.runde,
-            teams: nachRunde.teams,
-            alterFischbestand: gameState.fischbestand,
-            fischDelta: nachRunde.fischbestand - gameState.fischbestand,
-            neuerFischbestand: nachRunde.fischbestand,
-            wetterfaktor: nachRunde.letzterWetterfaktor,
-            gesamtFang: nachRunde.letzterGesamtFang,
-            auctionEvents: nachRunde.letzteAuktionEvents || [],
-            listingEvents: nachRunde.letzteListingEvents || [],
-            roundDeliveries: nachRunde.roundDeliveries || [],
-            aiShipPurchases: nachRunde.aiShipPurchases || [],
-            newPendingOffers: nachRunde.pendingAuctionOffers || [],
-            gameStateNachRunde: nachRunde,
+            decision: {
+                harborShips: currentHarbor,
+                coastalShips: currentCoastal,
+                deepSeaShips: currentDeepSea,
+                shipsToBuy: pendingBuys,
+                shipsToSell: pendingSells,
+                newShipOrders: safeShipsOrdered,
+            }
         })
+        setPendingBuys(0)
+        setPendingSells(0)
+        setWaitingForServer(true)
+        setCurrentHarbor(0)
+        setCurrentCoastal(0)
+        setCurrentDeepSea(0)
+        setCurrentShipsOrdered(0)
     }
 
     function handleWeiter() {
         if (!rundenErgebnis) return
         const newState = rundenErgebnis.gameStateNachRunde
-        const myTeamInNew = isMultiplayer && mySlotIndex != null
-            ? newState.teams[mySlotIndex]
-            : newState.teams.find(t => !t.istKI)
+        const myTeamInNew = mySlotIndex != null ? newState.teams[mySlotIndex] : null
         // Preserve any listings created while this popup was open
         setGameState(prev => ({
             ...newState,
@@ -904,86 +346,23 @@ function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, init
             teams: prev.auctionListings?.length ? prev.teams : newState.teams,
         }))
         setRundenErgebnis(null)
-        setHumanDecisions({})
-        setHumanBids({})
         setCurrentHarbor(0)
         setCurrentCoastal(0)
         setCurrentDeepSea(myTeamInNew ? myTeamInNew.fleet : 0)
         setCurrentShipsOrdered(0)
-        if (isMultiplayer) {
-            setPendingBuys(0)
-            setPendingSells(0)
-            prevFischRef.current = newState.fischbestand
-        }
+        setPendingBuys(0)
+        setPendingSells(0)
+        prevFischRef.current = newState.fischbestand
     }
 
     function handleListShip() {
         if (!activeTeam || newListingCount < 1 || activeTeam.fleet - newListingCount < 1 || !newListingPrice) return
-        if (isMultiplayer) {
-            socket.emit('create-listing', {
-                roomCode,
-                ships: newListingCount,
-                askingPrice: Math.max(1, newListingPrice),
-            })
-            setNewListingCount(1)
-            return
-        }
-        // Single-player: client-side listing
-        const listing = {
-            id: `hl-${activeSlot}-${gameState.runde}-${Date.now()}`,
-            sellerSlot: activeSlot,
-            sellerName: activeTeam.name,
-            sellerFarbe: activeTeam.farbe,
+        socket.emit('create-listing', {
+            roomCode,
             ships: newListingCount,
             askingPrice: Math.max(1, newListingPrice),
-            bids: {},
-        }
-        setGameState({
-            ...gameState,
-            teams: gameState.teams.map((t, i) => i === activeSlot ? { ...t, fleet: t.fleet - listing.ships } : t),
-            auctionListings: [...(gameState.auctionListings || []), listing],
         })
         setNewListingCount(1)
-    }
-
-    function handleCancelListing(listingId) {
-        const listing = (gameState.auctionListings || []).find(l => l.id === listingId)
-        if (!listing) return
-        setGameState({
-            ...gameState,
-            teams: gameState.teams.map((t, i) => i === listing.sellerSlot ? { ...t, fleet: t.fleet + listing.ships } : t),
-            auctionListings: (gameState.auctionListings || []).filter(l => l.id !== listingId),
-        })
-    }
-
-    function handlePlaceBid(listingId, bidAmount) {
-        setGameState({
-            ...gameState,
-            auctionListings: (gameState.auctionListings || []).map(l =>
-                l.id === listingId ? { ...l, bids: { ...l.bids, [activeSlot]: bidAmount } } : l
-            ),
-        })
-    }
-
-    function handleDevSkip() {
-        const otherHumans = gameState.teams.filter((t, idx) => !t.istKI && idx !== mySlotIndex).length
-        if (isMultiplayer && otherHumans > 0) return
-        let state = { ...gameState, verlauf: [...gameState.verlauf], teams: gameState.teams.map(t => ({ ...t })) }
-        while (state.runde <= maxRunden && state.fischbestand > 0) {
-            const decisions = {}
-            state.teams.forEach((team, idx) => {
-                if (!team.istKI) {
-                    const deployed = Math.max(1, Math.floor(team.fleet * 0.6))
-                    decisions[idx] = { harbor: team.fleet - deployed, coastal: 0, deepSea: deployed, boatsOffered: 0, shipsOrdered: 0 }
-                }
-            })
-            state = simuliereRunde(state, decisions, schwierigkeit)
-            if (state.fischbestand <= 0) {
-                state = { ...state, fischbestand: 0, phase: 'ende' }
-                break
-            }
-        }
-        setGameState({ ...state, phase: 'ende' })
     }
 
     // Keep allocRef current every render so the fleet-trim effect reads fresh values.
@@ -992,7 +371,7 @@ function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, init
     // When fleet shrinks (ship listed/sold via auction), trim zone allocations so they
     // never exceed fleet size — prevents the "Allocate X ships first" deadlock.
     useEffect(() => {
-        if (!isMultiplayer || mySlotIndex === null) return
+        if (mySlotIndex === null) return
         const team = gameState.teams[mySlotIndex]
         if (!team) return
         const { h, c, d } = allocRef.current
@@ -1008,27 +387,11 @@ function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, init
         setCurrentCoastal(nc)
         setCurrentDeepSea(nd)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [gameState.teams[mySlotIndex ?? 0]?.fleet, isMultiplayer, mySlotIndex])
-
-    // Keyboard shortcut Ctrl/Cmd+Shift+S triggers full simulation (DEV only, disabled in multiplayer)
-    devSkipRef.current = handleDevSkip
-    useEffect(() => {
-        if (!import.meta.env.DEV) return
-        function onKey(e) {
-            if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'S') {
-                e.preventDefault()
-                setDevToast(true)
-                setTimeout(() => setDevToast(false), 2000)
-                devSkipRef.current()
-            }
-        }
-        window.addEventListener('keydown', onKey)
-        return () => window.removeEventListener('keydown', onKey)
-    }, [])
+    }, [gameState.teams[mySlotIndex ?? 0]?.fleet, mySlotIndex])
 
     // Multiplayer socket events
     useEffect(() => {
-        if (!socket || !isMultiplayer) return
+        if (!socket) return
 
         function onDecisionReceived({ submitted, total }) {
             setSubmittedCount(submitted)
@@ -1159,7 +522,7 @@ function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, init
             socket.off('listings-updated', onListingsUpdated)
             socket.off('round-error', onRoundError)
         }
-    }, [socket, isMultiplayer, mySlotIndex])
+    }, [socket, mySlotIndex])
 
     // ── Tab helpers ──────────────────────────────────────────────────────────────
 
@@ -1180,13 +543,6 @@ function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, init
         <div className="w-full h-full bg-gradient-to-br from-blue-800 to-blue-950 text-white flex flex-col relative overflow-hidden">
             <div className="absolute top-0 left-1/4 w-[500px] h-[500px] bg-cyan-400/[0.07] rounded-full blur-3xl pointer-events-none" />
             <div className="absolute bottom-1/3 right-1/4 w-80 h-80 bg-blue-300/[0.06] rounded-full blur-2xl pointer-events-none" />
-
-            {/* DEV shortcut toast */}
-            {devToast && (
-                <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[60] bg-gray-800 text-gray-200 text-xs px-4 py-2 rounded-full shadow-xl border border-white/10">
-                    Simulating game…
-                </div>
-            )}
 
             {/* Auction notification toasts */}
             {auctionToasts.length > 0 && (
@@ -1429,8 +785,8 @@ function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, init
                             onClick={handleWeiter}
                             className="w-full bg-green-500 hover:bg-green-400 font-bold py-3 rounded-xl transition-colors text-base mt-4"
                         >
-                            {/* Multiplayer: the game always runs to the last round (no early end on collapse) */}
-                            {rundenErgebnis.gameStateNachRunde?.phase === 'ende' || (!isMultiplayer && rundenErgebnis.gameStateNachRunde?.fischbestand <= 0)
+                            {/* The game always runs to the last round (no early end on collapse) */}
+                            {rundenErgebnis.gameStateNachRunde?.phase === 'ende'
                                 ? 'View Final Results →'
                                 : `Continue to Round ${rundenErgebnis.runde + 1} →`
                             }
@@ -1443,24 +799,28 @@ function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, init
             <div className="flex-none relative flex justify-between items-center px-4 py-2 border-b border-white/10">
                 <div className="flex items-center gap-2">
                     <h1 className="text-base font-bold">Fish Banks Game</h1>
-                    {isMultiplayer && activeTeam && (
+                    {activeTeam && (
                         <span className="flex items-center gap-1.5 text-xs px-2 py-0.5 rounded font-medium bg-blue-500/30 text-blue-200">
                             <TeamDot farbe={activeTeam.farbe} />
                             {activeTeam.name} (You)
                         </span>
                     )}
-                    {!isMultiplayer && humanTeams.length > 1 && activeTeam && (
-                        <span className="flex items-center gap-1.5 text-xs px-2 py-0.5 rounded font-medium bg-blue-500/30 text-blue-200">
-                            <TeamDot farbe={activeTeam.farbe} />
-                            {activeTeam.name} ({hotSeatEntryIdx + 1}/{humanTeams.length})
-                        </span>
-                    )}
                 </div>
-                {isMultiplayer && totalPlayers > 1 && (
+                {totalPlayers > 1 && (
                     <div className="absolute left-1/2 -translate-x-1/2 flex items-center gap-1.5">
                         <span className="text-xs text-blue-300">Submitted:</span>
                         <span className="text-sm font-bold text-white">{submittedCount} / {totalPlayers}</span>
                     </div>
+                )}
+                {/* Dev tools: only when the server runs with DEV_TOOLS=1 (never in production) */}
+                {gameState.devTools && (
+                    <button
+                        onClick={() => socket.emit('dev-fast-forward', { roomCode })}
+                        title="AI plays all remaining rounds for every team (host only, DEV_TOOLS=1)"
+                        className="ml-auto mr-4 text-xs bg-gray-800 hover:bg-gray-700 border border-white/10 text-gray-300 px-3 py-1 rounded-full"
+                    >
+                        DEV: fast-forward
+                    </button>
                 )}
                 <div className="text-right">
                     <div className="text-xs text-blue-200 leading-none">Round</div>
@@ -1496,7 +856,6 @@ function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, init
                         <div className="flex-none flex gap-2">
                             {gameState.teams.map((team, index) => {
                                 const isActive = index === activeSlot
-                                const hasSubmitted = !team.istKI && humanDecisions[index] !== undefined
                                 const fleetVal = team.fleet * marketShipPrice
                                 const rs = team.roundSummary
                                 const lastNetIncome = rs ? rs.fishRevenue - rs.opCosts : null
@@ -1504,9 +863,7 @@ function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, init
                                     <div
                                         key={team.name}
                                         className={`flex-1 rounded-xl px-3 py-2.5 overflow-hidden transition-all border-l-4 ${
-                                            isActive ? 'bg-white/15' :
-                                            hasSubmitted ? 'bg-green-900/20' :
-                                            'bg-white/8'
+                                            isActive ? 'bg-white/15' : 'bg-white/8'
                                         }`}
                                         style={{
                                             borderLeftColor: teamHex(team.farbe),
@@ -1523,8 +880,6 @@ function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, init
                                                     team.disconnectedHuman
                                                         ? <IconPlug className="w-3 h-3 text-orange-400" />
                                                         : <IconRobot className="w-3 h-3" />
-                                                ) : hasSubmitted ? (
-                                                    <IconCheck className="w-3 h-3 text-green-400" />
                                                 ) : isActive ? (
                                                     <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
                                                 ) : (
@@ -2121,15 +1476,13 @@ function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, init
                                                     </button>
                                                 </div>
                                                 <div className="text-xs text-blue-400">
-                                                    {isMultiplayer
-                                                        ? 'Ship removed immediately. 20s timer starts on first bid. All players see it live.'
-                                                        : 'Highest bid at or above your asking price wins at end of round.'}
+                                                    Ship removed immediately. 20s timer starts on first bid. All players see it live.
                                                 </div>
                                             </div>
                                         )}
 
-                                        {/* Multiplayer: real-time auction cards */}
-                                        {isMultiplayer && (gameState.auctionListings || []).length > 0 && (
+                                        {/* Real-time auction cards */}
+                                        {(gameState.auctionListings || []).length > 0 && (
                                             <div className="space-y-2 mb-2">
                                                 <div className="text-xs font-bold text-indigo-300 uppercase tracking-wide">Live Listings</div>
                                                 {(gameState.auctionListings || []).map(listing => (
@@ -2145,128 +1498,7 @@ function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, init
                                             </div>
                                         )}
 
-                                        {/* Single-player: existing table UI */}
-                                        {!isMultiplayer && (gameState.auctionListings || []).length > 0 && (
-                                            <div className="bg-indigo-500/10 border border-indigo-400/20 rounded-lg p-2.5 mb-2">
-                                                <div className="text-xs font-bold text-indigo-300 mb-2">Active Listings</div>
-                                                <div className="grid grid-cols-5 gap-x-2 text-xs text-blue-400 font-medium pb-1 mb-1 border-b border-white/10">
-                                                    <div>Seller</div>
-                                                    <div className="text-center">Ships</div>
-                                                    <div className="text-right">Asking</div>
-                                                    <div className="text-right">Your Bid</div>
-                                                    <div />
-                                                </div>
-                                                {(gameState.auctionListings || []).map(listing => {
-                                                    const myBid = listing.bids?.[activeSlot] ?? 0
-                                                    return (
-                                                        <div key={listing.id} className="grid grid-cols-5 gap-x-2 text-xs items-center py-1 border-b border-white/5 last:border-0">
-                                                            <div className="text-blue-100 truncate">{listing.sellerFarbe} {listing.sellerName}</div>
-                                                            <div className="text-center text-white">{listing.ships}</div>
-                                                            <div className="text-right text-yellow-300">{listing.askingPrice.toLocaleString()}€</div>
-                                                            <div className="text-right">
-                                                                {listing.sellerSlot !== activeSlot ? (
-                                                                    <input
-                                                                        type="number"
-                                                                        min={0}
-                                                                        step={10}
-                                                                        value={myBid || ''}
-                                                                        onChange={e => handlePlaceBid(listing.id, Math.max(0, parseInt(e.target.value) || 0))}
-                                                                        className="w-20 bg-white/10 border border-white/20 rounded px-1.5 py-0.5 text-xs text-white text-right"
-                                                                        placeholder={`${listing.askingPrice}€`}
-                                                                    />
-                                                                ) : (
-                                                                    <span className="text-blue-500 text-xs">Your listing</span>
-                                                                )}
-                                                            </div>
-                                                            <div className="text-right">
-                                                                {listing.sellerSlot !== activeSlot ? (
-                                                                    <button
-                                                                        onClick={() => handlePlaceBid(listing.id, listing.askingPrice)}
-                                                                        className="text-xs bg-green-500/20 hover:bg-green-500/30 border border-green-400/30 px-1.5 py-0.5 rounded transition-colors"
-                                                                    >Bid</button>
-                                                                ) : (
-                                                                    <button
-                                                                        onClick={() => handleCancelListing(listing.id)}
-                                                                        className="text-xs bg-red-500/20 hover:bg-red-500/30 border border-red-400/30 px-1.5 py-0.5 rounded transition-colors"
-                                                                    >Cancel</button>
-                                                                )}
-                                                            </div>
-                                                        </div>
-                                                    )
-                                                })}
-                                                <div className="text-xs text-blue-500 mt-1.5">Ships removed from fleet immediately. Bids ≥ asking price resolve at end of round.</div>
-                                            </div>
-                                        )}
-
-                                        {/* Auction — pending AI offers (from last round) */}
-                                        {(gameState.pendingAuctionOffers || []).length > 0 && (
-                                            <div className="bg-yellow-500/10 border border-yellow-400/30 rounded-lg p-2.5 mb-2">
-                                                <div className="text-xs font-bold text-yellow-300 mb-2">Place Bid</div>
-                                                {(gameState.pendingAuctionOffers || []).map(offer => (
-                                                    <div key={offer.id} className="mb-2 last:mb-0">
-                                                        <div className="text-xs text-blue-200 mb-1.5">
-                                                            {offer.sellerFarbe} {offer.sellerName} offered {offer.count} ship{offer.count !== 1 ? 's' : ''}
-                                                        </div>
-                                                        <div className="flex items-center gap-2">
-                                                            <span className="text-xs text-blue-400">Bid:</span>
-                                                            <input
-                                                                type="number"
-                                                                min={0}
-                                                                max={activeTeam.bankBalance}
-                                                                step={10}
-                                                                value={humanBids[offer.id] ?? ''}
-                                                                onChange={e => setHumanBids(prev => ({ ...prev, [offer.id]: Math.min(Math.max(0, parseInt(e.target.value) || 0), Math.max(0, activeTeam.bankBalance)) }))}
-                                                                className="w-24 bg-white/10 border border-white/20 rounded px-2 py-1 text-sm text-white"
-                                                                placeholder={`${marketShipPrice}€`}
-                                                            />
-                                                            <span className="text-xs text-blue-400">€</span>
-                                                            <button
-                                                                onClick={() => setHumanBids(prev => ({ ...prev, [offer.id]: Math.min(marketShipPrice, Math.max(0, activeTeam.bankBalance)) }))}
-                                                                className="text-xs bg-yellow-500/20 hover:bg-yellow-500/30 border border-yellow-400/30 px-2 py-1 rounded transition-colors"
-                                                            >
-                                                                Place Bid
-                                                            </button>
-                                                        </div>
-                                                        <div className="text-xs text-blue-500 mt-1">Highest bid wins. Leave blank or 0 to pass.</div>
-                                                    </div>
-                                                ))}
-                                            </div>
-                                        )}
-
-                                        {/* Auction — same-round human offers (H→H hot-seat) */}
-                                        {Object.entries(humanDecisions)
-                                            .filter(([idxStr, d]) => (d.boatsOffered || 0) > 0 && parseInt(idxStr) !== activeSlot)
-                                            .map(([idxStr, d]) => {
-                                                const sellerIdx = parseInt(idxStr)
-                                                const seller = gameState.teams[sellerIdx]
-                                                const offerKey = `h-${sellerIdx}`
-                                                return (
-                                                    <div key={idxStr} className="bg-yellow-500/10 border border-yellow-400/30 rounded-lg p-2.5 mb-2">
-                                                        <div className="text-xs font-bold text-yellow-300 mb-1">Bid on {seller.name}'s Ships</div>
-                                                        <div className="text-xs text-blue-200 mb-1.5 flex items-center gap-1.5">
-                                                            <TeamDot farbe={seller.farbe} />{seller.name} offered {d.boatsOffered} ship{d.boatsOffered !== 1 ? 's' : ''} at auction
-                                                        </div>
-                                                        <div className="flex items-center gap-2">
-                                                            <span className="text-xs text-blue-400">Bid:</span>
-                                                            <input
-                                                                type="number"
-                                                                min={0}
-                                                                max={activeTeam.bankBalance}
-                                                                step={10}
-                                                                value={humanBids[offerKey] ?? ''}
-                                                                onChange={e => setHumanBids(prev => ({ ...prev, [offerKey]: Math.min(Math.max(0, parseInt(e.target.value) || 0), Math.max(0, activeTeam.bankBalance)) }))}
-                                                                className="w-24 bg-white/10 border border-white/20 rounded px-2 py-1 text-sm text-white"
-                                                                placeholder={`${marketShipPrice}€`}
-                                                            />
-                                                            <span className="text-xs text-blue-400">€</span>
-                                                        </div>
-                                                        <div className="text-xs text-blue-500 mt-1">Highest bid wins. Leave blank or 0 to pass.</div>
-                                                    </div>
-                                                )
-                                            })
-                                        }
-
-                                        {activeTeam.fleet <= 1 && (gameState.auctionListings || []).length === 0 && (gameState.pendingAuctionOffers || []).length === 0 && (
+                                        {activeTeam.fleet <= 1 && (gameState.auctionListings || []).length === 0 && (
                                             <div className="text-xs text-indigo-400 italic">You need at least 2 ships to list one for sale.</div>
                                         )}
                                     </div>
