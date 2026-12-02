@@ -81,6 +81,22 @@ describe('EndPage', () => {
     expect(optimumOf(html)).not.toEqual(optimumOf(full)) // 3 reference rounds, not 20
   })
 
+  // The reflection card follows the score (was: "Sustainably Managed" whenever
+  // the stock never collapsed, e.g. 1,261 fish = score 21 "Unsustainable")
+  it('reflection card follows the sustainability score', () => {
+    const gs = playRounds(20)
+    const atEnd = fisch => renderToString(<EndPage gameState={{ ...gs, fischbestand: fisch, verlauf: gs.verlauf.map(v => ({ ...v, fischbestand: Math.max(v.fischbestand, 1000) })), playerIndex: 0 }} onRestart={() => {}} />)
+    const low = atEnd(1261)
+    expect(low).toContain('Unsustainable')
+    expect(low).not.toContain('Sustainably Managed')
+    expect(low).toContain('Overfished')
+    const mid = atEnd(3000)
+    expect(mid).toContain('Stock at Risk')
+    expect(mid).not.toContain('Sustainably Managed')
+    const high = atEnd(4500)
+    expect(high).toContain('Sustainably Managed')
+  })
+
   it('does not crash with 0 completed rounds and shows a message instead of charts', () => {
     const gs = playRounds(0)
     const html = renderToString(<EndPage gameState={endEarly(gs, 0)} onRestart={() => {}} />)

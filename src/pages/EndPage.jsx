@@ -8,6 +8,7 @@ import TeamDot from '../components/TeamDot'
 import { shipCount } from '../game/listingFormat'
 import { impliedStock } from '../game/stockSignal'
 import { legendText, compactTick } from '../components/game/chartTheme'
+import { sustainabilityScore as scoreOf, sustainabilityBand, BAND_LABEL } from '../game/sustainability'
 
 // Axis labels in a light colour (WCAG AA on the dark panels); the axis line keeps its stroke
 const END_TICK = { fontSize: 10, fill: '#dbeafe' }
@@ -126,7 +127,8 @@ function EndPage({ gameState, onRestart }) {
 
     const maxFisch = gameState.params?.maxFishPopulation ?? GAME_CONFIG.maxFischbestand
     const numTeams = teams.length
-    const sustainabilityScore = Math.round((Math.max(0, gameState.fischbestand) / maxFisch) * 100)
+    const sustainabilityScore = scoreOf(gameState.fischbestand, maxFisch)
+    const band = sustainabilityBand(sustainabilityScore)
 
     const optimal = berechneOptimalesErgebnis(playedRounds, gameState.params?.startingFishStock ?? GAME_CONFIG.startFischbestand, gameState.params, numTeams)
 
@@ -160,9 +162,10 @@ function EndPage({ gameState, onRestart }) {
         })
     })
 
-    const scoreColor = sustainabilityScore > 60 ? 'text-green-200' : sustainabilityScore > 40 ? 'text-yellow-400' : sustainabilityScore > 20 ? 'text-orange-200' : 'text-red-200'
-    const scoreBg = sustainabilityScore > 60 ? 'bg-green-500/15' : sustainabilityScore > 40 ? 'bg-yellow-500/15' : sustainabilityScore > 20 ? 'bg-orange-500/15' : 'bg-red-500/15'
-    const scoreBarColor = sustainabilityScore > 60 ? '#22c55e' : sustainabilityScore > 40 ? '#f59e0b' : sustainabilityScore > 20 ? '#f97316' : '#ef4444'
+    const scoreColor = { sustainable: 'text-green-200', atRisk: 'text-yellow-400', unsustainable: 'text-orange-200', collapsed: 'text-red-200' }[band]
+    const scoreBg = { sustainable: 'bg-green-500/15', atRisk: 'bg-yellow-500/15', unsustainable: 'bg-orange-500/15', collapsed: 'bg-red-500/15' }[band]
+    const scoreBarColor = { sustainable: '#22c55e', atRisk: '#f59e0b', unsustainable: '#f97316', collapsed: '#ef4444' }[band]
+    const startFisch = gameState.params?.startingFishStock ?? GAME_CONFIG.startFischbestand
 
     return (
         // Phones: one column; tablets: two; desktop: three (max 1440 px, centered)
@@ -221,7 +224,7 @@ function EndPage({ gameState, onRestart }) {
                                 <div className="h-2 rounded-full transition-all duration-1000" style={{ width: `${sustainabilityScore}%`, backgroundColor: scoreBarColor }} />
                             </div>
                             <div className={`text-xs ${scoreColor}`}>
-                                {sustainabilityScore > 60 ? 'Sustainable' : sustainabilityScore > 40 ? 'At Risk' : sustainabilityScore > 20 ? 'Unsustainable' : 'Collapsed'}
+                                {BAND_LABEL[band]}
                             </div>
                         </div>
                     </div>
@@ -445,11 +448,23 @@ function EndPage({ gameState, onRestart }) {
                                     </p>
                                 </div>
                             )}
-                            {!kollabiert && kollapsRunde == null && (
+                            {/* No collapse: the card follows the sustainability score */}
+                            {!kollabiert && kollapsRunde == null && band === 'sustainable' && (
                                 <div className="bg-green-500/20 rounded-xl p-3">
                                     <div className="font-bold text-sm mb-1">Sustainably Managed</div>
                                     <p className="text-xs text-blue-100">
                                         The fish stock was preserved. Coordination and restraint prevent collapse.
+                                    </p>
+                                </div>
+                            )}
+                            {!kollabiert && kollapsRunde == null && band !== 'sustainable' && (
+                                <div className={`${band === 'atRisk' ? 'bg-yellow-500/20' : 'bg-orange-500/20'} rounded-xl p-3`}>
+                                    <div className="font-bold text-sm mb-1">{band === 'atRisk' ? 'Stock at Risk' : 'Overfished'}</div>
+                                    <p className="text-xs text-blue-100">
+                                        The stock did not collapse, but it ended at only {sustainabilityScore}% of its capacity
+                                        (score: {BAND_LABEL[band]}).
+                                        {gameState.fischbestand < startFisch && ' Together the teams caught more fish than grew back.'}
+                                        {' '}Less fishing would have left more fish to regrow.
                                     </p>
                                 </div>
                             )}
