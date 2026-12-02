@@ -38,7 +38,8 @@ export default function FleetOverview({ teams, activeSlot, marketShipPrice }) {
                             style={isMe ? { boxShadow: `inset 0 0 0 1px ${teamHex(team.farbe)}55` } : undefined}>
                             <div className={`font-bold ${isLeader ? 'text-yellow-300' : 'text-blue-200'}`}>{rank == null ? hiddenCell : ordinal(rank)}</div>
                             <div className={`flex items-center gap-1.5 font-bold min-w-0 ${isLeader ? 'text-yellow-100' : ''}`}>
-                                <TeamDot farbe={team.farbe} /><span className="truncate">{team.name} {team.istKI ? 'AI' : ''}</span>
+                                <TeamDot farbe={team.farbe} /><span className="truncate">{team.name}</span>
+                                {team.istKI && <span className="shrink-0 text-[10px] font-bold text-blue-100 bg-white/10 border border-white/20 px-1 py-0.5 rounded" title="Played by the computer">AI</span>}
                                 {isMe && <span className="shrink-0 text-[10px] font-bold text-cyan-200 bg-cyan-500/15 border border-cyan-400/30 px-1 py-0.5 rounded">You</span>}
                             </div>
                             <div className="text-center text-blue-200">{team.fleet}{(team.shipsInDelivery || 0) > 0 ? <span className="text-green-200"> +{team.shipsInDelivery}</span> : ''}</div>
