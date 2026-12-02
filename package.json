@@ -11,7 +11,11 @@
     "server": "node server.js",
     "dev:server": "nodemon server.js --watch server.js",
     "dev:all": "concurrently \"npm run dev\" \"npm run dev:server\"",
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "vitest run && node scripts/checks/run-all.mjs",
+    "test:unit": "vitest run",
+    "test:checks": "node scripts/checks/run-all.mjs",
+    "test:golden:update": "node scripts/golden.mjs --update"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.0",
@@ -35,6 +39,7 @@
     "eslint-plugin-react-refresh": "^0.5.2",
     "globals": "^17.6.0",
     "nodemon": "^3.1.14",
-    "vite": "^8.0.12"
+    "vite": "^8.0.12",
+    "vitest": "^5.1.2"
   }
 }

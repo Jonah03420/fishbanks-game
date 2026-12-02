@@ -79,4 +79,3 @@ export async function startGame(code, players) {
   return res[0].gameState
 }
 
-export const allIn = gs => team => ({ harborShips: 0, coastalShips: 0, deepSeaShips: team.fleet, shipsToBuy: 0, shipsToSell: 0, newShipOrders: 0 })

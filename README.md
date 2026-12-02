@@ -107,6 +107,26 @@ Defaults in `server.js` (`PORT=3002`) und `src/hooks/useSocket.js`
 (`http://localhost:3002`) reichen aus. `PORT` und `CORS_ORIGIN` sind nur für
 abweichende Deployment-Umgebungen relevant.
 
+### 2.5 Tests
+
+```bash
+npm test               # Vitest (Regeln, Golden-Test, Render-Smoke-Tests) + Socket-Checks
+npm run test:unit      # nur Vitest
+npm run test:checks    # nur scripts/checks/*.mjs (startet jeweils einen echten Server)
+```
+
+- `tests/rules.test.js` — Unit-Tests der Kernregeln (Fischwachstum, Fang je
+  Zone, Fangobergrenze, Zuteilungsprüfung, Zinsen, Bestelllimit,
+  Auslieferung, Marktpreis, Kollapsschwelle).
+- `tests/golden.test.js` — die geseedete Simulation muss exakt
+  `tests/golden/sim-seeded-2runs.md` ergeben. Nur nach einer bewusst
+  freigegebenen Regeländerung neu erzeugen: `npm run test:golden:update`.
+- `scripts/checks/` — Socket-Level-Checks (Stabilität, Rejoin, Auktion,
+  Dev-Tools) gegen den echten `server.js`.
+
+Geseedete Gesamtsimulation (Tabellen für die Arbeit):
+`NODE_OPTIONS=--import=./scripts/seed-random.mjs node scripts/simulate.mjs . 20`
+
 ---
 
 ## 3. Projektstruktur
@@ -121,8 +141,14 @@ fishbanks-game/
 │   ├── hooks/
 │   │   └── useSocket.js           # Socket.io-Client-Verbindung
 │   ├── game/                      # Von Client UND Server gemeinsam genutzte Spiellogik
+│   │   ├── rules.js               #   Rundenregeln ohne Seiteneffekte (processRoundState):
+│   │   │                          #   Fang, Fangobergrenze, Zinsen, Bestellungen, Marktpreis …
 │   │   ├── fishLogic.js           #   Spielparameter (GAME_CONFIG), Fischbestandsmodell,
-│   │   │                          #   Fangberechnung, KI-Entscheidungslogik (easy/hard)
+│   │   │                          #   Zuteilungsprüfung, KI-Entscheidungslogik (easy/hard)
+│   │   ├── ranking.js             #   Rang nach Net Worth (Gleichstand = gleicher Rang)
+│   │   ├── session.js             #   Sitzungs-Token für Rejoin
+│   │   ├── serverClock.js         #   Serveruhr für Auktions-Countdowns
+│   │   ├── listingFormat.js       #   Preisangaben von Auktionslosen (gesamt / pro Schiff)
 │   │   ├── adminSettings.js       #   Instructor-Einstellungen (siehe Abschnitt 6, Einschränkungen)
 │   │   └── teamColors.js          #   Team-Farbzuordnung
 │   ├── pages/
@@ -134,6 +160,12 @@ fishbanks-game/
 │   └── components/
 │       ├── FishGraph.jsx          # Verlaufsgraph Fischbestand
 │       └── icons.jsx              # UI-Icons
+├── scripts/
+│   ├── simulate.mjs               # Headless-Simulation gegen den echten Server
+│   ├── seed-random.mjs            # deterministisches Math.random für geseedete Läufe
+│   ├── golden.mjs                 # Golden-Snapshot der geseedeten Simulation
+│   └── checks/                    # Socket-Level-Checks (npm run test:checks)
+├── tests/                         # Vitest-Tests (npm run test:unit)
 ├── index.html                     # Vite-Einstiegspunkt
 ├── vite.config.js                 # Vite-Konfiguration (React + Tailwind Plugin)
 ├── render.yaml                    # Deployment-Konfiguration (Render.com)
@@ -187,8 +219,10 @@ fishbanks-game/
 1. Eine Partie mit **kurzer Rundenzahl** (10 Runden reicht) starten, um sie
    zügig durchzuspielen.
 2. Jede Runde die eigenen Entscheidungen einreichen (KI-Teams entscheiden
-   automatisch) und mit „Weiter"/„Next Round" bestätigen, bis entweder die
-   maximale Rundenzahl erreicht ist **oder** der Fischbestand auf 0 fällt.
+   automatisch) und mit „Weiter"/„Next Round" bestätigen, bis die maximale
+   Rundenzahl erreicht ist (das Spiel läuft immer bis zur letzten Runde).
+   Schneller: Server mit `DEV_TOOLS=1` starten und als Host
+   „DEV: fast-forward" klicken (siehe 2.2).
 3. Nach Spielende wechselt die Anwendung automatisch zum
    **Auswertungsdashboard** (`EndPage.jsx`) mit Rangliste nach Net Worth,
    Nachhaltigkeitsscore, Vergleich zum theoretischen Optimalergebnis,

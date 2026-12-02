@@ -106,7 +106,6 @@ async function playGame({ humans, aiDifficulty, numTeams = 6, maxRounds = 20 }) 
 // ── invariant checks ──────────────────────────────────────────────────────────
 function check(rounds, violations, initialPrice) {
   const v = (k, msg) => { violations[k] = violations[k] || { n: 0, ex: msg }; violations[k].n++ }
-  let prevFleet = null
   rounds.forEach((r, k) => {
     const P = r.params; const max = P.maxFishPopulation
     if (!Number.isFinite(r.fishAfter) || r.fishAfter < 0 || r.fishAfter > max) v('fish out of range', `R${r.runde} fish=${r.fishAfter}`)
@@ -122,7 +121,7 @@ function check(rounds, violations, initialPrice) {
       if (exp !== r.fishAfter) v('fish update ≠ berechneFischbestand', `R${r.runde} ${exp} vs ${r.fishAfter}`)
     }
     if (r.price < 150 || r.price > 1500 || !Number.isFinite(r.price)) v('market price out of [150,1500]', `R${r.runde} ${r.price}`)
-    r.teams.forEach((t, i) => {
+    r.teams.forEach(t => {
       for (const k of ['fleet', 'bank', 'nw', 'del']) if (!Number.isFinite(t[k])) v(`NaN/∞ in team.${k}`, `R${r.runde} ${t.name} ${k}=${t[k]}`)
       if (t.fleet < 0 || !Number.isInteger(t.fleet)) v('fleet negative/non-integer', `R${r.runde} ${t.name} ${t.fleet}`)
       if (Math.abs(t.nw - (t.bank + t.fleet * r.price)) > 0.5) v('netWorth ≠ bank + fleet·price', `R${r.runde} ${t.name}`)
@@ -158,7 +157,6 @@ function check(rounds, violations, initialPrice) {
       const exp = R.nextMarketPrice(prevPrice, r.listingEvents, fleets)
       if (exp !== r.price) v('market price ≠ rules.nextMarketPrice', `R${r.runde} ${exp} vs ${r.price}`)
     }
-    prevFleet = r.teams.map(t => t.fleet)
   })
 }
 
