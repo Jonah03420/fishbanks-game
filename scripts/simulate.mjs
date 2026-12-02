@@ -92,7 +92,7 @@ async function playGame({ humans, aiDifficulty, numTeams = 6, maxRounds = 20 }) 
       listingEvents: gs.letzteListingEvents || [],
       // ships in the AI listings created after the round (already taken out of the fleet)
       listedShips: gs.teams.map((_, i) => (gs.auctionListings || []).filter(l => l.sellerSlot === i).reduce((n, l) => n + l.ships, 0)),
-      teams: gs.teams.map(t => ({ name: t.name, ai: t.istKI ? t.aiDifficulty : humans[gs.teams.indexOf(t)], fleet: t.fleet, del: t.shipsInDelivery, bank: t.bankBalance, nw: t.netWorth, rs: v[`${t.name}_rs`], buys: t.instantBuyCount })),
+      teams: gs.teams.map(t => ({ name: t.name, ai: t.istKI ? t.aiDifficulty : humans[gs.teams.indexOf(t)], fleet: t.fleet, del: t.shipsInDelivery, bank: t.bankBalance, nw: t.netWorth, rs: R ? v[R.rsKey(gs.teams.indexOf(t))] : v[`${t.name}_rs`], buys: t.instantBuyCount })),
       params: gs.params, maxRunden: gs.maxRunden }
   }
   host.on('round-complete', d => { rounds.push(snap(d.gameState)); submitAll(d.gameState) })

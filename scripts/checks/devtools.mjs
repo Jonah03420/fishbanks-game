@@ -18,7 +18,7 @@ const { check, finish } = makeChecker()
   const end = await endP
   check('1c game ends after all rounds', end?.gameState?.verlauf?.length === 10 && end.gameState.phase === 'ende', `rounds ${end?.gameState?.verlauf?.length}`)
   check('1d human teams stay human in the result', end?.gameState?.teams[0].istKI === false && end.gameState.teams[1].istKI === false)
-  check('1e every team got a decision each round', end?.gameState?.verlauf.every(v => end.gameState.teams.every((_, i) => v[`rs_${i}`] ?? v[`${end.gameState.teams[i].name}_rs`])))
+  check('1e every team got a decision each round', end?.gameState?.verlauf.every(v => end.gameState.teams.every((_, i) => v[`rs_${i}`])))
   players.forEach(p => p.sock.disconnect()); srv.proc.kill()
 }
 

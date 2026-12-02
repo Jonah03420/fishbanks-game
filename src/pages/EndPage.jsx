@@ -1,6 +1,7 @@
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, BarChart, Bar, Cell } from 'recharts'
 import { GAME_CONFIG, berechneFischbestand, istKollabiert } from '../game/fishLogic'
 import { teamHex } from '../game/teamColors'
+import { nwKey, rsKey } from '../game/rules'
 import { IconMedal, IconRobot, IconTrophy } from '../components/icons'
 
 function TeamDot({ farbe }) {
@@ -33,7 +34,9 @@ function berechneOptimalesErgebnis(maxRunden, startFischbestand, params, numTeam
 }
 
 function EndPage({ gameState, onRestart }) {
-    const winner = [...gameState.teams].sort((a, b) => b.netWorth - a.netWorth)[0]
+    // Teams carry their slot index: identity is the slot, never the name
+    const teams = gameState.teams.map((t, slot) => ({ ...t, slot }))
+    const winner = [...teams].sort((a, b) => b.netWorth - a.netWorth)[0]
     // Collapse = stock below 1 % of capacity (GAME_CONFIG.kollapsSchwelle); the
     // game no longer ends early, so collapse is a status + key moment here.
     const maxFischK = gameState.params?.maxFishPopulation ?? GAME_CONFIG.maxFischbestand
@@ -52,23 +55,23 @@ function EndPage({ gameState, onRestart }) {
     const maxRunden = gameState.maxRunden || GAME_CONFIG.maxRunden
     const marketShipPrice = gameState.marketShipPrice || GAME_CONFIG.auctionPreis
 
-    const netWorthDaten = gameState.teams.map(team => ({
+    const netWorthDaten = teams.map(team => ({
         name: team.name,
         farbe: team.farbe,
         'Net Worth': team.netWorth,
     }))
 
-    const sortedTeams = [...gameState.teams].sort((a, b) => b.netWorth - a.netWorth)
-    const spielerTeam = gameState.teams[gameState.playerIndex ?? 0]
-    const spielerRang = sortedTeams.findIndex(t => t.name === spielerTeam.name) + 1
+    const sortedTeams = [...teams].sort((a, b) => b.netWorth - a.netWorth)
+    const spielerTeam = teams[gameState.playerIndex ?? 0]
+    const spielerRang = sortedTeams.findIndex(t => t.slot === spielerTeam.slot) + 1
 
     const maxFisch = gameState.params?.maxFishPopulation ?? GAME_CONFIG.maxFischbestand
-    const numTeams = gameState.teams.length
+    const numTeams = teams.length
     const sustainabilityScore = Math.round((Math.max(0, gameState.fischbestand) / maxFisch) * 100)
 
     const optimal = berechneOptimalesErgebnis(maxRunden, gameState.params?.startingFishStock ?? GAME_CONFIG.startFischbestand, gameState.params, numTeams)
 
-    const maxNW = Math.max(...gameState.teams.map(t => t.netWorth), 0)
+    const maxNW = Math.max(...teams.map(t => t.netWorth), 0)
     const niceStep = maxNW <= 5000 ? 1000 : maxNW <= 15000 ? 3000 : maxNW <= 50000 ? 10000 : 15000
     const niceMax = Math.max(niceStep, Math.ceil(maxNW / niceStep) * niceStep)
     const niceBarTicks = Array.from({ length: 6 }, (_, i) => Math.round(i * niceMax / 5))
@@ -87,8 +90,8 @@ function EndPage({ gameState, onRestart }) {
                 groessterEinzelAbfall = { runde: v.runde, delta }
             }
         }
-        gameState.teams.forEach(team => {
-            const rs = v[`${team.name}_rs`]
+        teams.forEach(team => {
+            const rs = v[rsKey(team.slot)]
             if (rs) {
                 const netIncome = rs.finalBalance - rs.startBalance
                 if (Math.abs(netIncome) > Math.abs(groessterGewinnVerlust.betrag)) {
@@ -175,7 +178,7 @@ function EndPage({ gameState, onRestart }) {
                         <h2 className="font-bold mb-3 text-sm">Leaderboard</h2>
                         <div className="space-y-2">
                             {sortedTeams.map((team, index) => (
-                                <div key={team.name} className="flex justify-between items-center bg-white/10 rounded-lg px-3 py-2 text-sm">
+                                <div key={team.slot} className="flex justify-between items-center bg-white/10 rounded-lg px-3 py-2 text-sm">
                                     <div className="flex items-center gap-2">
                                         {index < 3 ? <IconMedal tier={index + 1} className="w-4 h-4" /> : <span className="text-xs text-blue-400 w-4 text-center">4.</span>}
                                         <span className="flex items-center gap-1.5"><TeamDot farbe={team.farbe} />{team.name}</span>
@@ -293,12 +296,12 @@ function EndPage({ gameState, onRestart }) {
                                     />
                                     <Legend wrapperStyle={{ color: 'rgba(255,255,255,0.7)', fontSize: 11 }} />
                                     <Line yAxisId="left" type="monotone" dataKey="fischbestand" stroke="#14b8a6" strokeWidth={2} name="Fish Stock" dot={false} />
-                                    {gameState.teams.map((team) => (
+                                    {teams.map((team) => (
                                         <Line
-                                            key={team.name}
+                                            key={team.slot}
                                             yAxisId="right"
                                             type="monotone"
-                                            dataKey={team.name}
+                                            dataKey={nwKey(team.slot)}
                                             stroke={teamHex(team.farbe)}
                                             strokeWidth={1.5}
                                             strokeDasharray="5 3"

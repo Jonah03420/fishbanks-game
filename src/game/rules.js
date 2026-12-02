@@ -33,6 +33,11 @@ import {
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
+// Per-team fields in each history entry (gs.verlauf) are keyed by slot index,
+// never by team name: net worth and round summary of team `slot`.
+export const nwKey = slot => `nw_${slot}`
+export const rsKey = slot => `rs_${slot}`
+
 export const MAX_CATCH_PER_SHIP = { coastal: 15, deep: 25 } // fish per ship and round at density 1
 export const NEGATIVE_INTEREST_RATE = 0.05                  // penalty if the minimum balance < 0
 export const INSTANT_TRADE_LIMIT = 2                         // emergency buys AND distress sales per round
@@ -337,10 +342,10 @@ export function processRoundState(gs, decisions) {
     wachstum: Math.round(gs.fischbestandExakt - fischbestandVor + totalCatch),
     marketShipPrice: gs.marketShipPrice,
   }
-  for (const team of gs.teams) {
-    verlaufEintrag[team.name]           = Math.round(team.netWorth)
-    verlaufEintrag[`${team.name}_rs`]   = team.roundSummary
-  }
+  gs.teams.forEach((team, slot) => {
+    verlaufEintrag[nwKey(slot)] = Math.round(team.netWorth)
+    verlaufEintrag[rsKey(slot)] = team.roundSummary
+  })
   gs.verlauf.push(verlaufEintrag)
 
   // Top-level round data for the round result modal

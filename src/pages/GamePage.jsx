@@ -5,6 +5,7 @@ import { GAME_CONFIG, berechneNetWorth } from '../game/fishLogic'
 import { teamHex } from '../game/teamColors'
 import { syncServerClock, serverNow } from '../game/serverClock'
 import { shipsLabel, lotPrice, lotLabel } from '../game/listingFormat'
+import { rsKey } from '../game/rules'
 import {
     IconAlertTriangle, IconCheck, IconClipboard, IconFish, IconFishingRod,
     IconGavel, IconHourglass, IconNewspaper, IconPlug, IconRobot, IconShip,
@@ -212,9 +213,11 @@ function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, init
     const [pendingBuys, setPendingBuys] = useState(0)
     const [pendingSells, setPendingSells] = useState(0)
     const prevFischRef = useRef(gameState.fischbestand)
+    // Teams are identified by slot index (never by name)
     const [selectedTeamForIncome, setSelectedTeamForIncome] = useState(() => {
-        if (mySlotIndex != null && gameState.teams[mySlotIndex]) return gameState.teams[mySlotIndex].name
-        return gameState.teams.find(t => !t.istKI)?.name ?? gameState.teams[0]?.name ?? ''
+        if (mySlotIndex != null && gameState.teams[mySlotIndex]) return mySlotIndex
+        const firstHuman = gameState.teams.findIndex(t => !t.istKI)
+        return firstHuman >= 0 ? firstHuman : 0
     })
     const [newListingPrice, setNewListingPrice] = useState(
         () => gameState.marketShipPrice || GAME_CONFIG.auctionPreis
@@ -226,7 +229,6 @@ function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, init
         setTimeout(() => setAuctionToasts(t => t.filter(x => x.id !== id)), 200)
     }
     const prevListingsRef = useRef([])
-    const myTeamNameRef = useRef(null)
     // Always-current snapshot of this round's not-yet-submitted emergency buy/sell —
     // re-applied on top of server team data so 'listings-updated' broadcasts (which
     // carry the server's pre-decision balances) don't wipe the optimistic preview.
@@ -234,9 +236,6 @@ function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, init
 
     // The client only renders server state and sends decisions (server.js,
     // processRound). There is no local round calculation any more.
-    // Always-current ref for my team name — avoids stale closure in socket handlers.
-    myTeamNameRef.current = (mySlotIndex != null && gameState.teams?.[mySlotIndex]?.name) || null
-
     // Ref always holds latest allocation values — avoids stale closure in useEffect below.
     const allocRef = useRef({ h: 0, c: 0, d: 0 })
 
@@ -456,13 +455,12 @@ function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, init
             // blocks the state update below.
             try {
                 const prev = prevListingsRef.current
-                const myTeamName = myTeamNameRef.current
                 const toasts = []
 
                 for (const listing of listings) {
                     const old = prev.find(l => l.id === listing.id)
                     if (!old) {
-                        const isMine = listing.sellerName === myTeamName
+                        const isMine = listing.sellerSlot === mySlotIndex
                         if (!isMine) {
                             toasts.push({ id: `${listing.id}-new`, type: 'new', msg: `${listing.sellerName} listed ${lotLabel(listing.ships, listing.askingPrice)}` })
                         }
@@ -470,10 +468,9 @@ function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, init
                         const topBidChanged = listing.topBid != null && listing.topBid !== (old.topBid ?? null)
                         if (topBidChanged) {
                             const bidderName = listing.topBidderName
-                            const isSeller = listing.sellerName === myTeamName
-                            const wasTopBidder = old.topBidderName != null && old.topBidderName === myTeamName
-                            const isNewTopBidder = bidderName === myTeamName
-                            console.log('[toast-bid]', { myTeamName, bidderName, isSeller, wasTopBidder, isNewTopBidder, topBid: listing.topBid, oldTopBid: old.topBid })
+                            const isSeller = listing.sellerSlot === mySlotIndex
+                            const wasTopBidder = old.topBidderSlot != null && old.topBidderSlot === mySlotIndex
+                            const isNewTopBidder = listing.topBidderSlot === mySlotIndex
                             if (isSeller) {
                                 toasts.push({ id: `${listing.id}-bid-${listing.topBid}`, type: 'bid', msg: `${bidderName} bid ${Number(listing.topBid).toLocaleString()}€ on your listing` })
                             } else if (wasTopBidder && !isNewTopBidder) {
@@ -621,13 +618,13 @@ function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, init
                         {/* YOUR RESULTS */}
                         <div className="flex-1 min-w-0">
                             <div className="text-xs font-bold text-blue-400 uppercase tracking-wider mb-2 flex items-center gap-1.5"><IconFishingRod className="w-3.5 h-3.5" />Your Results</div>
-                            {(showOtherCatches ? rundenErgebnis.teams : rundenErgebnis.teams.filter(t => !t.istKI)).map(team => {
+                            {rundenErgebnis.teams.map((team, slot) => ({ team, slot })).filter(({ team }) => showOtherCatches || !team.istKI).map(({ team, slot }) => {
                                 const s = team.roundSummary
                                 if (!s) return null
                                 const fishP = gameState.params?.fishPrice ?? GAME_CONFIG.fischPreis
                                 const intRate = gameState.params?.interestRate ?? GAME_CONFIG.zinsRate
                                 return (
-                                    <div key={team.name} className="bg-white/10 rounded-lg p-3 mb-2 last:mb-0">
+                                    <div key={slot} className="bg-white/10 rounded-lg p-3 mb-2 last:mb-0">
                                         <div className="flex items-center gap-2 mb-2">
                                             <span className="font-bold text-sm flex items-center gap-1.5"><TeamDot farbe={team.farbe} />{team.name}</span>
                                             {team.istKI && <span className="text-xs text-blue-400 flex items-center gap-1"><IconRobot className="w-3 h-3" />AI</span>}
@@ -861,7 +858,7 @@ function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, init
                                 const lastNetIncome = rs ? rs.fishRevenue - rs.opCosts : null
                                 return (
                                     <div
-                                        key={team.name}
+                                        key={index}
                                         className={`flex-1 rounded-xl px-3 py-2.5 overflow-hidden transition-all border-l-4 ${
                                             isActive ? 'bg-white/15' : 'bg-white/8'
                                         }`}
@@ -1154,18 +1151,18 @@ function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, init
                         {/* Left column: Annual Report */}
                         <div className="flex-1 flex flex-col gap-3 min-w-0">
                             <h3 className="text-xs font-medium text-blue-400 uppercase tracking-wide mb-1">Annual Report</h3>
-                                {(showOtherCatches ? gameState.teams : gameState.teams.filter(t => !t.istKI)).map(team => {
+                                {gameState.teams.map((team, slot) => ({ team, slot })).filter(({ team }) => showOtherCatches || !team.istKI).map(({ team, slot }) => {
                                     const rows = []
 
-                                    // Round 0 starting state — derive from first verlauf _rs if available
-                                    const firstRs = gameState.verlauf[0]?.[`${team.name}_rs`]
+                                    // Round 0 starting state — derive from the first round summary if available
+                                    const firstRs = gameState.verlauf[0]?.[rsKey(slot)]
                                     const startBal = firstRs?.startBalance ?? GAME_CONFIG.startGuthaben
                                     rows.push({ runde: 0, isStart: true, balance: startBal })
 
                                     // Historical rounds
                                     for (let i = 0; i < gameState.verlauf.length; i++) {
                                         const v = gameState.verlauf[i]
-                                        const rs = v[`${team.name}_rs`]
+                                        const rs = v[rsKey(slot)]
                                         if (rs) {
                                             rows.push({ runde: v.runde, isStart: false, ...rs })
                                         } else if (i === gameState.verlauf.length - 1 && team.roundSummary) {
@@ -1182,7 +1179,7 @@ function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, init
                                     const totOrd   = dataRows.reduce((s, r) => s + (r.orderCost || 0), 0)
 
                                     return (
-                                        <div key={team.name} className="bg-white/10 border border-white/5 rounded-xl p-3 border-l-4"
+                                        <div key={slot} className="bg-white/10 border border-white/5 rounded-xl p-3 border-l-4"
                                             style={{ borderLeftColor: teamHex(team.farbe) }}>
                                             <div className="flex items-center gap-2 mb-2">
                                                 <TeamDot farbe={team.farbe} />
@@ -1258,12 +1255,12 @@ function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, init
                                     <div className="flex justify-between items-center mb-2">
                                         <h3 className="font-bold text-sm">Income & Expenses per Year</h3>
                                         <div className="flex gap-1">
-                                            {gameState.teams.map(t => (
+                                            {gameState.teams.map((t, slot) => (
                                                 <button
-                                                    key={t.name}
-                                                    onClick={() => setSelectedTeamForIncome(t.name)}
+                                                    key={slot}
+                                                    onClick={() => setSelectedTeamForIncome(slot)}
                                                     className={`flex items-center gap-1 text-xs px-2 py-1 rounded transition-colors ${
-                                                        selectedTeamForIncome === t.name
+                                                        selectedTeamForIncome === slot
                                                             ? 'bg-white/20 text-white'
                                                             : 'bg-white/5 text-blue-300 hover:bg-white/15'
                                                     }`}
@@ -1276,7 +1273,7 @@ function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, init
                                     </div>
                                     {(() => {
                                         const incomeData = gameState.verlauf.map(v => {
-                                            const rs = v[`${selectedTeamForIncome}_rs`]
+                                            const rs = v[rsKey(selectedTeamForIncome)]
                                             return {
                                                 runde: v.runde,
                                                 Revenue: rs?.fishRevenue ?? 0,
@@ -1367,11 +1364,11 @@ function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, init
                                         const LINE_COLORS = ['#ef4444', '#f59e0b', '#22c55e', '#3b82f6', '#a855f7', '#f97316']
                                         const fishPerShipData = gameState.verlauf.map(v => {
                                             const entry = { runde: v.runde }
-                                            gameState.teams.forEach(team => {
-                                                const rs = v[`${team.name}_rs`]
+                                            gameState.teams.forEach((team, slot) => {
+                                                const rs = v[rsKey(slot)]
                                                 if (rs) {
                                                     const deployed = Math.max(1, (rs.coastalShips || 0) + (rs.deepSeaShips || 0))
-                                                    entry[team.name] = +((rs.fang || 0) / deployed).toFixed(2)
+                                                    entry[`t${slot}`] = +((rs.fang || 0) / deployed).toFixed(2)
                                                 }
                                             })
                                             return entry
@@ -1389,7 +1386,7 @@ function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, init
                                                     />
                                                     <Legend wrapperStyle={{ fontSize: 10, color: '#93c5fd' }} />
                                                     {gameState.teams.map((team, i) => (
-                                                        <Line key={team.name} type="monotone" dataKey={team.name} stroke={LINE_COLORS[i % LINE_COLORS.length]} strokeWidth={2} dot={false} />
+                                                        <Line key={i} type="monotone" dataKey={`t${i}`} name={team.name} stroke={LINE_COLORS[i % LINE_COLORS.length]} strokeWidth={2} dot={false} />
                                                     ))}
                                                 </LineChart>
                                             </ResponsiveContainer>
@@ -1562,16 +1559,16 @@ function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, init
                                 <div className="text-right">Net Worth</div>
                             </div>
                             {(() => {
-                                const ranked = [...gameState.teams].sort((a, b) => b.netWorth - a.netWorth)
-                                const RANKS = ['1st', '2nd', '3rd', '4th', '5th']
+                                const ranked = gameState.teams.map((t, slot) => ({ ...t, slot })).sort((a, b) => b.netWorth - a.netWorth)
+                                const RANKS = ['1st', '2nd', '3rd', '4th', '5th', '6th']
                                 return (
                                     <div className="space-y-1">
                                         {ranked.map((team, rankIdx) => {
                                             const fleetValue = team.fleet * marketShipPrice
                                             const isLeader = rankIdx === 0
-                                            const isMe = activeTeam && team.name === activeTeam.name
+                                            const isMe = team.slot === activeSlot
                                             return (
-                                                <div key={team.name}
+                                                <div key={team.slot}
                                                     className={`grid grid-cols-6 gap-x-2 text-xs rounded-lg px-3 py-1.5 items-center ${isLeader ? 'bg-yellow-500/15 border border-yellow-400/20' : 'bg-white/5'} ${isMe ? 'ring-2 ring-cyan-400/50' : ''}`}
                                                     style={isMe ? { boxShadow: `inset 0 0 0 1px ${teamHex(team.farbe)}55` } : undefined}>
                                                     <div className={`font-bold ${isLeader ? 'text-yellow-300' : 'text-blue-500'}`}>{RANKS[rankIdx] ?? `${rankIdx + 1}th`}</div>

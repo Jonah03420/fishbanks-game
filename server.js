@@ -348,9 +348,10 @@ function validatePlayerName(name) {
   return typeof name === 'string' && name.trim().length >= 1 && name.trim().length <= MAX_NAME_LENGTH
 }
 
-// Team names are used as keys in each verlauf entry (`name` and `name_rs`, see
-// processRound Step 11), next to these fixed keys. A name must therefore not
-// collide with another team, an AI team name, or a fixed key.
+// Team names must be unique (case-insensitive) so players can tell the teams
+// apart. Since step 3b-1 the history (verlauf) is keyed by slot index, not by
+// name; the fixed keys and the '<name>_rs' rule below are kept anyway so the
+// naming behaviour in the lobby stays unchanged.
 const RESERVED_TEAM_NAMES = [
   'runde', 'fischbestand', 'gesamtFang', 'wetterfaktor', 'wachstum', 'marketShipPrice',
   '__proto__', 'constructor', 'prototype',
