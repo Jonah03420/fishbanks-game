@@ -13,7 +13,7 @@ const EndPage = lazy(() => import('./pages/EndPage'))
 const AdminPage = lazy(() => import('./pages/AdminPage'))
 
 const pageFallback = (
-    <div className="w-full h-full bg-gradient-to-br from-blue-800 to-blue-950 text-blue-200 flex items-center justify-center text-sm">
+    <div className="w-full min-h-dvh bg-gradient-to-br from-blue-800 to-blue-950 text-blue-200 flex items-center justify-center text-sm">
         Loading…
     </div>
 )
@@ -161,7 +161,7 @@ function App() {
   }
 
   return (
-    <div className="w-full h-full">
+    <div className="w-full min-h-dvh">
       {noticeBanner}
       {shownPhase === 'start' && (
         <StartPage

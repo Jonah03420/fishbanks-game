@@ -1,9 +1,12 @@
 @import "tailwindcss";
 
-html, body, #root {
-  height: 100%;
+/* Native sizes, normal page scrolling (no fixed design width) */
+html, body {
   background-color: #172554;
-  overflow: hidden;
+}
+#root {
+  min-height: 100vh;
+  min-height: 100dvh;
 }
 
 /* Fish bar smooth animation */
