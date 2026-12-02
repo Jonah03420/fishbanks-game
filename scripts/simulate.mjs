@@ -29,6 +29,8 @@ const R = await import(pathToFileURL(path.join(REPO, 'src/game/rules.js')).href)
 // decide like the server AI, on their own view. Older code: the view as is.
 const AV = await import(pathToFileURL(path.join(REPO, 'src/game/aiView.js')).href).catch(() => null)
 const ownInfo = (gs, slot) => AV ? AV.withOwnEstimates(gs, slot) : gs
+// ...and the probe ship after rounds without a signal (since step 3c-fix)
+const probe = (dec, gs, slot) => AV?.withProbeShip ? AV.withProbeShip(dec, gs, slot) : dec
 // Collapse = stock below this fraction of capacity (GAME_CONFIG.kollapsSchwelle, since step 3a-2b)
 const KOLLAPS = FL.GAME_CONFIG.kollapsSchwelle ?? 0.01
 
@@ -57,8 +59,8 @@ const afterDelivery = t => ({ ...t, fleet: t.fleet + (t.shipsInDelivery || 0), s
 // gs: the game state this team received (its own view); with hidden stock the
 // AI strategies use the team's own estimate (ownInfo), as the server AI does.
 const STRATS = {
-  easy: (t, gs, slot) => kiDecisionEasy(afterDelivery(t), ownInfo(gs, slot), gs.params),
-  hard: (t, gs, slot) => kiDecisionHard(afterDelivery(t), ownInfo(gs, slot), gs.params),
+  easy: (t, gs, slot) => probe(kiDecisionEasy(afterDelivery(t), ownInfo(gs, slot), gs.params), gs, slot),
+  hard: (t, gs, slot) => probe(kiDecisionHard(afterDelivery(t), ownInfo(gs, slot), gs.params), gs, slot),
   greedy: t => ({ harborShips: 0, coastalShips: 0, deepSeaShips: t.fleet + (t.shipsInDelivery || 0), shipsToBuy: 0, shipsToSell: 0, newShipOrders: 0 }),
   // greedy + maximum expansion every round (overcapitalisation)
   greedyExpand: t => { const f = t.fleet + (t.shipsInDelivery || 0); return { harborShips: 0, coastalShips: 0, deepSeaShips: f, shipsToBuy: 0, shipsToSell: 0, newShipOrders: Math.ceil(f / 2) } },

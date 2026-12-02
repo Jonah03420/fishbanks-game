@@ -2,7 +2,7 @@
 // human team — with hidden stock on their own catch per ship, not on the
 // real stock.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { aiView, ownStockEstimates } from '../src/game/aiView.js'
+import { aiView, ownStockEstimates, withProbeShip, aiRoundDecision } from '../src/game/aiView.js'
 import { processRoundState, advanceRound, rsKey } from '../src/game/rules.js'
 import { kiDecisionEasy, kiDecisionHard, kiAuctionBidDecision, kiListingDecision } from '../src/game/fishLogic.js'
 import { makeState, makeTeam, decision } from './helpers.js'
@@ -74,5 +74,39 @@ describe('aiView', () => {
     const dA = kiDecisionEasy(aiView(a, 1).teams[1], aiView(a, 1), a.params)
     const dB = kiDecisionEasy(aiView(b, 1).teams[1], aiView(b, 1), b.params)
     expect(dA).not.toEqual(dB)
+  })
+
+  describe('probe ship (hidden stock only)', () => {
+    const allHarbor = fleet => decision(fleet, 0, 0)
+    // a hidden game where slot 1 kept every ship in the harbor for `idle` rounds
+    function idleGame(idle, infoMode = 'hidden') {
+      const gs = makeState({ numTeams: 2 })
+      gs.params = { ...gs.params, infoMode }
+      for (let r = 0; r < idle; r++) {
+        const { isOver } = processRoundState(gs, { 0: decision(0, 1, 2), 1: allHarbor(3) })
+        advanceRound(gs, isOver)
+      }
+      return gs
+    }
+    it('after 2 rounds without ships at sea: exactly 1 ship to the coast', () => {
+      const view = aiView(idleGame(2), 1)
+      expect(withProbeShip(allHarbor(3), view, 1)).toEqual({ ...allHarbor(3), harborShips: 2, coastalShips: 1 })
+    })
+    it('not after only 1 idle round', () => {
+      const view = aiView(idleGame(1), 1)
+      expect(withProbeShip(allHarbor(3), view, 1)).toEqual(allHarbor(3))
+    })
+    it('not if the decision already sends ships out', () => {
+      const view = aiView(idleGame(3), 1)
+      const dec = decision(2, 0, 1)
+      expect(withProbeShip(dec, view, 1)).toBe(dec)
+    })
+    it("never in 'full' mode", () => {
+      const gs = idleGame(3, 'full')
+      const dec = allHarbor(3)
+      expect(withProbeShip(dec, aiView(gs, 1), 1)).toBe(dec)
+      // aiRoundDecision = the plain AI function on the server state
+      expect(aiRoundDecision(kiDecisionHard, gs, 1, gs.params)).toEqual(kiDecisionHard(gs.teams[1], gs, gs.params))
+    })
   })
 })

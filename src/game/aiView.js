@@ -46,3 +46,31 @@ export function withOwnEstimates(view, slot) {
 export function aiView(gameState, slot) {
   return withOwnEstimates(teamView(gameState, slot), slot)
 }
+
+// Probe ship (step 3c-fix, hidden stock only): an AI team that had no ship at
+// sea in each of the last PROBE_AFTER_ROUNDS rounds has no current signal of
+// the stock (its estimate is stale and would never update). It then sends
+// exactly 1 ship from the harbor to the coast to get a new catch-per-ship
+// signal. Unchanged in 'full' mode, or if the decision already sends ships out.
+export const PROBE_AFTER_ROUNDS = 2
+
+export function withProbeShip(decision, view, slot) {
+  if (!isHiddenInfo(view)) return decision
+  const recent = view.verlauf.slice(-PROBE_AFTER_ROUNDS)
+  if (recent.length < PROBE_AFTER_ROUNDS) return decision
+  const noSignal = recent.every(entry => {
+    const rs = entry[rsKey(slot)]
+    return !rs || (rs.coastalShips || 0) + (rs.deepSeaShips || 0) === 0
+  })
+  const atSea = (decision.coastalShips || 0) + (decision.deepSeaShips || 0)
+  if (!noSignal || atSea > 0 || (decision.harborShips || 0) < 1) return decision
+  return { ...decision, harborShips: decision.harborShips - 1, coastalShips: 1 }
+}
+
+// One AI round decision (fn = kiDecisionEasy / kiDecisionHard) for slot `slot`
+// on the team's own information, incl. the probe ship. In 'full' mode exactly
+// fn(gs.teams[slot], gs, params).
+export function aiRoundDecision(fn, gameState, slot, params) {
+  const view = aiView(gameState, slot)
+  return withProbeShip(fn(view.teams[slot], view, params), view, slot)
+}

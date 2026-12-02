@@ -1,6 +1,6 @@
 // Game events: submit-decision, dev-fast-forward (DEV_TOOLS=1 only).
 import { kiDecisionEasy, kiDecisionHard } from '../../src/game/fishLogic.js'
-import { aiView } from '../../src/game/aiView.js'
+import { aiRoundDecision } from '../../src/game/aiView.js'
 import { DEV_TOOLS } from '../config.js'
 import { rooms, humanSlots } from '../rooms.js'
 import { normalizeRoomCode, sanitizeDecision } from '../validation.js'
@@ -65,8 +65,8 @@ export function registerGameHandlers(socket) {
         gs.teams.forEach((team, i) => {
           if (team.istKI) return // AI teams decide inside processRound
           const fn = room.settings.aiDifficulty === 'hard' ? kiDecisionHard : kiDecisionEasy
-          const view = aiView(gs, i) // same information as the team itself
-          room.pendingDecisions[i] = fn(view.teams[i], view, gs.params)
+          // same information as the team itself (incl. probe ship)
+          room.pendingDecisions[i] = aiRoundDecision(fn, gs, i, gs.params)
         })
         processRound(room)
       }

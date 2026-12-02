@@ -32,7 +32,7 @@ import {
 } from './fishLogic.js'
 
 import { nwKey, rsKey, MAX_CATCH_PER_SHIP } from './constants.js'
-import { aiView } from './aiView.js'
+import { aiRoundDecision } from './aiView.js'
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -167,13 +167,13 @@ export function processRoundState(gs, decisions) {
 
   // AI decisions (on the same fleet the human teams allocated). Each AI team
   // decides on the same information as a human team (aiView.js): in 'full'
-  // mode that is gs itself, with hidden stock its own catch-per-ship estimate.
+  // mode that is gs itself, with hidden stock its own catch-per-ship estimate
+  // (plus the probe ship after rounds without a signal).
   for (let i = 0; i < gs.teams.length; i++) {
     const team = gs.teams[i]
     if (!team.istKI) continue
     const fn = team.aiDifficulty === 'hard' ? kiDecisionHard : kiDecisionEasy
-    const view = aiView(gs, i)
-    decisions[i] = fn(view.teams[i], view, params)
+    decisions[i] = aiRoundDecision(fn, gs, i, params)
   }
 
   // Reset per-round instant buy/sell counts
