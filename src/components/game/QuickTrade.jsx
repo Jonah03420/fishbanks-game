@@ -1,4 +1,5 @@
 import { IconTag } from '../icons'
+import InfoTip from '../InfoTip'
 
 // SECONDARY ship market: distress sale / emergency buy (max 2 each per round).
 // The trades are sent with the round decision (useDecisionDraft).
@@ -11,7 +12,9 @@ export default function QuickTrade({ activeTeam, draft, buyCount, sellCount, eme
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {/* Distress Sale */}
                 <div className="bg-white/5 border border-white/10 rounded-lg p-2.5">
-                    <div className="text-xs font-bold text-orange-200 mb-1">Distress Sale <span className="text-blue-200 font-normal">({sellCount}/2 used)</span></div>
+                    <div className="text-xs font-bold text-orange-200 mb-1 flex items-center gap-1 flex-wrap">Distress Sale <span className="text-blue-200 font-normal">({sellCount}/2 used)</span>
+                        <InfoTip label="Distress Sale">Sell a ship right away for half the market price (max 2 per round). The ship and the money change with your round decision.</InfoTip>
+                    </div>
                     <button
                         onClick={draft.handleBootVerkaufen}
                         disabled={activeTeam.fleet <= 1 || sellCount >= 2}
@@ -25,7 +28,9 @@ export default function QuickTrade({ activeTeam, draft, buyCount, sellCount, eme
 
                 {/* Emergency Buy */}
                 <div className="bg-white/5 border border-white/10 rounded-lg p-2.5">
-                    <div className="text-xs font-bold text-orange-200 mb-1">Emergency Buy <span className="text-blue-200 font-normal">({buyCount}/2 used)</span></div>
+                    <div className="text-xs font-bold text-orange-200 mb-1 flex items-center gap-1 flex-wrap">Emergency Buy <span className="text-blue-200 font-normal">({buyCount}/2 used)</span>
+                        <InfoTip label="Emergency Buy">Buy a ship right away for 1.5× the market price (max 2 per round), instead of ordering at the shipyard (delivered next round) or bidding at auction.</InfoTip>
+                    </div>
                     <button
                         onClick={draft.handleBootKaufen}
                         disabled={buyCount >= 2}

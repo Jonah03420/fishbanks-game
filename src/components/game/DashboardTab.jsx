@@ -4,6 +4,9 @@ import AllocationPanel from './AllocationPanel'
 import { ZoneStats, ExpectedRound } from './ZoneStats'
 import OrderPanel from './OrderPanel'
 import { shipCount } from '../../game/listingFormat'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Progress } from '@/components/ui/progress'
 
 // Tab 1: team cards, fish stock and the decision panel (allocation, order, submit)
 export default function DashboardTab({
@@ -20,20 +23,19 @@ export default function DashboardTab({
 
             {/* Decision panel */}
             {waitingForServer ? (
-                <div className="min-h-40 bg-white/10 rounded-xl p-3 flex flex-col items-center justify-center gap-3">
+                <Card className="min-h-40 bg-white/10 ring-0 rounded-xl p-3 flex flex-col items-center justify-center gap-3 text-base text-white">
                     <p className="text-blue-200 text-sm font-medium">Decision submitted!</p>
                     {totalPlayers > 1 && (
                         <p className="text-blue-200 text-xs">Waiting for other players… {submittedCount} / {totalPlayers}</p>
                     )}
-                    <div className="w-32 h-1.5 bg-white/20 rounded-full overflow-hidden">
-                        <div
-                            className="h-full bg-cyan-400 rounded-full transition-all duration-300"
-                            style={{ width: `${totalPlayers > 0 ? (submittedCount / totalPlayers) * 100 : 50}%` }}
-                        />
-                    </div>
-                </div>
+                    <Progress
+                        value={totalPlayers > 0 ? (submittedCount / totalPlayers) * 100 : 50}
+                        aria-label="Decisions submitted"
+                        className="w-32 h-1.5 bg-white/20 [&>[data-slot=progress-indicator]]:bg-cyan-400 [&>[data-slot=progress-indicator]]:duration-300"
+                    />
+                </Card>
             ) : activeTeam ? (
-                <div className="bg-white/10 border border-white/5 rounded-xl p-2 sm:p-3 flex flex-col gap-2">
+                <Card className="bg-white/10 ring-white/5 rounded-xl p-2 sm:p-3 flex flex-col gap-2 text-base text-white">
 
                     <h2 className="font-bold text-sm">{activeTeam.name} – Ship Allocation</h2>
 
@@ -64,7 +66,7 @@ export default function DashboardTab({
                     />
                     </div>
 
-                </div>
+                </Card>
             ) : (
                 <div className="min-h-40 bg-white/10 rounded-xl p-3 flex items-center justify-center">
                     <p className="text-blue-200 text-center text-xs">All decisions submitted.<br />Processing round…</p>
@@ -74,13 +76,13 @@ export default function DashboardTab({
             {/* Phones: sticks to the bottom of the screen while scrolling */}
             {!waitingForServer && activeTeam && (
                 <div className="flex-none max-sm:sticky max-sm:bottom-0 max-sm:z-20 max-sm:-mx-2 max-sm:px-2 max-sm:pt-2 max-sm:pb-[max(0.5rem,env(safe-area-inset-bottom))] max-sm:bg-blue-950/90 max-sm:backdrop-blur">
-                <button
+                <Button
                     onClick={onSubmit}
                     disabled={!draft.allAllocated}
-                    className="w-full bg-green-700 hover:bg-green-600 disabled:opacity-50 disabled:cursor-not-allowed font-bold py-2.5 max-sm:min-h-12 rounded-xl text-sm transition-colors"
+                    className="w-full h-auto bg-primary hover:bg-teal-800 disabled:opacity-50 disabled:cursor-not-allowed font-bold py-2.5 max-sm:min-h-12 rounded-xl text-sm text-white"
                 >
                     {draft.allAllocated ? `Confirm Round ${gameState.runde}` : `Allocate all ${shipCount(fleetSize)} first`}
-                </button>
+                </Button>
                 </div>
             )}
         </div>

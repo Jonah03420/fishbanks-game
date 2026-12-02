@@ -20,8 +20,10 @@ function Progress({
     >
       <ProgressPrimitive.Indicator
         data-slot="progress-indicator"
-        className="size-full flex-1 bg-primary transition-all"
-        style={{ transform: `translateX(-${100 - (value || 0)}%)` }}
+        // Local change: sized by width instead of translateX(-x%), so the
+        // indicator never sticks out of the track (layout check: no clipped content)
+        className="h-full bg-primary transition-all"
+        style={{ width: `${Math.min(100, Math.max(0, value || 0))}%` }}
       />
     </ProgressPrimitive.Root>
   )

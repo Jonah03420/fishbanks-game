@@ -1,10 +1,13 @@
 import { teamHex } from '../../game/teamColors'
 import { IconPlug, IconRobot } from '../icons'
 import TeamDot from '../TeamDot'
+import AnimatedNumber from '../AnimatedNumber'
+import InfoTip from '../InfoTip'
+import { Card } from '@/components/ui/card'
 
-// Shows a euro amount, or "hidden" when the server withheld it (null:
-// another team's balance / net worth in the 'Original' information mode)
-const euroOrHidden = v => v == null ? <span className="text-blue-200">hidden</span> : `${v.toLocaleString()}\u00a0€`
+// Shows a euro amount (rolling number), or "hidden" when the server withheld
+// it (null: another team's balance / net worth in the 'Original' mode)
+const euroOrHidden = v => v == null ? <span className="text-blue-200">hidden</span> : <AnimatedNumber value={v} suffix={'\u00a0€'} />
 
 // Team cards (Dashboard tab): 2 per row on phones, 3 on tablets, one row on
 // desktop; auto-rows-fr gives every card the same height.
@@ -17,10 +20,10 @@ export default function TeamCards({ teams, activeSlot, marketShipPrice, runde })
                 const rs = team.roundSummary
                 const lastNetIncome = rs ? rs.fishRevenue - rs.opCosts : null
                 return (
-                    <div
+                    <Card
                         key={index}
                         data-team-card
-                        className={`min-w-0 rounded-xl px-2.5 sm:px-3 py-2.5 overflow-hidden transition-all border-l-4 ${
+                        className={`min-w-0 gap-0 rounded-xl px-2.5 sm:px-3 py-2.5 ring-white/10 text-base text-white transition-all border-l-4 ${
                             isActive ? 'bg-white/15' : 'bg-white/8'
                         }`}
                         style={{
@@ -63,8 +66,11 @@ export default function TeamCards({ teams, activeSlot, marketShipPrice, runde })
                                 <span className="text-yellow-300 ml-auto">{team.fleet} × {marketShipPrice.toLocaleString()}&nbsp;€ = {fleetVal.toLocaleString()}&nbsp;€</span>
                             </div>
                             <div className="border-t border-white/20" />
-                            <div className="flex flex-wrap justify-between gap-x-1 font-bold">
-                                <span className="text-blue-200">Net Worth</span>
+                            <div className="flex flex-wrap items-center justify-between gap-x-1 font-bold">
+                                <span className="text-blue-200 inline-flex items-center gap-1">
+                                    Net Worth
+                                    <InfoTip label="Net Worth">Net worth = balance + fleet × current market price per ship. The ranking is by net worth.</InfoTip>
+                                </span>
                                 <span className="text-white text-sm ml-auto">{euroOrHidden(team.netWorth)}</span>
                             </div>
                         </div>
@@ -79,7 +85,7 @@ export default function TeamCards({ teams, activeSlot, marketShipPrice, runde })
                                 </span>
                             </div>
                         )}
-                    </div>
+                    </Card>
                 )
             })}
         </div>
