@@ -211,7 +211,8 @@ export function processRoundState(gs, decisions) {
     }
 
     // Balance after auctions and emergency trades = start of min-balance tracking
-    const startBalance = team.bankBalance
+    // (interest). Not the displayed start balance, see roundSummary below.
+    const balanceAfterTrades = team.bankBalance
 
     // Zone allocation check — harbor + coastal + deep must equal the fleet
     // (after emergency trades). Unallocated ships go to the harbor; an
@@ -225,7 +226,7 @@ export function processRoundState(gs, decisions) {
 
     // Raw catch from the pre-round stock; capped below once all teams are known
     plans[i] = {
-      team, dec, startBalance, requested, alloc, quickBuyCost, quickSellIncome,
+      team, dec, balanceAfterTrades, requested, alloc, quickBuyCost, quickSellIncome,
       coastalRaw: rawZoneCatch(alloc.coastal, MAX_CATCH_PER_SHIP.coastal, fischbestandVor, params.maxFishPopulation, wetterfaktor),
       deepRaw:    rawZoneCatch(alloc.deep,    MAX_CATCH_PER_SHIP.deep,    fischbestandVor, params.maxFishPopulation, wetterfaktor),
     }
@@ -238,8 +239,8 @@ export function processRoundState(gs, decisions) {
   for (let i = 0; i < gs.teams.length; i++) {
     const pl = plans[i]
     if (!pl) continue
-    const { team, dec, startBalance, requested, alloc, quickBuyCost, quickSellIncome } = pl
-    let balance    = startBalance
+    const { team, dec, balanceAfterTrades, requested, alloc, quickBuyCost, quickSellIncome } = pl
+    let balance    = balanceAfterTrades
     let minBalance = balance
     const harbor  = alloc.harbor
     const coastal = alloc.coastal
@@ -278,9 +279,12 @@ export function processRoundState(gs, decisions) {
     team.shipsInDelivery = actualOrders
     team.bankBalance     = balance
 
-    // Round summary for the round result modal
+    // Round summary for the round result modal. startBalance is the balance
+    // BEFORE the round-start auction settlement and the emergency trades, so
+    // start + auction ± quick trades − op costs + fish + interest − orders
+    // adds up exactly to finalBalance.
     team.roundSummary = {
-      startBalance,
+      startBalance: preAuctionBalances[i],
       auctionSaleIncome: teamAuctionIncome[i] ?? 0,
       auctionBuyCost:    teamAuctionSpent[i]  ?? 0,
       quickBuyCost,

@@ -142,6 +142,11 @@ function check(rounds, violations, initialPrice) {
       if (rs.actualOrder > maxOrd) v('orders > ceil(fleet/2)', `R${r.runde} ${t.name}`)
       if (r.runde >= r.maxRunden && rs.actualOrder > 0) v('order in last round', `R${r.runde} ${t.name}`)
       if (rs.orderCost !== rs.actualOrder * P.newShipPrice) v('order cost ≠ n·300', `R${r.runde} ${t.name}`)
+      // The round summary lines must add up to the final balance (since step 3b-1)
+      if (R?.rsKey) {
+        const sum = rs.startBalance + rs.auctionSaleIncome - rs.auctionBuyCost + rs.quickSellIncome - rs.quickBuyCost - rs.opCosts + rs.fishRevenue + rs.zinsen - rs.orderCost
+        if (sum !== rs.finalBalance) v('round summary lines ≠ final balance', `R${r.runde} ${t.name} ${sum} vs ${rs.finalBalance}`)
+      }
       if (rs.quickBuyCost > 2 * Math.round(1500 * 1.5)) v('emergency buys > 2', `R${r.runde} ${t.name}`)
       if (R && rs.quickBuyCost % R.emergencyPrices(k === 0 ? initialPrice : rounds[k - 1].price).buy !== 0) v('emergency buy price ≠ rules.emergencyPrices', `R${r.runde} ${t.name}`)
       if (t.bank < 0) v('negative bank balance (info)', `R${r.runde} ${t.name} ${t.bank}`)
