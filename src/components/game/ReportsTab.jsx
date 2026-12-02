@@ -4,11 +4,14 @@ import { teamHex } from '../../game/teamColors'
 import { rsKey } from '../../game/rules'
 import TeamDot from '../TeamDot'
 import { IncomeChart, FishPerShipChart } from './ReportCharts'
+import FisheryDataTable from './FisheryDataTable'
 
 // Tab 2: annual report per team, income chart, fishery graph and data.
 // 'Original' information mode (stock sent as null): only the own team's report
-// and charts; fish stock history and fishery data read "hidden".
-export default function ReportsTab({ gameState, activeSlot, showOtherCatches, maxFisch, selectedTeamForIncome, onSelectTeam }) {
+// and charts; fish stock history reads "hidden", the fishery data table keeps
+// only the round, the ship price and the own catch.
+// Loaded lazily by GamePage (own chunk, with @tanstack/react-table).
+export default function ReportsTab({ gameState, activeSlot, roomCode, showOtherCatches, maxFisch, selectedTeamForIncome, onSelectTeam }) {
     const stockHidden = gameState.fischbestand == null
     // Slots whose round data this team can see
     const visibleSlots = gameState.teams.map((_, slot) => slot)
@@ -39,7 +42,7 @@ export default function ReportsTab({ gameState, activeSlot, showOtherCatches, ma
                     <FishGraph verlauf={gameState.verlauf} maxFisch={maxFisch} hidden={stockHidden} />
                 </div>
 
-                <FisheryDataTable gameState={gameState} hidden={stockHidden} />
+                <FisheryDataTable gameState={gameState} activeSlot={activeSlot} roomCode={roomCode} hidden={stockHidden} />
 
                 {gameState.verlauf.length > 0 && (
                     <FishPerShipChart gameState={gameState} slots={stockHidden ? visibleSlots : null} />
@@ -147,58 +150,6 @@ function AnnualReport({ team, slot, verlauf }) {
                     </tbody>
                 </table>
             </div>
-        </div>
-    )
-}
-
-// Fishery Data table: stock, total catch and natural growth per round
-// (hidden: 'Original' information mode, all three are unknown to the teams)
-function FisheryDataTable({ gameState, hidden }) {
-    return (
-        <div className="bg-white/10 rounded-xl p-3">
-            <h3 className="font-bold text-sm mb-2">Fishery Data</h3>
-            {hidden ? (
-                <p className="text-sm text-blue-200">Stock, total catch and growth: hidden until the end of the game. Your own catch per ship (chart below) is your signal.</p>
-            ) : gameState.verlauf.length === 0 ? (
-                <p className="text-sm text-blue-200">No data yet – complete the first round.</p>
-            ) : (
-                <div className="overflow-x-auto">
-                <table className="w-full text-sm border-collapse whitespace-nowrap">
-                    <thead>
-                        <tr className="text-blue-200 border-b border-white/10">
-                            <th className="text-left py-1.5 pr-3 font-medium">Rnd</th>
-                            <th className="text-right py-1.5 px-2 font-medium">Stock</th>
-                            <th className="text-right py-1.5 px-2 font-medium">Catch</th>
-                            <th className="text-right py-1.5 pl-2 font-medium">Growth</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr className="border-b border-white/5 text-blue-200">
-                            <td className="py-1 pr-3">Start</td>
-                            <td className="py-1 px-2 text-right">{(gameState.params?.startingFishStock ?? GAME_CONFIG.startFischbestand).toLocaleString()}</td>
-                            <td className="py-1 px-2 text-right">—</td>
-                            <td className="py-1 pl-2 text-right">—</td>
-                        </tr>
-                        {gameState.verlauf.map((v, i) => {
-                            const fishAfter = i + 1 < gameState.verlauf.length
-                                ? (gameState.verlauf[i + 1].fischbestand ?? 0)
-                                : gameState.fischbestand
-                            const growth = fishAfter - (v.fischbestand ?? 0) + (v.gesamtFang ?? 0)
-                            return (
-                                <tr key={i} className={`border-b border-white/5 ${i % 2 !== 0 ? 'bg-white/5' : ''}`}>
-                                    <td className="py-1 pr-3 text-blue-200">{v.runde}</td>
-                                    <td className="py-1 px-2 text-right">{(v.fischbestand ?? 0).toLocaleString()}</td>
-                                    <td className="py-1 px-2 text-right text-red-200">{(v.gesamtFang ?? 0).toLocaleString()}</td>
-                                    <td className={`py-1 pl-2 text-right ${growth >= 0 ? 'text-green-200' : 'text-red-200'}`}>
-                                        {growth >= 0 ? '+' : ''}{growth.toLocaleString()}
-                                    </td>
-                                </tr>
-                            )
-                        })}
-                    </tbody>
-                </table>
-                </div>
-            )}
         </div>
     )
 }

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect, lazy, Suspense } from 'react'
 import { GAME_CONFIG } from '../game/fishLogic'
 import { emergencyPrices } from '../game/rules'
 import { useDecisionDraft } from '../hooks/useDecisionDraft'
@@ -7,11 +7,15 @@ import AuctionToasts from '../components/game/AuctionToasts'
 import RoundSummaryModal from '../components/game/RoundSummaryModal'
 import { GameHeader, TabBar } from '../components/game/GameHeader'
 import DashboardTab from '../components/game/DashboardTab'
-import ReportsTab from '../components/game/ReportsTab'
 import MarketTab from '../components/game/MarketTab'
 import ConfirmDialog from '../components/game/ConfirmDialog'
 import ConnectionAlert from '../components/ConnectionAlert'
 import { Tabs, TabsContent } from '@/components/ui/tabs'
+
+// Reports tab in its own chunk (it brings @tanstack/react-table); fetched when
+// the browser is idle after the game screen opened, so the tab opens at once.
+const loadReportsTab = () => import('../components/game/ReportsTab')
+const ReportsTab = lazy(loadReportsTab)
 
 // Game screen (thin shell): holds the screen state, derives the display values
 // from the server state and wires the tabs together. The sections live in
@@ -20,6 +24,15 @@ import { Tabs, TabsContent } from '@/components/ui/tabs'
 // connected: socket state (useSocket); while false a connection alert is shown
 function GamePage({ gameState, setGameState, socket, connected = true, mySlotIndex, roomCode, initialWaitingForServer = false, onLeaveGame, isHost = false, onEndGame }) {
     const [activeTab, setActiveTab] = useState('dashboard')
+    useEffect(() => {
+        const prefetch = () => { loadReportsTab().catch(() => {}) }
+        if ('requestIdleCallback' in window) {
+            const id = window.requestIdleCallback(prefetch, { timeout: 3000 })
+            return () => window.cancelIdleCallback(id)
+        }
+        const t = setTimeout(prefetch, 1500)
+        return () => clearTimeout(t)
+    }, [])
     // Open confirmation dialog: null | 'leave' | 'end'
     const [confirmAction, setConfirmAction] = useState(null)
     // Teams are identified by slot index (never by name)
@@ -194,14 +207,17 @@ function GamePage({ gameState, setGameState, socket, connected = true, mySlotInd
                 </TabsContent>
 
                 <TabsContent value="reports" className="text-base">
+                    <Suspense fallback={<p className="p-3 text-sm text-blue-200">Loading reports…</p>}>
                     <ReportsTab
                         gameState={gameState}
                         activeSlot={activeSlot}
+                        roomCode={roomCode}
                         showOtherCatches={showOtherCatches}
                         maxFisch={maxFischUI}
                         selectedTeamForIncome={selectedTeamForIncome}
                         onSelectTeam={setSelectedTeamForIncome}
                     />
+                    </Suspense>
                 </TabsContent>
 
                 <TabsContent value="market" className="text-base">
