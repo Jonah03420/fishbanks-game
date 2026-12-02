@@ -1,7 +1,7 @@
 // Instructor Settings → room settings (step 3c item 3): the client mapping
 // (src/game/adminSettings.js) and the server validation (server/validation.js).
 import { describe, it, expect } from 'vitest'
-import { ADMIN_DEFAULTS, toRoomSettings } from '../src/game/adminSettings.js'
+import { ADMIN_DEFAULTS, toRoomSettings, fromRoomSettings } from '../src/game/adminSettings.js'
 import { validateSettings, capStartingFish } from '../server/validation.js'
 import { createDefaultSettings } from '../server/rooms.js'
 import { NUMERIC_LIMITS, OPERATING_COST_LIMITS } from '../src/game/settingsLimits.js'
@@ -55,5 +55,20 @@ describe('validateSettings (server)', () => {
   it('ignores non-objects', () => {
     expect(validateSettings(null)).toEqual({})
     expect(validateSettings('x')).toEqual({})
+  })
+})
+
+describe('fromRoomSettings (Instructor Settings opened in the waiting room)', () => {
+  it('keeps the lobby choices: saving unchanged sends the room settings back', () => {
+    const room = createDefaultSettings({ numTeams: 6, maxRounds: 10, aiDifficulty: 'hard', infoMode: 'hidden', startingBalance: 8000, startingFleet: 5 })
+    const admin = fromRoomSettings(room, ADMIN_DEFAULTS)
+    expect(admin.numTeams).toBe(6)
+    expect(admin.maxRunden).toBe(10)
+    const back = capStartingFish(createDefaultSettings(validateSettings(toRoomSettings(admin))))
+    expect(back).toEqual(room)
+  })
+  it('values the room hides (startingFish in hidden mode) come from the base', () => {
+    const admin = fromRoomSettings({ ...createDefaultSettings({}), startingFish: null }, { ...ADMIN_DEFAULTS, startingFishStock: 3000 })
+    expect(admin.startingFishStock).toBe(3000)
   })
 })

@@ -62,7 +62,9 @@ function BtnGroup({ value, options, onChange }) {
         <button
           key={opt.value}
           onClick={() => onChange(opt.value)}
-          className={`px-2.5 py-1.5 min-h-11 min-w-11 rounded-lg text-xs font-bold transition-colors ${
+          disabled={opt.disabled}
+          title={opt.title}
+          className={`disabled:opacity-30 disabled:cursor-not-allowed px-2.5 py-1.5 min-h-11 min-w-11 rounded-lg text-xs font-bold transition-colors ${
             value === opt.value
               ? (opt.activeClass ?? 'bg-green-500 text-white')
               : 'bg-white/10 hover:bg-white/20 text-blue-200'
@@ -81,8 +83,11 @@ function BtnGroup({ value, options, onChange }) {
 // Raums mit (create-room) und, aus dem Warteraum geöffnet, über onSave
 // (update-settings) an den bestehenden Raum. Der Server prüft jeden Wert
 // (server/validation.js, Grenzen in src/game/settingsLimits.js).
-export default function AdminPage({ onBack, onSave }) {
-  const [settings, setSettings] = useState(() => getAdminSettings())
+// initialSettings: opened from the waiting room, the room's current values
+// (fromRoomSettings), so saving keeps the lobby choices. minTeams: team counts
+// below it are taken by players and can't be chosen (the server checks too).
+export default function AdminPage({ onBack, onSave, initialSettings, minTeams = 2 }) {
+  const [settings, setSettings] = useState(() => initialSettings ?? getAdminSettings())
 
   function set(key, value) {
     setSettings(s => ({ ...s, [key]: value }))
@@ -98,7 +103,7 @@ export default function AdminPage({ onBack, onSave }) {
 
   function handleReset() {
     resetAdminSettings()
-    setSettings({ ...ADMIN_DEFAULTS, aiPersonalities: [...ADMIN_DEFAULTS.aiPersonalities] })
+    setSettings({ ...ADMIN_DEFAULTS, numTeams: Math.max(ADMIN_DEFAULTS.numTeams, minTeams), aiPersonalities: [...ADMIN_DEFAULTS.aiPersonalities] })
   }
 
   function handleSave() {
@@ -149,7 +154,10 @@ export default function AdminPage({ onBack, onSave }) {
               <Row label="Number of teams" hint="Empty slots are filled by AI">
                 <BtnGroup
                   value={settings.numTeams}
-                  options={[{value:2,label:'2'},{value:3,label:'3'},{value:4,label:'4'}]}
+                  options={[2, 3, 4, 5, 6].map(n => ({
+                    value: n, label: String(n), disabled: n < minTeams,
+                    title: n < minTeams ? 'Slot taken by a player' : undefined,
+                  }))}
                   onChange={v => set('numTeams', v)}
                 />
               </Row>

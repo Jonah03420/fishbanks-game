@@ -58,6 +58,34 @@ export function toRoomSettings(a) {
   }
 }
 
+// Room settings (room.settings from the server) → admin settings: the
+// Instructor Settings opened from the waiting room start from the values the
+// room already has (lobby choices), not from this device's stored ones.
+// Keys the room doesn't send (e.g. startingFish in the hidden mode) keep the
+// value of `base`. The inverse of toRoomSettings.
+export function fromRoomSettings(r, base = getAdminSettings()) {
+  if (!r) return base
+  const pick = (v, d) => (v ?? d)
+  return {
+    ...base,
+    numTeams: pick(r.numTeams, base.numTeams),
+    maxRunden: pick(r.maxRounds, base.maxRunden),
+    schwierigkeitsgrad: r.aiDifficulty ? (r.aiDifficulty === 'hard' ? 'schwer' : 'leicht') : base.schwierigkeitsgrad,
+    infoMode: pick(r.infoMode, base.infoMode),
+    startBoote: pick(r.startingFleet, base.startBoote),
+    startingCapital: pick(r.startingBalance, base.startingCapital),
+    fishPrice: pick(r.fishPrice, base.fishPrice),
+    newShipPrice: pick(r.newShipPrice, base.newShipPrice),
+    interestRate: pick(r.interestRate, base.interestRate),
+    maxFishPopulation: pick(r.maxFishPopulation, base.maxFishPopulation),
+    startingFishStock: pick(r.startingFish, base.startingFishStock),
+    fishReproductionRate: pick(r.reproductionRate, base.fishReproductionRate),
+    harborCost: pick(r.operatingCosts?.harbor, base.harborCost),
+    coastalCost: pick(r.operatingCosts?.coastal, base.coastalCost),
+    deepSeaCost: pick(r.operatingCosts?.deepSea, base.deepSeaCost),
+  }
+}
+
 export function getAdminSettings() {
   try {
     const stored = localStorage.getItem(STORAGE_KEY)

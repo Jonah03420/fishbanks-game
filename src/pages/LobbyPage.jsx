@@ -2,7 +2,7 @@ import { useState, useEffect, lazy, Suspense } from 'react'
 import { IconGear, IconArrowRight } from '../components/icons'
 import { saveSession, clearSession } from '../game/session'
 import { shipCount } from '../game/listingFormat'
-import { getAdminSettings, hasNonDefaultSettings, toRoomSettings } from '../game/adminSettings'
+import { getAdminSettings, hasNonDefaultSettings, toRoomSettings, fromRoomSettings } from '../game/adminSettings'
 
 // Instructor Settings, opened from the waiting room on top of the lobby (the
 // lobby stays mounted, so the room and its socket listeners are kept)
@@ -362,7 +362,12 @@ export default function LobbyPage({ socket, connected, onStart, onBack, initialV
   // ── waiting ──────────────────────────────────────────────────────────────────
   if (view === 'waiting' && room && adminOpen && isHost) return (
     <Suspense fallback={null}>
-      <AdminPage onBack={() => setAdminOpen(false)} onSave={applyAdminSettings} />
+      <AdminPage
+        onBack={() => setAdminOpen(false)}
+        onSave={applyAdminSettings}
+        initialSettings={fromRoomSettings(room.settings)}
+        minTeams={Math.max(2, ...room.slots.filter(sl => !sl.isAI).map(sl => sl.slotIndex + 1))}
+      />
     </Suspense>
   )
 
