@@ -1,12 +1,15 @@
 import { GAME_CONFIG } from '../../game/fishLogic'
 import { catchPerShip } from '../../game/stockSignal'
+import TableScroll from './TableScroll'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 
 const HIDDEN = 'hidden'
+const NUM = 'text-right tabular-nums'
 
 // Zone Statistics table: catch, revenue and profit per ship at the current fish density.
 // fishDichte null = stock hidden ('Original' mode): every value that depends on
 // the density reads "hidden"; the team's own catch per ship of the last round
-// is shown instead (ownRoundSummary).
+// is shown instead (ownRoundSummary). shadcn Table, numbers right-aligned.
 export function ZoneStats({ params, fishDichte, fishPct, ownRoundSummary }) {
     const hidden    = fishDichte == null
     const sqrtD     = Math.sqrt(Math.max(0, fishDichte ?? 0))
@@ -35,26 +38,34 @@ export function ZoneStats({ params, fishDichte, fishPct, ownRoundSummary }) {
     return (
         <div className="bg-white/5 rounded-lg p-2.5">
             <div className="text-xs font-bold text-blue-200 mb-1">Zone Statistics ({hidden ? 'fish density hidden' : 'current fish density'})</div>
-            <div className="grid grid-cols-[1.3fr_1fr_1fr_1fr] gap-x-2 text-xs mb-0.5">
-                <div />
-                <div className="font-medium text-blue-200 text-center">Harbor</div>
-                <div className="font-medium text-blue-200 text-center">Coastal</div>
-                <div className="font-medium text-blue-200 text-center">Deep Sea</div>
-            </div>
-            {rows.map(row => (
-                <div key={row.label} className="grid grid-cols-[1.3fr_1fr_1fr_1fr] gap-x-2 text-xs leading-5 border-t border-white/5">
-                    <div className="text-blue-200">{row.label}</div>
-                    <div className="text-center text-blue-100">{row.h}</div>
-                    <div className="text-center text-blue-100">{row.c}</div>
-                    <div className="text-center text-blue-100">{row.d}</div>
-                </div>
-            ))}
-            <div className="grid grid-cols-[1.3fr_1fr_1fr_1fr] gap-x-2 text-xs leading-5 border-t border-white/10 mt-0.5 pt-0.5 font-bold">
-                <div className="text-blue-200">Profit/Ship</div>
-                <div className={`text-center ${pCls(hProfit)}`}>−{hCost}&nbsp;€</div>
-                <div className={`text-center ${pCls(cProfit)}`}>{signedEur(cProfit)}</div>
-                <div className={`text-center ${pCls(dProfit)}`}>{signedEur(dProfit)}</div>
-            </div>
+            <TableScroll>
+            <Table className="text-xs">
+                <TableHeader>
+                    <TableRow className="border-white/10 hover:bg-transparent">
+                        <TableHead className="h-6 px-1" />
+                        <TableHead className={`h-6 px-1 text-blue-200 ${NUM}`}>Harbor</TableHead>
+                        <TableHead className={`h-6 px-1 text-blue-200 ${NUM}`}>Coastal</TableHead>
+                        <TableHead className={`h-6 px-1 text-blue-200 ${NUM}`}>Deep Sea</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {rows.map(row => (
+                        <TableRow key={row.label} className="border-white/5 hover:bg-transparent">
+                            <TableHead scope="row" className="h-5 px-1 py-0 font-normal text-blue-200">{row.label}</TableHead>
+                            <TableCell className={`px-1 py-0 leading-5 text-blue-100 ${NUM}`}>{row.h}</TableCell>
+                            <TableCell className={`px-1 py-0 leading-5 text-blue-100 ${NUM}`}>{row.c}</TableCell>
+                            <TableCell className={`px-1 py-0 leading-5 text-blue-100 ${NUM}`}>{row.d}</TableCell>
+                        </TableRow>
+                    ))}
+                    <TableRow className="border-t border-white/10 font-bold hover:bg-transparent">
+                        <TableHead scope="row" className="h-5 px-1 py-0 font-bold text-blue-200">Profit/Ship</TableHead>
+                        <TableCell className={`px-1 py-0 leading-5 ${NUM} ${pCls(hProfit)}`}>−{hCost}&nbsp;€</TableCell>
+                        <TableCell className={`px-1 py-0 leading-5 ${NUM} ${pCls(cProfit)}`}>{signedEur(cProfit)}</TableCell>
+                        <TableCell className={`px-1 py-0 leading-5 ${NUM} ${pCls(dProfit)}`}>{signedEur(dProfit)}</TableCell>
+                    </TableRow>
+                </TableBody>
+            </Table>
+            </TableScroll>
             {hidden ? (
                 <div className="text-xs text-blue-200 mt-1">
                     {own

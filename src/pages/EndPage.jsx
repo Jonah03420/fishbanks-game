@@ -9,6 +9,8 @@ import { shipCount } from '../game/listingFormat'
 import { impliedStock } from '../game/stockSignal'
 import { legendText, compactTick } from '../components/game/chartTheme'
 import { sustainabilityScore as scoreOf, sustainabilityBand, BAND_LABEL } from '../game/sustainability'
+import TableScroll from '../components/game/TableScroll'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 
 // Axis labels in a light colour (WCAG AA on the dark panels); the axis line keeps its stroke
 const END_TICK = { fontSize: 10, fill: '#dbeafe' }
@@ -253,21 +255,36 @@ function EndPage({ gameState, onRestart }) {
 
                     <div className="flex-none bg-white/10 rounded-xl p-4">
                         <h2 className="font-bold mb-3 text-sm">Leaderboard</h2>
-                        <div className="space-y-2">
+                        <TableScroll>
+                        <Table className="text-sm">
+                            <TableHeader>
+                                <TableRow className="border-white/10 hover:bg-transparent">
+                                    <TableHead className="h-7 px-2 text-xs text-blue-100 w-8">Rank</TableHead>
+                                    <TableHead className="h-7 px-2 text-xs text-blue-100">Team</TableHead>
+                                    <TableHead className="h-7 px-2 text-xs text-blue-100 text-right">Net Worth</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
                             {sortedTeams.map(team => ({ team, rank: rankOf(team, teams) })).map(({ team, rank }) => (
-                                <div key={team.slot} className="flex justify-between items-center gap-2 bg-white/10 rounded-lg px-3 py-2 text-sm">
-                                    <div className="flex items-center gap-2 min-w-0">
-                                        {rank <= 3 ? <IconMedal tier={rank} className="w-4 h-4" /> : <span className="text-xs text-blue-100 w-4 text-center">{rank}.</span>}
-                                        <span className="flex items-center gap-1.5"><TeamDot farbe={team.farbe} />{team.name}</span>
-                                        {team.istKI && <span className="text-xs text-blue-100 flex items-center"><IconRobot className="w-3 h-3" /></span>}
-                                    </div>
-                                    <div className="text-right">
+                                <TableRow key={team.slot} className={`border-white/5 hover:bg-white/5 ${team.slot === spielerTeam.slot ? 'bg-white/10' : ''}`}>
+                                    <TableCell className="px-2 py-2">
+                                        {rank <= 3 ? <IconMedal tier={rank} className="w-4 h-4" /> : <span className="text-xs text-blue-100 w-4 inline-block text-center">{rank}.</span>}
+                                    </TableCell>
+                                    <TableCell className="px-2 py-2">
+                                        <span className="flex items-center gap-1.5">
+                                            <TeamDot farbe={team.farbe} />{team.name}
+                                            {team.istKI && <span className="text-xs text-blue-100 flex items-center"><IconRobot className="w-3 h-3" /></span>}
+                                        </span>
+                                    </TableCell>
+                                    <TableCell className="px-2 py-2 text-right tabular-nums">
                                         <div className="font-bold text-xs">{team.netWorth.toLocaleString()}&nbsp;€</div>
                                         <div className="text-xs text-blue-100">{team.bankBalance.toLocaleString()}&nbsp;€ + {(team.fleet * marketShipPrice).toLocaleString()}&nbsp;€ ({shipCount(team.fleet)})</div>
-                                    </div>
-                                </div>
+                                    </TableCell>
+                                </TableRow>
                             ))}
-                        </div>
+                            </TableBody>
+                        </Table>
+                        </TableScroll>
                     </div>
 
                     <div className="flex-1 bg-white/10 rounded-xl p-4">
