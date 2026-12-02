@@ -35,21 +35,21 @@ export function ZoneStats({ params, fishDichte, fishPct, ownRoundSummary }) {
     return (
         <div className="bg-white/5 rounded-lg p-2.5">
             <div className="text-xs font-bold text-blue-200 mb-1">Zone Statistics ({hidden ? 'fish density hidden' : 'current fish density'})</div>
-            <div className="grid grid-cols-4 gap-x-2 text-xs mb-0.5">
+            <div className="grid grid-cols-[1.3fr_1fr_1fr_1fr] gap-x-2 text-xs mb-0.5">
                 <div />
                 <div className="font-medium text-blue-200 text-center">Harbor</div>
                 <div className="font-medium text-blue-200 text-center">Coastal</div>
                 <div className="font-medium text-blue-200 text-center">Deep Sea</div>
             </div>
             {rows.map(row => (
-                <div key={row.label} className="grid grid-cols-4 gap-x-2 text-xs leading-5 border-t border-white/5">
+                <div key={row.label} className="grid grid-cols-[1.3fr_1fr_1fr_1fr] gap-x-2 text-xs leading-5 border-t border-white/5">
                     <div className="text-blue-400">{row.label}</div>
                     <div className="text-center text-blue-100">{row.h}</div>
                     <div className="text-center text-blue-100">{row.c}</div>
                     <div className="text-center text-blue-100">{row.d}</div>
                 </div>
             ))}
-            <div className="grid grid-cols-4 gap-x-2 text-xs leading-5 border-t border-white/10 mt-0.5 pt-0.5 font-bold">
+            <div className="grid grid-cols-[1.3fr_1fr_1fr_1fr] gap-x-2 text-xs leading-5 border-t border-white/10 mt-0.5 pt-0.5 font-bold">
                 <div className="text-blue-400">Profit/Ship</div>
                 <div className={`text-center ${pCls(hProfit)}`}>−{hCost}€</div>
                 <div className={`text-center ${pCls(cProfit)}`}>{signedEur(cProfit)}</div>
@@ -85,7 +85,7 @@ export function ExpectedRound({ params, fishDichte, harbor, coastal, deepSea }) 
     return (
         <div className="bg-white/5 rounded-lg p-2.5">
             <div className="text-xs font-bold text-blue-200 mb-1.5">Expected This Round</div>
-            <div className="grid grid-cols-3 gap-x-3 text-xs leading-relaxed mb-2">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))] gap-x-3 text-xs leading-relaxed mb-2">
                 <div className="text-blue-300">Catch: {hidden ? <span className="text-blue-400">{HIDDEN}</span> : <span className="text-white font-bold">~{expCatch}</span>}</div>
                 <div className="text-blue-300">Revenue: {hidden ? <span className="text-blue-400">{HIDDEN}</span> : <span className="text-green-300">+{expRev.toLocaleString()}€</span>}</div>
                 <div className="text-blue-300">Op costs: <span className="text-red-300">−{expOp.toLocaleString()}€</span></div>

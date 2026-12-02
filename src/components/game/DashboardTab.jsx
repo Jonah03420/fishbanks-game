@@ -12,7 +12,7 @@ export default function DashboardTab({
     waitingForServer, submittedCount, totalPlayers, onSubmit,
 }) {
     return (
-        <div className="p-3 flex flex-col gap-2 h-full">
+        <div className="p-2 sm:p-3 flex flex-col gap-2">
 
             <TeamCards teams={gameState.teams} activeSlot={activeSlot} marketShipPrice={marketShipPrice} runde={gameState.runde} />
 
@@ -20,7 +20,7 @@ export default function DashboardTab({
 
             {/* Decision panel */}
             {waitingForServer ? (
-                <div className="flex-1 min-h-0 bg-white/10 rounded-xl p-3 flex flex-col items-center justify-center gap-3">
+                <div className="min-h-40 bg-white/10 rounded-xl p-3 flex flex-col items-center justify-center gap-3">
                     <p className="text-blue-200 text-sm font-medium">Decision submitted!</p>
                     {totalPlayers > 1 && (
                         <p className="text-blue-400 text-xs">Waiting for other players… {submittedCount} / {totalPlayers}</p>
@@ -33,7 +33,7 @@ export default function DashboardTab({
                     </div>
                 </div>
             ) : activeTeam ? (
-                <div className="flex-1 min-h-0 bg-white/10 border border-white/5 rounded-xl p-3 flex flex-col gap-2 overflow-y-auto">
+                <div className="bg-white/10 border border-white/5 rounded-xl p-2 sm:p-3 flex flex-col gap-2">
 
                     <h2 className="font-bold text-sm">{activeTeam.name} – Ship Allocation</h2>
 
@@ -43,6 +43,8 @@ export default function DashboardTab({
                         </div>
                     )}
 
+                    {/* Desktop: allocation | zone statistics, expected round | order */}
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
                     <AllocationPanel draft={draft} fleetSize={fleetSize} />
 
                     <ZoneStats params={gameState.params} fishDichte={fishDichte} fishPct={fishPct} ownRoundSummary={activeTeam.roundSummary} />
@@ -60,22 +62,26 @@ export default function DashboardTab({
                         bankBalance={activeTeam.bankBalance}
                         onSelect={draft.setCurrentShipsOrdered}
                     />
+                    </div>
 
                 </div>
             ) : (
-                <div className="flex-1 min-h-0 bg-white/10 rounded-xl p-3 flex items-center justify-center">
+                <div className="min-h-40 bg-white/10 rounded-xl p-3 flex items-center justify-center">
                     <p className="text-blue-300 text-center text-xs">All decisions submitted.<br />Processing round…</p>
                 </div>
             )}
 
+            {/* Phones: sticks to the bottom of the screen while scrolling */}
             {!waitingForServer && activeTeam && (
+                <div className="flex-none max-sm:sticky max-sm:bottom-0 max-sm:z-20 max-sm:-mx-2 max-sm:px-2 max-sm:pt-2 max-sm:pb-[max(0.5rem,env(safe-area-inset-bottom))] max-sm:bg-blue-950/90 max-sm:backdrop-blur">
                 <button
                     onClick={onSubmit}
                     disabled={!draft.allAllocated}
-                    className="flex-none w-full bg-green-500 hover:bg-green-400 disabled:opacity-50 disabled:cursor-not-allowed font-bold py-2.5 rounded-xl text-sm transition-colors"
+                    className="w-full bg-green-500 hover:bg-green-400 disabled:opacity-50 disabled:cursor-not-allowed font-bold py-2.5 max-sm:min-h-12 rounded-xl text-sm transition-colors"
                 >
                     {draft.allAllocated ? `Confirm Round ${gameState.runde}` : `Allocate all ${shipCount(fleetSize)} first`}
                 </button>
+                </div>
             )}
         </div>
     )

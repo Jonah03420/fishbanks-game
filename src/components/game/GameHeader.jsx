@@ -9,18 +9,19 @@ const GAME_TABS = [
 // Top bar: my team, submitted counter, dev button, round counter
 export function GameHeader({ activeTeam, submittedCount, totalPlayers, devTools, onFastForward, runde, maxRunden }) {
     return (
-        <div className="flex-none relative flex justify-between items-center px-4 py-2 border-b border-white/10">
-            <div className="flex items-center gap-2">
-                <h1 className="text-base font-bold">Fish Banks Game</h1>
+        <div className="flex-none border-b border-white/10">
+        <div className="relative w-full max-w-[1440px] mx-auto flex flex-wrap justify-between items-center gap-x-3 gap-y-1 px-3 sm:px-4 py-2">
+            <div className="flex items-center gap-2 min-w-0">
+                <h1 className="text-base font-bold shrink-0">Fish Banks Game</h1>
                 {activeTeam && (
-                    <span className="flex items-center gap-1.5 text-xs px-2 py-0.5 rounded font-medium bg-blue-500/30 text-blue-200">
+                    <span className="flex items-center gap-1.5 text-xs px-2 py-0.5 rounded font-medium bg-blue-500/30 text-blue-200 min-w-0 truncate">
                         <TeamDot farbe={activeTeam.farbe} />
                         {activeTeam.name} (You)
                     </span>
                 )}
             </div>
             {totalPlayers > 1 && (
-                <div className="absolute left-1/2 -translate-x-1/2 flex items-center gap-1.5">
+                <div className="order-last basis-full sm:basis-auto sm:order-none lg:absolute lg:left-1/2 lg:-translate-x-1/2 flex items-center gap-1.5">
                     <span className="text-xs text-blue-300">Submitted:</span>
                     <span className="text-sm font-bold text-white">{submittedCount} / {totalPlayers}</span>
                 </div>
@@ -30,7 +31,7 @@ export function GameHeader({ activeTeam, submittedCount, totalPlayers, devTools,
                 <button
                     onClick={onFastForward}
                     title="AI plays all remaining rounds for every team (host only, DEV_TOOLS=1)"
-                    className="ml-auto mr-4 text-xs bg-gray-800 hover:bg-gray-700 border border-white/10 text-gray-300 px-3 py-1 rounded-full"
+                    className="ml-auto mr-2 sm:mr-4 max-sm:min-h-11 text-xs bg-gray-800 hover:bg-gray-700 border border-white/10 text-gray-300 px-3 py-1 rounded-full"
                 >
                     DEV: fast-forward
                 </button>
@@ -40,17 +41,19 @@ export function GameHeader({ activeTeam, submittedCount, totalPlayers, devTools,
                 <div className="text-xl font-bold leading-tight">{runde} / {maxRunden}</div>
             </div>
         </div>
+        </div>
     )
 }
 
 export function TabBar({ activeTab, onTabChange }) {
     return (
-        <div className="flex-none flex border-b border-white/10 bg-blue-950/40">
+        <div className="flex-none border-b border-white/10 bg-blue-950/40">
+        <div className="w-full max-w-[1440px] mx-auto flex">
             {GAME_TABS.map(tab => (
                 <button
                     key={tab.id}
                     onClick={() => onTabChange(tab.id)}
-                    className={`px-5 py-2 text-sm font-medium transition-colors border-b-2 ${
+                    className={`flex-1 sm:flex-none px-5 py-2 max-sm:min-h-11 text-sm font-medium transition-colors border-b-2 ${
                         activeTab === tab.id
                             ? 'border-cyan-400 text-white'
                             : 'border-transparent text-blue-400 hover:text-blue-200'
@@ -59,6 +62,7 @@ export function TabBar({ activeTab, onTabChange }) {
                     {tab.label}
                 </button>
             ))}
+        </div>
         </div>
     )
 }

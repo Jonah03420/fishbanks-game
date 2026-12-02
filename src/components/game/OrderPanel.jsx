@@ -21,7 +21,7 @@ export default function OrderPanel({ isFinalRound, newShipPrice, maxShipOrder, s
                                     key={i}
                                     onClick={() => onSelect(i)}
                                     title={overBudget ? 'Will result in negative balance' : undefined}
-                                    className={`min-w-[1.75rem] h-7 rounded px-1 font-bold text-sm transition-colors ${
+                                    className={`min-w-[1.75rem] h-7 max-sm:min-w-11 max-sm:h-11 rounded px-1 font-bold text-sm transition-colors ${
                                         safeShipsOrdered === i
                                             ? 'bg-cyan-500 text-white'
                                             : overBudget

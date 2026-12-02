@@ -6,10 +6,11 @@ import TeamDot from '../TeamDot'
 // another team's balance / net worth in the 'Original' information mode)
 const euroOrHidden = v => v == null ? <span className="text-blue-400">hidden</span> : `${v.toLocaleString()}€`
 
-// Team cards — single row, rich data (Dashboard tab)
+// Team cards (Dashboard tab): 2 per row on phones, 3 on tablets, one row on
+// desktop; auto-rows-fr gives every card the same height.
 export default function TeamCards({ teams, activeSlot, marketShipPrice, runde }) {
     return (
-        <div className="flex-none flex gap-2">
+        <div className="flex-none grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-none lg:grid-flow-col lg:auto-cols-fr auto-rows-fr gap-2">
             {teams.map((team, index) => {
                 const isActive = index === activeSlot
                 const fleetVal = team.fleet * marketShipPrice
@@ -18,7 +19,8 @@ export default function TeamCards({ teams, activeSlot, marketShipPrice, runde })
                 return (
                     <div
                         key={index}
-                        className={`flex-1 rounded-xl px-3 py-2.5 overflow-hidden transition-all border-l-4 ${
+                        data-team-card
+                        className={`min-w-0 rounded-xl px-2.5 sm:px-3 py-2.5 overflow-hidden transition-all border-l-4 ${
                             isActive ? 'bg-white/15' : 'bg-white/8'
                         }`}
                         style={{
@@ -52,18 +54,18 @@ export default function TeamCards({ teams, activeSlot, marketShipPrice, runde })
                             </div>
                         )}
                         <div className="text-xs space-y-0.5 mb-1">
-                            <div className="flex justify-between">
+                            <div className="flex flex-wrap justify-between gap-x-1">
                                 <span className="text-blue-300">Balance</span>
-                                <span className="text-white">{euroOrHidden(team.bankBalance)}</span>
+                                <span className="text-white ml-auto">{euroOrHidden(team.bankBalance)}</span>
                             </div>
-                            <div className="flex justify-between">
+                            <div className="flex flex-wrap justify-between gap-x-1">
                                 <span className="text-blue-300">Fleet</span>
-                                <span className="text-yellow-300">{team.fleet} × {marketShipPrice.toLocaleString()}€ = {fleetVal.toLocaleString()}€</span>
+                                <span className="text-yellow-300 ml-auto">{team.fleet} × {marketShipPrice.toLocaleString()}€ = {fleetVal.toLocaleString()}€</span>
                             </div>
                             <div className="border-t border-white/20" />
-                            <div className="flex justify-between font-bold">
+                            <div className="flex flex-wrap justify-between gap-x-1 font-bold">
                                 <span className="text-blue-200">Net Worth</span>
-                                <span className="text-white text-sm">{euroOrHidden(team.netWorth)}</span>
+                                <span className="text-white text-sm ml-auto">{euroOrHidden(team.netWorth)}</span>
                             </div>
                         </div>
                         {(team.shipsInDelivery || 0) > 0 && (

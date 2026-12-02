@@ -18,19 +18,19 @@ export default function AllocationPanel({ draft, fleetSize }) {
                 { label: 'Coastal',  icon: <IconCoastal />,  hint: '150€/ship · max 15/ship', val: currentCoastal, set: setCurrentCoastal },
                 { label: 'Deep Sea', icon: <IconDeepSea />,  hint: '250€/ship · max 25/ship', val: currentDeepSea, set: setCurrentDeepSea },
             ].map(({ label, icon, hint, val, set }) => (
-                <div key={label} className="flex items-center gap-1.5 mb-1 last:mb-0">
+                <div key={label} className="flex flex-wrap items-center gap-1.5 max-sm:gap-y-0.5 mb-1 max-sm:mb-2 last:mb-0">
                     <div className="flex items-center gap-1 w-[72px] text-blue-300">
                         {icon}
                         <span className="text-xs">{label}</span>
                     </div>
                     <button onClick={() => set(Math.max(0, val - 1))} disabled={val === 0}
                         aria-label={`Fewer ships to ${label}`}
-                        className="bg-white/20 hover:bg-white/30 disabled:opacity-30 w-6 h-6 rounded-full font-bold text-sm flex items-center justify-center shrink-0">−</button>
-                    <span className="w-5 text-center font-bold text-sm">{val}</span>
+                        className="bg-white/20 hover:bg-white/30 disabled:opacity-30 w-6 h-6 max-sm:w-11 max-sm:h-11 max-sm:text-lg rounded-full font-bold text-sm flex items-center justify-center shrink-0">−</button>
+                    <span className="w-5 max-sm:w-8 text-center font-bold text-sm">{val}</span>
                     <button onClick={() => set(val + 1)} disabled={totalAllocated >= fleetSize}
                         aria-label={`More ships to ${label}`}
-                        className="bg-white/20 hover:bg-white/30 disabled:opacity-30 w-6 h-6 rounded-full font-bold text-sm flex items-center justify-center shrink-0">+</button>
-                    <span className="text-xs text-blue-300 opacity-70">{hint}</span>
+                        className="bg-white/20 hover:bg-white/30 disabled:opacity-30 w-6 h-6 max-sm:w-11 max-sm:h-11 max-sm:text-lg rounded-full font-bold text-sm flex items-center justify-center shrink-0">+</button>
+                    <span className="text-xs text-blue-300 opacity-70 max-sm:basis-full max-sm:pl-[78px]">{hint}</span>
                 </div>
             ))}
         </div>
