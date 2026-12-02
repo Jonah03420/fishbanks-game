@@ -1,6 +1,6 @@
 import { useState, useEffect, lazy, Suspense } from 'react'
 import { REGEXP_ONLY_CHARS } from 'input-otp'
-import { ArrowRight, Bot, BookOpen, Clock, Crown, Settings, Share2, Star, User } from 'lucide-react'
+import { ArrowRight, Bot, BookOpen, Check, Clock, Copy, Crown, Settings, Share2, Star, User } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -151,6 +151,31 @@ function RoomCodeInput({ id, value, onChange, onEnter }) {
         ))}
       </InputOTPGroup>
     </InputOTP>
+  )
+}
+
+// Copies the room code; "Copied" for 2 s (also announced, aria-live)
+function CopyCodeButton({ code }) {
+  const [copied, setCopied] = useState(false)
+  useEffect(() => {
+    if (!copied) return
+    const t = setTimeout(() => setCopied(false), 2000)
+    return () => clearTimeout(t)
+  }, [copied])
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(code)
+      setCopied(true)
+    } catch { /* no clipboard access (insecure origin, denied): nothing to show */ }
+  }
+  return (
+    <div className="flex flex-col items-center gap-1">
+      <Button variant="secondary" size="icon" onClick={copy} aria-label="Copy room code" title="Copy room code"
+        className="size-12 rounded-xl ring-1 ring-white/15 hover:bg-blue-800">
+        {copied ? <Check className="size-5 text-good" aria-hidden="true" /> : <Copy className="size-5" aria-hidden="true" />}
+      </Button>
+      <span aria-live="polite" className="text-xs text-good h-4">{copied ? 'Copied' : ''}</span>
+    </div>
   )
 }
 
@@ -418,8 +443,11 @@ export default function LobbyPage({ socket, connected, onStart, onBack, initialV
               <p className="text-label mb-3">
                 {isHost ? 'Room code — share with participants' : 'You joined — Room code'}
               </p>
-              <div className="bg-white/10 border border-white/20 rounded-2xl px-6 sm:px-10 py-4 sm:py-5 inline-block mb-2">
-                <div className="text-5xl sm:text-6xl font-bold tracking-widest font-mono">{room.code}</div>
+              <div className="flex items-center gap-3 mb-2">
+                <div className="bg-white/10 border border-white/20 rounded-2xl px-6 sm:px-10 py-4 sm:py-5 inline-block">
+                  <div className="text-5xl sm:text-6xl font-bold tracking-widest font-mono">{room.code}</div>
+                </div>
+                <CopyCodeButton code={room.code} />
               </div>
               <p className="text-muted-foreground text-xs mt-2">Share this code with other players</p>
             </div>
