@@ -111,6 +111,8 @@ export default function AuctionListingCard({ listing, mySlotIndex, myBalance, so
                 <div className="flex gap-2 items-center mt-1">
                     <input
                         type="number"
+                        inputMode="numeric"
+                        aria-label={`Your bid for ${shipCount(listing.ships)} from ${listing.sellerName} (€${listing.ships > 1 ? ', total' : ''})`}
                         min={minNext}
                         max={maxBid}
                         step={10}

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { getAdminSettings, saveAdminSettings, resetAdminSettings, ADMIN_DEFAULTS } from '../game/adminSettings'
 import { IconGear } from '../components/icons'
 import { teamHex } from '../game/teamColors'
@@ -21,25 +21,34 @@ function Section({ title, children }) {
   )
 }
 
-function Row({ label, hint, children }) {
+// htmlFor: id of the number input in this row (a <label> for it); without
+// it the row holds a button group, which is labelled by the row's label.
+function Row({ label, hint, htmlFor, children }) {
+  const autoId = useId()
+  const labelId = `${htmlFor ?? autoId}-label`
+  const hintId = `${htmlFor ?? autoId}-hint`
+  const LabelTag = htmlFor ? 'label' : 'div'
   return (
     // phone: control below the label; from sm: side by side
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 py-3">
       <div className="flex-1 min-w-0">
-        <div className="text-sm font-medium text-white leading-tight">{label}</div>
-        {hint && <div className="text-xs text-blue-200 mt-0.5">{hint}</div>}
+        <LabelTag id={labelId} htmlFor={htmlFor} className="block text-sm font-medium text-white leading-tight">{label}</LabelTag>
+        {hint && <div id={hintId} className="text-xs text-blue-200 mt-0.5">{hint}</div>}
       </div>
-      <div className="sm:flex-none">{children}</div>
+      <div className="sm:flex-none" {...(htmlFor ? {} : { role: 'group', 'aria-labelledby': labelId })}>{children}</div>
     </div>
   )
 }
 
-function NumInput({ value, onChange, min, max, step = 1, prefix = '', suffix = '' }) {
+function NumInput({ id, value, onChange, min, max, step = 1, prefix = '', suffix = '' }) {
   return (
     <div className="flex items-center gap-1.5">
       {prefix && <span className="text-blue-200 text-xs">{prefix}</span>}
       <input
+        id={id}
+        aria-describedby={`${id}-hint`}
         type="number"
+        inputMode={step < 1 ? 'decimal' : 'numeric'}
         value={value}
         onChange={e => {
           const v = step < 1 ? parseFloat(e.target.value) : parseInt(e.target.value)
@@ -161,8 +170,8 @@ export default function AdminPage({ onBack, onSave, initialSettings, minTeams = 
                   onChange={v => set('numTeams', v)}
                 />
               </Row>
-              <Row label="Starting fleet" hint={`Default: ${shipCount(ADMIN_DEFAULTS.startBoote)}/team`}>
-                <NumInput value={settings.startBoote} onChange={v => set('startBoote', v)} min={1} max={10} suffix={settings.startBoote === 1 ? 'ship' : 'ships'} />
+              <Row label="Starting fleet" htmlFor="set-startBoote" hint={`Default: ${shipCount(ADMIN_DEFAULTS.startBoote)}/team`}>
+                <NumInput id="set-startBoote" value={settings.startBoote} onChange={v => set('startBoote', v)} min={1} max={10} suffix={settings.startBoote === 1 ? 'ship' : 'ships'} />
               </Row>
               <Row label="Number of rounds" hint="Game length">
                 <BtnGroup
@@ -174,31 +183,31 @@ export default function AdminPage({ onBack, onSave, initialSettings, minTeams = 
             </Section>
 
             <Section title="Economics">
-              <Row label="Fish price" hint={`Default: ${ADMIN_DEFAULTS.fishPrice}€/fish`}>
-                <NumInput value={settings.fishPrice} onChange={v => set('fishPrice', v)} min={1} max={200} suffix="€/fish" />
+              <Row label="Fish price" htmlFor="set-fishPrice" hint={`Default: ${ADMIN_DEFAULTS.fishPrice}€/fish`}>
+                <NumInput id="set-fishPrice" value={settings.fishPrice} onChange={v => set('fishPrice', v)} min={1} max={200} suffix="€/fish" />
               </Row>
-              <Row label="New ship price (Shipyard)" hint={`Default: ${ADMIN_DEFAULTS.newShipPrice}€`}>
-                <NumInput value={settings.newShipPrice} onChange={v => set('newShipPrice', v)} min={50} max={2000} step={50} suffix="€" />
+              <Row label="New ship price (Shipyard)" htmlFor="set-newShipPrice" hint={`Default: ${ADMIN_DEFAULTS.newShipPrice}€`}>
+                <NumInput id="set-newShipPrice" value={settings.newShipPrice} onChange={v => set('newShipPrice', v)} min={50} max={2000} step={50} suffix="€" />
               </Row>
-              <Row label="Interest rate" hint={`Default: ${ADMIN_DEFAULTS.interestRate * 100}%/round on min balance`}>
-                <NumInput
+              <Row label="Interest rate" htmlFor="set-interestRate" hint={`Default: ${ADMIN_DEFAULTS.interestRate * 100}%/round on min balance`}>
+                <NumInput id="set-interestRate"
                   value={Math.round(settings.interestRate * 1000) / 10}
                   onChange={v => set('interestRate', v / 100)}
                   min={0} max={20} step={0.5}
                   suffix="%"
                 />
               </Row>
-              <Row label="Harbor cost/ship" hint={`Default: ${ADMIN_DEFAULTS.harborCost}€/round (no catch)`}>
-                <NumInput value={settings.harborCost} onChange={v => set('harborCost', v)} min={0} max={500} step={5} suffix="€/round" />
+              <Row label="Harbor cost/ship" htmlFor="set-harborCost" hint={`Default: ${ADMIN_DEFAULTS.harborCost}€/round (no catch)`}>
+                <NumInput id="set-harborCost" value={settings.harborCost} onChange={v => set('harborCost', v)} min={0} max={500} step={5} suffix="€/round" />
               </Row>
-              <Row label="Coastal cost/ship" hint={`Default: ${ADMIN_DEFAULTS.coastalCost}€/round (max 15 fish/ship)`}>
-                <NumInput value={settings.coastalCost} onChange={v => set('coastalCost', v)} min={0} max={500} step={5} suffix="€/round" />
+              <Row label="Coastal cost/ship" htmlFor="set-coastalCost" hint={`Default: ${ADMIN_DEFAULTS.coastalCost}€/round (max 15 fish/ship)`}>
+                <NumInput id="set-coastalCost" value={settings.coastalCost} onChange={v => set('coastalCost', v)} min={0} max={500} step={5} suffix="€/round" />
               </Row>
-              <Row label="Deep Sea cost/ship" hint={`Default: ${ADMIN_DEFAULTS.deepSeaCost}€/round (max 25 fish/ship)`}>
-                <NumInput value={settings.deepSeaCost} onChange={v => set('deepSeaCost', v)} min={0} max={500} step={5} suffix="€/round" />
+              <Row label="Deep Sea cost/ship" htmlFor="set-deepSeaCost" hint={`Default: ${ADMIN_DEFAULTS.deepSeaCost}€/round (max 25 fish/ship)`}>
+                <NumInput id="set-deepSeaCost" value={settings.deepSeaCost} onChange={v => set('deepSeaCost', v)} min={0} max={500} step={5} suffix="€/round" />
               </Row>
-              <Row label="Starting capital" hint={`Default: ${ADMIN_DEFAULTS.startingCapital.toLocaleString()}€/team`}>
-                <NumInput value={settings.startingCapital} onChange={v => set('startingCapital', v)} min={500} max={50000} step={500} suffix="€" />
+              <Row label="Starting capital" htmlFor="set-startingCapital" hint={`Default: ${ADMIN_DEFAULTS.startingCapital.toLocaleString()}€/team`}>
+                <NumInput id="set-startingCapital" value={settings.startingCapital} onChange={v => set('startingCapital', v)} min={500} max={50000} step={500} suffix="€" />
               </Row>
             </Section>
 
@@ -208,18 +217,18 @@ export default function AdminPage({ onBack, onSave, initialSettings, minTeams = 
           <div className="space-y-4">
 
             <Section title="Fish Population">
-              <Row label="Max fish population" hint={`Default: ${ADMIN_DEFAULTS.maxFishPopulation.toLocaleString()} (carrying capacity)`}>
-                <NumInput value={settings.maxFishPopulation} onChange={v => set('maxFishPopulation', Math.max(v, settings.startingFishStock))} min={1000} max={20000} step={500} />
+              <Row label="Max fish population" htmlFor="set-maxFishPopulation" hint={`Default: ${ADMIN_DEFAULTS.maxFishPopulation.toLocaleString()} (carrying capacity)`}>
+                <NumInput id="set-maxFishPopulation" value={settings.maxFishPopulation} onChange={v => set('maxFishPopulation', Math.max(v, settings.startingFishStock))} min={1000} max={20000} step={500} />
               </Row>
-              <Row label="Starting fish stock" hint={`Default: ${ADMIN_DEFAULTS.startingFishStock.toLocaleString()} (capped to max)`}>
-                <NumInput
+              <Row label="Starting fish stock" htmlFor="set-startingFishStock" hint={`Default: ${ADMIN_DEFAULTS.startingFishStock.toLocaleString()} (capped to max)`}>
+                <NumInput id="set-startingFishStock"
                   value={Math.min(settings.startingFishStock, maxFish)}
                   onChange={v => set('startingFishStock', Math.min(v, maxFish))}
                   min={100} max={maxFish} step={100}
                 />
               </Row>
-              <Row label="Reproduction rate" hint={`Default: ${ADMIN_DEFAULTS.fishReproductionRate * 100}%/round (logistic growth)`}>
-                <NumInput
+              <Row label="Reproduction rate" htmlFor="set-fishReproductionRate" hint={`Default: ${ADMIN_DEFAULTS.fishReproductionRate * 100}%/round (logistic growth)`}>
+                <NumInput id="set-fishReproductionRate"
                   value={Math.round(settings.fishReproductionRate * 1000) / 10}
                   onChange={v => set('fishReproductionRate', v / 100)}
                   min={1} max={30} step={0.5}

@@ -243,15 +243,17 @@ export default function LobbyPage({ socket, connected, onStart, onBack, initialV
           </div>
 
           <div className="mb-8">
-            <label className="block text-sm text-blue-200 mb-2">Your Name</label>
+            <label htmlFor="create-name" className="block text-sm text-blue-200 mb-2">Your Name</label>
             <input
+              id="create-name"
               type="text"
+              autoComplete="nickname"
               value={playerName}
               onChange={e => setPlayerName(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && doCreate()}
               placeholder="Player 1"
               maxLength={20}
-              className="w-full bg-white/10 border border-white/20 rounded-xl px-4 py-3 text-white placeholder-blue-400 focus:outline-none focus:border-blue-400 transition-colors"
+              className="w-full bg-white/10 border border-white/20 rounded-xl px-4 py-3 text-white placeholder-blue-300 focus:outline-none focus:border-blue-400 transition-colors"
             />
           </div>
 
@@ -315,26 +317,31 @@ export default function LobbyPage({ socket, connected, onStart, onBack, initialV
 
           <div className="space-y-4 mb-8">
             <div>
-              <label className="block text-sm text-blue-200 mb-2">Your Name</label>
+              <label htmlFor="join-name" className="block text-sm text-blue-200 mb-2">Your Name</label>
               <input
+                id="join-name"
                 type="text"
+                autoComplete="nickname"
                 value={playerName}
                 onChange={e => setPlayerName(e.target.value)}
                 placeholder="Player 2"
                 maxLength={20}
-                className="w-full bg-white/10 border border-white/20 rounded-xl px-4 py-3 text-white placeholder-blue-400 focus:outline-none focus:border-blue-400 transition-colors"
+                className="w-full bg-white/10 border border-white/20 rounded-xl px-4 py-3 text-white placeholder-blue-300 focus:outline-none focus:border-blue-400 transition-colors"
               />
             </div>
             <div>
-              <label className="block text-sm text-blue-200 mb-2">Room Code</label>
+              <label htmlFor="join-code" className="block text-sm text-blue-200 mb-2">Room Code</label>
               <input
+                id="join-code"
                 type="text"
+                autoComplete="off"
+                autoCapitalize="characters"
                 value={joinCode}
                 onChange={e => setJoinCode(e.target.value.toUpperCase().slice(0, 4))}
                 onKeyDown={e => e.key === 'Enter' && doJoin()}
                 placeholder="ABCD"
                 maxLength={4}
-                className="w-full bg-white/10 border border-white/20 rounded-xl px-4 py-4 text-white placeholder-blue-400/60 text-center text-3xl font-bold tracking-widest focus:outline-none focus:border-blue-400 transition-colors uppercase"
+                className="w-full bg-white/10 border border-white/20 rounded-xl px-4 py-4 text-white placeholder-blue-300 text-center text-3xl font-bold tracking-widest focus:outline-none focus:border-blue-400 transition-colors uppercase"
               />
             </div>
             {error && (
@@ -415,8 +422,8 @@ export default function LobbyPage({ socket, connected, onStart, onBack, initialV
             {isHost ? (
               <>
                 <div>
-                  <label className="block text-xs font-bold text-blue-200 uppercase tracking-wider mb-2">Teams</label>
-                  <div className="grid grid-cols-5 gap-2">
+                  <div id="lobby-teams" className="block text-xs font-bold text-blue-200 uppercase tracking-wider mb-2">Teams</div>
+                  <div role="group" aria-labelledby="lobby-teams" className="grid grid-cols-5 gap-2">
                     {[2, 3, 4, 5, 6].map(n => {
                       // Slots taken by players can't be removed (server enforces this too)
                       const minTeams = Math.max(2, ...room.slots.filter(sl => !sl.isAI).map(sl => sl.slotIndex + 1))
@@ -432,8 +439,8 @@ export default function LobbyPage({ socket, connected, onStart, onBack, initialV
                   </div>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-blue-200 uppercase tracking-wider mb-2">Rounds</label>
-                  <div className="grid grid-cols-3 gap-2">
+                  <div id="lobby-rounds" className="block text-xs font-bold text-blue-200 uppercase tracking-wider mb-2">Rounds</div>
+                  <div role="group" aria-labelledby="lobby-rounds" className="grid grid-cols-3 gap-2">
                     {[10, 15, 20].map(r => (
                       <button key={r} onClick={() => changeSetting('maxRounds', r)}
                         className={`py-3 rounded-xl font-bold text-sm transition-colors ${s.maxRounds === r ? 'bg-green-700 text-white' : 'bg-white/10 hover:bg-white/20 text-blue-200'}`}>
@@ -443,8 +450,8 @@ export default function LobbyPage({ socket, connected, onStart, onBack, initialV
                   </div>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-blue-200 uppercase tracking-wider mb-2">AI Difficulty</label>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div id="lobby-ai-difficulty" className="block text-xs font-bold text-blue-200 uppercase tracking-wider mb-2">AI Difficulty</div>
+                  <div role="group" aria-labelledby="lobby-ai-difficulty" className="grid grid-cols-2 gap-2">
                     {[['easy', 'Easy'], ['hard', 'Hard']].map(([val, lbl]) => (
                       <button key={val} onClick={() => changeSetting('aiDifficulty', val)}
                         className={`py-3 rounded-xl font-bold text-sm transition-colors ${
@@ -458,8 +465,8 @@ export default function LobbyPage({ socket, connected, onStart, onBack, initialV
                   </div>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-blue-200 uppercase tracking-wider mb-2">Information</label>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div id="lobby-information" className="block text-xs font-bold text-blue-200 uppercase tracking-wider mb-2">Information</div>
+                  <div role="group" aria-labelledby="lobby-information" className="grid grid-cols-2 gap-2">
                     {INFO_MODE_OPTIONS.map(([val, lbl, hint]) => (
                       <button key={val} onClick={() => changeSetting('infoMode', val)} title={hint}
                         className={`py-2 min-h-11 rounded-xl font-bold text-xs transition-colors ${
@@ -473,8 +480,8 @@ export default function LobbyPage({ socket, connected, onStart, onBack, initialV
                   </div>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-blue-200 uppercase tracking-wider mb-2">Starting Balance</label>
-                  <div className="grid grid-cols-3 gap-2">
+                  <div id="lobby-starting-balance" className="block text-xs font-bold text-blue-200 uppercase tracking-wider mb-2">Starting Balance</div>
+                  <div role="group" aria-labelledby="lobby-starting-balance" className="grid grid-cols-3 gap-2">
                     {[3000, 5000, 8000].map(n => (
                       <button key={n} onClick={() => changeSetting('startingBalance', n)}
                         className={`py-2 min-h-11 rounded-xl font-bold text-xs transition-colors ${s.startingBalance === n ? 'bg-green-700 text-white' : 'bg-white/10 hover:bg-white/20 text-blue-200'}`}>
@@ -484,8 +491,8 @@ export default function LobbyPage({ socket, connected, onStart, onBack, initialV
                   </div>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-blue-200 uppercase tracking-wider mb-2">Starting Fleet</label>
-                  <div className="grid grid-cols-3 gap-2">
+                  <div id="lobby-starting-fleet" className="block text-xs font-bold text-blue-200 uppercase tracking-wider mb-2">Starting Fleet</div>
+                  <div role="group" aria-labelledby="lobby-starting-fleet" className="grid grid-cols-3 gap-2">
                     {[2, 3, 5].map(n => (
                       <button key={n} onClick={() => changeSetting('startingFleet', n)}
                         className={`py-2 min-h-11 rounded-xl font-bold text-sm transition-colors ${s.startingFleet === n ? 'bg-green-700 text-white' : 'bg-white/10 hover:bg-white/20 text-blue-200'}`}>

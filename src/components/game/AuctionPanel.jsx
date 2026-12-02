@@ -27,9 +27,11 @@ export default function AuctionPanel({ activeTeam, listings, mySlotIndex, socket
                     <div className="text-xs font-bold text-indigo-200 mb-2">List Ships for Sale</div>
                     <div className="flex gap-2 items-end mb-2 flex-wrap">
                         <div>
-                            <div className="text-xs text-blue-200 mb-1">{newListingCount > 1 ? 'Asking price (€, total)' : 'Asking price (€)'}</div>
+                            <label htmlFor="listing-price" className="block text-xs text-blue-200 mb-1">{newListingCount > 1 ? 'Asking price (€, total)' : 'Asking price (€)'}</label>
                             <input
+                                id="listing-price"
                                 type="number"
+                                inputMode="numeric"
                                 min={1}
                                 step={10}
                                 value={newListingPrice}
@@ -38,9 +40,11 @@ export default function AuctionPanel({ activeTeam, listings, mySlotIndex, socket
                             />
                         </div>
                         <div>
-                            <div className="text-xs text-blue-200 mb-1">Ships (max {activeTeam.fleet - 1})</div>
+                            <label htmlFor="listing-ships" className="block text-xs text-blue-200 mb-1">Ships (max {activeTeam.fleet - 1})</label>
                             <input
+                                id="listing-ships"
                                 type="number"
+                                inputMode="numeric"
                                 min={1}
                                 max={activeTeam.fleet - 1}
                                 value={newListingCount}
