@@ -1,5 +1,10 @@
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
+import { LineChart, Line, XAxis, YAxis, CartesianGrid } from 'recharts'
 import { GAME_CONFIG } from '../game/fishLogic'
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart'
+import { roundFromPayload, TICK_KEEP } from './game/chartTheme'
+
+// Fish stock line in teal (not a team colour)
+const CONFIG = { fischbestand: { label: 'Fish Stock', color: '#14b8a6' } }
 
 // hidden: 'Original' information mode, the stock history is not sent to the teams
 function FishGraph({ verlauf, maxFisch, hidden = false }) {
@@ -22,7 +27,7 @@ function FishGraph({ verlauf, maxFisch, hidden = false }) {
     <div className="w-full h-full bg-white/10 rounded-xl p-3 text-white flex flex-col">
       <div className="flex-none text-sm font-bold mb-1">Fish Stock History</div>
       <div className="flex-1 min-h-0">
-        <ResponsiveContainer width="100%" height="100%">
+        <ChartContainer config={CONFIG} className={`aspect-auto h-full w-full ${TICK_KEEP}`}>
           <LineChart data={verlauf} margin={{ top: 5, right: 15, left: -20, bottom: 0 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
             <XAxis
@@ -36,20 +41,17 @@ function FishGraph({ verlauf, maxFisch, hidden = false }) {
               tick={{ fontSize: 10, fill: '#dbeafe' }}
               tickFormatter={v => v.toLocaleString()}
             />
-            <Tooltip
-              contentStyle={{ backgroundColor: '#1e3a8a', border: 'none', borderRadius: '8px', fontSize: 11 }}
-              formatter={v => [`${v.toLocaleString()}\u00a0fish`, 'Stock']}
-            />
+            <ChartTooltip content={<ChartTooltipContent labelFormatter={roundFromPayload} valueFormatter={v => `${v.toLocaleString()}\u00a0fish`} />} />
             <Line
               type="monotone"
               dataKey="fischbestand"
-              stroke="#14b8a6"
+              stroke="var(--color-fischbestand)"
               strokeWidth={2}
               dot={false}
               name="Fish Stock"
             />
           </LineChart>
-        </ResponsiveContainer>
+        </ChartContainer>
       </div>
     </div>
   )

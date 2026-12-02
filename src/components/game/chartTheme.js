@@ -13,8 +13,16 @@ export const LEGEND_STYLE = { fontSize: 10, color: '#bedbff' }
 export const LEGEND_TEXT_COLOR = '#dbeafe'
 export const legendText = value => createElement('span', { style: { color: LEGEND_TEXT_COLOR } }, value)
 export const roundLabel = label => `Round ${label}`
+// shadcn ChartTooltipContent: its label gets the series name for numeric x
+// values, so the round is read from the data row
+export const roundFromPayload = (_, payload) => roundLabel(payload?.[0]?.payload?.runde)
+// eur(1234) → "1,234 €" (tooltip values)
+export const eur = v => `${v.toLocaleString()}\u00a0€`
 
 // Axis ticks: 950 → "950", 1,250 → "1.25k", 1,500 → "1.5k", 12,000 → "12k",
 // −1,500 → "−1.5k" (up to two decimals, so neighbouring ticks never read the same)
 const COMPACT = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 2 })
 export const compactTick = v => COMPACT.format(v).replace('K', 'k').replace('-', '−')
+// ChartContainer paints tick text in muted-foreground (blue-200); charts whose
+// ticks are blue-100 (#dbeafe: FishGraph, end screen) keep it with this class
+export const TICK_KEEP = '[&_.recharts-cartesian-axis-tick_text]:fill-[#dbeafe]!'

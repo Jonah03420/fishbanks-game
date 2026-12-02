@@ -108,6 +108,7 @@ function ChartTooltipContent({
   labelFormatter,
   labelClassName,
   formatter,
+  valueFormatter,
   color,
   nameKey,
   labelKey
@@ -221,10 +222,14 @@ function ChartTooltipContent({
                         </span>
                       </div>
                       {item.value != null && (
-                        <span className="font-mono font-medium text-foreground tabular-nums">
-                          {typeof item.value === "number"
-                            ? item.value.toLocaleString()
-                            : String(item.value)}
+                        // Local change: valueFormatter(value, name, item) adds units
+                        // ("€", "fish"); no font-mono (Geist Mono is not loaded)
+                        <span className="font-medium text-foreground tabular-nums">
+                          {valueFormatter
+                            ? valueFormatter(item.value, item.name, item)
+                            : typeof item.value === "number"
+                              ? item.value.toLocaleString()
+                              : String(item.value)}
                         </span>
                       )}
                     </div>

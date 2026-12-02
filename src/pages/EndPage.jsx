@@ -1,19 +1,23 @@
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, BarChart, Bar, Cell } from 'recharts'
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Legend, BarChart, Bar, Cell } from 'recharts'
 import { GAME_CONFIG, berechneFischbestand, istKollabiert } from '../game/fishLogic'
-import { teamHex } from '../game/teamColors'
+import { teamChartColor } from '../game/teamColors'
 import { nwKey, rsKey } from '../game/rules'
 import { rankOf } from '../game/ranking'
 import { IconMedal, IconRobot, IconTrophy } from '../components/icons'
 import TeamDot from '../components/TeamDot'
 import { shipCount } from '../game/listingFormat'
 import { impliedStock } from '../game/stockSignal'
-import { legendText, compactTick } from '../components/game/chartTheme'
+import { legendText, compactTick, roundFromPayload, TICK_KEEP } from '../components/game/chartTheme'
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart'
 import { sustainabilityScore as scoreOf, sustainabilityBand, BAND_LABEL } from '../game/sustainability'
 import TableScroll from '../components/game/TableScroll'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 
 // Axis labels in a light colour (WCAG AA on the dark panels); the axis line keeps its stroke
 const END_TICK = { fontSize: 10, fill: '#dbeafe' }
+// Charts: shadcn ChartContainer/ChartTooltip; teams in --chart-1..6, stock in teal
+const NW_CONFIG = { 'Net Worth': { label: 'Net Worth' } }
+const fishValue = v => `${v.toLocaleString()}\u00a0fish`
 
 // Reference scenario ("conservative play"): every team sends 1 of its ships to
 // the deep sea each round. Scales with the number of teams in the game.
@@ -54,27 +58,28 @@ function HiddenStockDebrief({ verlauf, teams, maxFisch }) {
         })
         return row
     })
+    const debriefConfig = {
+        real: { label: 'Real stock', color: '#14b8a6' },
+        ...Object.fromEntries(teams.map(team => [`est_${team.slot}`, { label: `${team.name} (own catch)`, color: teamChartColor(team.farbe) }])),
+    }
     return (
         <div className="h-60 bg-white/10 rounded-xl p-4 flex flex-col">
             <h2 className="flex-none font-bold text-sm">This Was the Real Stock</h2>
             <p className="flex-none text-blue-100 text-xs mb-1">Solid: real fish stock. Dashed: what each team could infer from its own catch per ship (unknown weather ±10 %).</p>
             <div className="flex-1 min-h-0">
-                <ResponsiveContainer width="100%" height="100%">
+                <ChartContainer config={debriefConfig} className={`aspect-auto h-full w-full ${TICK_KEEP}`}>
                     <LineChart data={data} margin={{ top: 2, right: 10, left: -10, bottom: 0 }}>
                         <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
                         <XAxis dataKey="runde" stroke="rgba(255,255,255,0.5)" tick={END_TICK} />
                         <YAxis domain={[0, maxFisch]} stroke="rgba(255,255,255,0.5)" tickFormatter={compactTick} tick={END_TICK} width={35} />
-                        <Tooltip
-                            contentStyle={{ backgroundColor: '#1e3a8a', border: 'none', borderRadius: '8px', fontSize: 11 }}
-                            formatter={(value, name) => [`${value.toLocaleString()}\u00a0fish`, name]}
-                        />
-                        <Line type="monotone" dataKey="real" stroke="#14b8a6" strokeWidth={2.5} name="Real stock" dot={false} />
+                        <ChartTooltip content={<ChartTooltipContent labelFormatter={roundFromPayload} valueFormatter={fishValue} />} />
+                        <Line type="monotone" dataKey="real" stroke="var(--color-real)" strokeWidth={2.5} name="Real stock" dot={false} />
                         {teams.map(team => (
                             <Line
                                 key={team.slot}
                                 type="monotone"
                                 dataKey={`est_${team.slot}`}
-                                stroke={teamHex(team.farbe)}
+                                stroke={`var(--color-est_${team.slot})`}
                                 strokeWidth={1.5}
                                 strokeDasharray="4 3"
                                 name={`${team.name} (own catch)`}
@@ -83,7 +88,7 @@ function HiddenStockDebrief({ verlauf, teams, maxFisch }) {
                             />
                         ))}
                     </LineChart>
-                </ResponsiveContainer>
+                </ChartContainer>
             </div>
         </div>
     )
@@ -121,6 +126,7 @@ function EndPage({ gameState, onRestart }) {
     const netWorthDaten = teams.map(team => ({
         name: team.name,
         farbe: team.farbe,
+        fill: teamChartColor(team.farbe),
         'Net Worth': team.netWorth,
     }))
 
@@ -382,29 +388,30 @@ function EndPage({ gameState, onRestart }) {
                             {(() => {
                                 const finalFisch = Math.max(0, gameState.fischbestand)
                                 const last = gameState.verlauf[gameState.verlauf.length - 1]
+                                const historyConfig = {
+                                    fischbestand: { label: 'Fish Stock', color: '#14b8a6' },
+                                    ...Object.fromEntries(teams.map(team => [nwKey(team.slot), { label: `${team.name} NW`, color: teamChartColor(team.farbe) }])),
+                                }
                                 const chartData = (last && last.fischbestand !== finalFisch)
                                     ? [...gameState.verlauf, { ...last, runde: last.runde + 1, fischbestand: finalFisch }]
                                     : gameState.verlauf
                                 return (
-                            <ResponsiveContainer width="100%" height="100%">
+                            <ChartContainer config={historyConfig} className={`aspect-auto h-full w-full ${TICK_KEEP}`}>
                                 <LineChart data={chartData} margin={{ top: 5, right: 10, left: -10, bottom: 0 }}>
                                     <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
                                     <XAxis dataKey="runde" stroke="rgba(255,255,255,0.5)" tick={END_TICK} />
                                     <YAxis yAxisId="left" domain={[0, maxFisch]} stroke="#14b8a6" tickFormatter={compactTick} tick={END_TICK} width={35} />
                                     <YAxis yAxisId="right" orientation="right" stroke="rgba(255,255,255,0.3)" tickFormatter={compactTick} tick={END_TICK} width={38} />
-                                    <Tooltip
-                                        contentStyle={{ backgroundColor: '#1e3a8a', border: 'none', borderRadius: '8px', fontSize: 11 }}
-                                        formatter={(value, name) => name === 'Fish Stock' ? [`${value.toLocaleString()}\u00a0fish`, name] : [`${value.toLocaleString()}\u00a0€`, name]}
-                                    />
+                                    <ChartTooltip content={<ChartTooltipContent labelFormatter={roundFromPayload} valueFormatter={(value, name) => name === 'Fish Stock' ? fishValue(value) : `${value.toLocaleString()}\u00a0€`} />} />
                                     <Legend wrapperStyle={{ fontSize: 11 }} formatter={legendText} />
-                                    <Line yAxisId="left" type="monotone" dataKey="fischbestand" stroke="#14b8a6" strokeWidth={2} name="Fish Stock" dot={false} />
+                                    <Line yAxisId="left" type="monotone" dataKey="fischbestand" stroke="var(--color-fischbestand)" strokeWidth={2} name="Fish Stock" dot={false} />
                                     {teams.map((team) => (
                                         <Line
                                             key={team.slot}
                                             yAxisId="right"
                                             type="monotone"
                                             dataKey={nwKey(team.slot)}
-                                            stroke={teamHex(team.farbe)}
+                                            stroke={`var(--color-${nwKey(team.slot)})`}
                                             strokeWidth={1.5}
                                             strokeDasharray="5 3"
                                             name={`${team.name} NW`}
@@ -412,7 +419,7 @@ function EndPage({ gameState, onRestart }) {
                                         />
                                     ))}
                                 </LineChart>
-                            </ResponsiveContainer>
+                            </ChartContainer>
                                 )
                             })()}
                         </div>
@@ -424,19 +431,19 @@ function EndPage({ gameState, onRestart }) {
                     <div className="h-44 bg-white/10 rounded-xl p-4 flex flex-col">
                         <h2 className="flex-none font-bold text-sm mb-1">Net Worth Comparison</h2>
                         <div className="flex-1 min-h-0">
-                            <ResponsiveContainer width="100%" height="100%">
+                            <ChartContainer config={NW_CONFIG} className={`aspect-auto h-full w-full ${TICK_KEEP}`}>
                                 <BarChart data={netWorthDaten} margin={{ top: 2, right: 10, left: -10, bottom: 0 }}>
                                     <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
                                     <XAxis dataKey="name" stroke="rgba(255,255,255,0.5)" tick={END_TICK} />
                                     <YAxis stroke="rgba(255,255,255,0.5)" tickFormatter={compactTick} tick={END_TICK} width={35} domain={[0, niceMax]} ticks={niceBarTicks} />
-                                    <Tooltip contentStyle={{ backgroundColor: '#1e3a8a', border: 'none', borderRadius: '8px', fontSize: 11 }} formatter={v => [`${v.toLocaleString()}\u00a0€`, 'Net Worth']} />
+                                    <ChartTooltip content={<ChartTooltipContent valueFormatter={v => `${v.toLocaleString()}\u00a0€`} />} />
                                     <Bar dataKey="Net Worth" radius={[3, 3, 0, 0]}>
                                         {netWorthDaten.map((entry, i) => (
-                                            <Cell key={i} fill={teamHex(entry.farbe)} />
+                                            <Cell key={i} fill={entry.fill} />
                                         ))}
                                     </Bar>
                                 </BarChart>
-                            </ResponsiveContainer>
+                            </ChartContainer>
                         </div>
                     </div>
                     )}
