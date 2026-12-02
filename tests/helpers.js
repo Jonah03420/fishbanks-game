@@ -1,4 +1,4 @@
-// Test helpers: a game state shaped like server.js initGameState() with the
+// Test helpers: a game state shaped like server/gameState.js initGameState() with the
 // default parameters (GAME_CONFIG), and simple decisions.
 import { GAME_CONFIG } from '../src/game/fishLogic.js'
 

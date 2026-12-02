@@ -1,0 +1,59 @@
+// Autoritative, serverseitige Rundenverarbeitung — vgl. Abschnitt 4.3 der
+// Arbeit. Die eigentlichen Regeln (feste Schrittfolge, siehe Kopfkommentar)
+// liegen seiteneffektfrei in src/game/rules.js (processRoundState). Hier nur
+// der Server-Rahmen: Auktions-Timer stoppen, KI-Angebote für die nächste
+// Runde einstellen, nächste Runde bzw. Spielende senden.
+import { processRoundState, advanceRound } from '../src/game/rules.js'
+import { clearListingTimer, clearAIEvalTimer, createAIListings, scheduleAIBidEvaluation } from './auction.js'
+import { emitToRoom } from './io.js'
+
+export function processRound(room) {
+  const gs = room.gameState
+  if (!room.pendingDecisions) room.pendingDecisions = {}
+
+  // Listings still open are settled inside processRoundState; stop their timers first
+  for (const listing of (gs.auctionListings || [])) {
+    if (listing.status === 'open') {
+      clearListingTimer(room.code, listing.id)
+      clearAIEvalTimer(room.code, listing.id)
+    }
+  }
+
+  // Pure round rules (src/game/rules.js); AI decisions are added to pendingDecisions
+  const { isOver } = processRoundState(gs, room.pendingDecisions)
+
+  // AI teams put surplus ships up on the marketplace for the upcoming decision phase
+  // (skip when the game just ended — there's no further phase to bid in)
+  if (!isOver) {
+    const newAIListings = createAIListings(room)
+    for (const listing of newAIListings) {
+      scheduleAIBidEvaluation(room, room.code, listing.id)
+    }
+  }
+
+  room.pendingDecisions = {}
+  room.lastActivity = Date.now()
+  advanceRound(gs, isOver)
+
+  if (isOver) {
+    room.phase = 'ended'
+    emitToRoom(room.code, 'game-ended', { gameState: gs })
+    console.log(`Game ended in room ${room.code} (round ${gs.runde}, fish: ${gs.fischbestand})`)
+  } else {
+    emitToRoom(room.code, 'round-complete', { gameState: gs })
+    console.log(`Round ${gs.runde - 1} complete in room ${room.code}, fish: ${gs.fischbestand}`)
+  }
+}
+
+// processRound for the last decision of a round; on an error the players are
+// asked to resubmit. `context` is only for the log line.
+export function processRoundOrReport(room, context = '') {
+  try {
+    processRound(room)
+  } catch (err) {
+    console.error(`processRound error in room ${room.code}${context}:`, err)
+    // Reset pending decisions so players can retry
+    room.pendingDecisions = {}
+    emitToRoom(room.code, 'round-error', { message: 'Server error processing round. Please resubmit.' })
+  }
+}

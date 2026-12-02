@@ -1,7 +1,7 @@
 // Spielparameter-Konstanten (Instructor-Defaults) — vgl. Abschnitt 3.2.2 und
-// Tabelle 1 der Arbeit. Werden von initGameState() in server.js als Defaults
+// Tabelle 1 der Arbeit. Werden von initGameState() in server/gameState.js als Defaults
 // für eine neue Partie übernommen und können dort pro Raum überschrieben
-// werden (siehe createDefaultSettings() in server.js).
+// werden (siehe createDefaultSettings() in server/rooms.js).
 export const GAME_CONFIG = {
   maxRunden: 20,
   startFischbestand: 4000,   // actual fish count
@@ -99,8 +99,8 @@ export function korrigiereZonenzuteilung(harbor, coastal, deep, fleet) {
 // enthalten, da diese Hilfsfunktion generisch für einen einzelnen Wert von
 // maxEff ausgelegt ist. Hinweis: Diese Funktion ist aktuell ungenutzt — die
 // tatsächlich aktive Fangberechnung (inkl. Wetterfaktor und getrennt nach
-// Küsten-/Tiefsee-Zone) ist inline in server.js (processRound, Schritt 3)
-// sowie in der clientseitigen Dev-Fallback-Kopie in GamePage.jsx implementiert.
+// Küsten-/Tiefsee-Zone) ist in src/game/rules.js (processRoundState)
+// implementiert.
 export function berechneFang(ausgesandteBoote, fischbestand, params) {
   if (ausgesandteBoote === 0) return 0
   const maxFisch = params?.maxFishPopulation ?? GAME_CONFIG.maxFischbestand

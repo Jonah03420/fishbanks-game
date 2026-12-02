@@ -9,7 +9,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "server": "node server.js",
-    "dev:server": "nodemon server.js --watch server.js",
+    "dev:server": "nodemon server.js --watch server.js --watch server --watch src/game",
     "dev:all": "concurrently \"npm run dev\" \"npm run dev:server\"",
     "start": "node server.js",
     "test": "vitest run && node scripts/checks/run-all.mjs",

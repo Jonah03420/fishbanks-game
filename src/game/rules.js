@@ -1,7 +1,7 @@
 // Round rules of the digital Fish Banks prototype — vgl. Abschnitt 4.3 der Arbeit.
 //
 // Pure round processing without I/O: no sockets, timers or logging, and no
-// side effects on import. server.js wraps it (timers, AI listings, emits);
+// side effects on import. server/round.js wraps it (timers, AI listings, emits);
 // scripts/simulate.mjs and the unit tests import it directly.
 //
 // processRoundState() mutates the game state passed to it (as the server did

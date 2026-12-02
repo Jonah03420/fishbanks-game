@@ -88,8 +88,7 @@ NODE_ENV=production node server.js
 ```
 
 Im Produktionsmodus liefert der Node-Server selbst die gebauten
-Frontend-Dateien aus `dist/` aus (siehe `server.js`, Abschnitt „Static
-Frontend") — es läuft dann nur noch ein Prozess auf einem Port.
+Frontend-Dateien aus `dist/` aus (siehe `server/http.js`) — es läuft dann nur noch ein Prozess auf einem Port.
 Standardport ist `3002`, überschreibbar per Umgebungsvariable `PORT` (das
 Deployment auf Render, siehe `render.yaml`, setzt z. B. `PORT=10000`).
 
@@ -103,7 +102,7 @@ CORS_ORIGIN=http://localhost:5173
 ```
 
 Für den lokalen Dev-Betrieb sind **keine** `.env`-Variablen nötig — die
-Defaults in `server.js` (`PORT=3002`) und `src/hooks/useSocket.js`
+Defaults in `server/config.js` (`PORT=3002`) und `src/hooks/useSocket.js`
 (`http://localhost:3002`) reichen aus. `PORT` und `CORS_ORIGIN` sind nur für
 abweichende Deployment-Umgebungen relevant.
 
@@ -122,7 +121,7 @@ npm run test:checks    # nur scripts/checks/*.mjs (startet jeweils einen echten 
   `tests/golden/sim-seeded-2runs.md` ergeben. Nur nach einer bewusst
   freigegebenen Regeländerung neu erzeugen: `npm run test:golden:update`.
 - `scripts/checks/` — Socket-Level-Checks (Stabilität, Rejoin, Auktion,
-  Dev-Tools) gegen den echten `server.js`.
+  Dev-Tools) gegen den echten Server (`server.js`).
 
 Geseedete Gesamtsimulation (Tabellen für die Arbeit):
 `NODE_OPTIONS=--import=./scripts/seed-random.mjs node scripts/simulate.mjs . 20`
@@ -133,8 +132,18 @@ Geseedete Gesamtsimulation (Tabellen für die Arbeit):
 
 ```
 fishbanks-game/
-├── server.js                      # Express + Socket.io Backend (autoritative Spiellogik,
-│                                   #   Raum-/Lobby-Verwaltung, Rundenverarbeitung, Auktionsmarkt)
+├── server.js                      # Einstiegspunkt des Backends (Express + Socket.io starten)
+├── server/                        # Backend-Module (autoritative Spiellogik)
+│   ├── config.js                  #   Umgebungsvariablen und Konstanten
+│   ├── http.js                    #   Express: /health, /rooms, statisches Frontend
+│   ├── rooms.js                   #   Raumverwaltung im Speicher, Slots, Aufräumen
+│   ├── validation.js, safety.js   #   Eingabeprüfung, Schutz der Socket-Handler
+│   ├── gameState.js               #   Anfangszustand einer Partie
+│   ├── round.js                   #   Rundenverarbeitung (Rahmen um src/game/rules.js)
+│   ├── auction.js                 #   Live-Auktion, Timer, KI-Bieter
+│   ├── session.js                 #   Verlassen, Verbindungsabbruch, Rejoin, Host-Übergabe
+│   ├── io.js                      #   Socket.io-Instanz und gemeinsame Sendefunktionen
+│   └── handlers/                  #   Socket-Events: lobby.js, game.js, auction.js
 ├── src/
 │   ├── main.jsx                   # React-Einstiegspunkt
 │   ├── App.jsx                    # Seiten-Routing (Start → Lobby → Spiel → Ende)
@@ -245,7 +254,7 @@ fishbanks-game/
 
 - **Kein persistenter Spielzustand:** Räume, Lobbys und laufende Partien
   werden ausschließlich im Arbeitsspeicher des Node-Prozesses gehalten
-  (`server.js`, `Map` in `rooms`). Ein Server-Neustart löscht alle aktiven
+  (`server/rooms.js`, `Map` `rooms`). Ein Server-Neustart löscht alle aktiven
   Partien; es gibt keine Datenbank-Anbindung. Inaktive Räume werden
   serverseitig nach 10–60 Minuten automatisch aufgeräumt.
 - **Zwei konzipierte, aber nicht an die UI angebundene Funktionen**
