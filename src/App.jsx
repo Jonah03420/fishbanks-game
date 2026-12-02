@@ -3,6 +3,7 @@ import StartPage from './pages/StartPage'
 import { useSocket } from './hooks/useSocket'
 import { rejoinCandidates, clearSession, forgetRoom } from './game/session'
 import { syncServerClock } from './game/serverClock'
+import ConnectionAlert from './components/ConnectionAlert'
 
 // Loaded on demand (code splitting): the start and lobby screens don't need
 // the game screens or the charts library (own 'charts' chunk, vite.config.js).
@@ -192,9 +193,10 @@ function App() {
     return () => clearTimeout(t)
   }, [notice])
 
+  // One-off notices (rejoined / rejoin failed), same texts and timeouts as before
   const noticeBanner = notice && (
-    <div role="status" className={`fixed top-3 left-1/2 -translate-x-1/2 z-50 w-max max-w-[calc(100vw-1.5rem)] text-center px-4 py-2 rounded-xl shadow-lg text-sm font-medium text-white ${notice.kind === 'ok' ? 'bg-green-600' : 'bg-orange-700'}`}>
-      {notice.text}
+    <div className="fixed top-3 left-1/2 -translate-x-1/2 z-50 w-max max-w-[calc(100vw-1.5rem)]">
+      <ConnectionAlert kind={notice.kind} title={notice.text} />
     </div>
   )
 
@@ -235,6 +237,7 @@ function App() {
           gameState={gameState}
           setGameState={setGameState}
           socket={socket}
+          connected={connected}
           mySlotIndex={mySlotIndex}
           roomCode={roomCode}
           onLeaveGame={handleLeaveGame}

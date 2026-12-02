@@ -10,12 +10,14 @@ import DashboardTab from '../components/game/DashboardTab'
 import ReportsTab from '../components/game/ReportsTab'
 import MarketTab from '../components/game/MarketTab'
 import ConfirmDialog from '../components/game/ConfirmDialog'
+import ConnectionAlert from '../components/ConnectionAlert'
 
 // Game screen (thin shell): holds the screen state, derives the display values
 // from the server state and wires the tabs together. The sections live in
 // src/components/game/, the socket events in src/hooks/useGameSocket.js and
 // the decision being prepared in src/hooks/useDecisionDraft.js.
-function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, initialWaitingForServer = false, onLeaveGame, isHost = false, onEndGame }) {
+// connected: socket state (useSocket); while false a connection alert is shown
+function GamePage({ gameState, setGameState, socket, connected = true, mySlotIndex, roomCode, initialWaitingForServer = false, onLeaveGame, isHost = false, onEndGame }) {
     const [activeTab, setActiveTab] = useState('dashboard')
     // Open confirmation dialog: null | 'leave' | 'end'
     const [confirmAction, setConfirmAction] = useState(null)
@@ -139,6 +141,16 @@ function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, init
                     onConfirm={() => { setConfirmAction(null); onEndGame() }}
                     onCancel={() => setConfirmAction(null)}
                 />
+            )}
+
+            {/* Connection lost: stays until the socket is back (then the rejoin
+                in App.jsx returns the team, which shows its own notice) */}
+            {!connected && (
+                <div className="sticky top-0 z-40 px-2 pt-2 w-full max-w-[1440px] mx-auto">
+                    <ConnectionAlert kind="lost" title="Connection lost – reconnecting…">
+                        The AI plays your team until you are back.
+                    </ConnectionAlert>
+                </div>
             )}
 
             <GameHeader

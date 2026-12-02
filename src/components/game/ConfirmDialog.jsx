@@ -1,42 +1,43 @@
-import { useEffect, useRef } from 'react'
+import { AlertDialog as AlertDialogPrimitive } from 'radix-ui'
+import {
+    AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogDescription,
+    AlertDialogFooter, AlertDialogOverlay, AlertDialogPortal, AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 
 // In-app confirmation dialog (instead of window.confirm): message, Cancel and
-// a confirm button. Escape or a click on the backdrop cancels.
+// a confirm button. shadcn AlertDialog (Radix): focus trap, focus starts on
+// Cancel, Escape cancels; as before, a click on the backdrop cancels too.
+// Rendered by the parent only while it is open (same API as before).
+// The content is composed here instead of using AlertDialogContent: Radix'
+// AlertDialog overrides onPointerDownOutside, so the backdrop click is
+// handled on the overlay itself.
 export default function ConfirmDialog({ message, confirmLabel, onConfirm, onCancel, danger = false }) {
-    const cancelRef = useRef(null)
-    useEffect(() => {
-        cancelRef.current?.focus()
-        function onKey(e) { if (e.key === 'Escape') onCancel() }
-        window.addEventListener('keydown', onKey)
-        return () => window.removeEventListener('keydown', onKey)
-    }, [onCancel])
-
     return (
-        <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4" onClick={onCancel}>
-            <div
-                role="alertdialog"
-                aria-modal="true"
-                aria-label={message}
-                className="bg-blue-900 border border-blue-700 rounded-xl p-5 max-w-sm w-full shadow-2xl"
-                onClick={e => e.stopPropagation()}
+        <AlertDialog open onOpenChange={open => { if (!open) onCancel() }}>
+            <AlertDialogPortal>
+            <AlertDialogOverlay className="bg-black/70" onClick={onCancel} />
+            <AlertDialogPrimitive.Content
+                data-slot="alert-dialog-content"
+                className="fixed top-1/2 left-1/2 z-50 grid w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl bg-blue-900 p-5 text-white ring-1 ring-blue-700 shadow-2xl outline-none duration-100 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95"
             >
-                <p className="text-sm text-white mb-4">{message}</p>
-                <div className="flex justify-end gap-2">
-                    <button
-                        ref={cancelRef}
-                        onClick={onCancel}
-                        className="max-sm:min-h-11 px-4 py-2 rounded-lg text-sm bg-white/10 hover:bg-white/20 text-blue-100"
-                    >
+                <AlertDialogTitle className="text-sm font-normal text-white leading-relaxed">{message}</AlertDialogTitle>
+                <AlertDialogDescription className="sr-only">
+                    {danger ? 'This cannot be undone.' : 'Confirm or cancel.'}
+                </AlertDialogDescription>
+                <AlertDialogFooter className="bg-transparent border-0 -mx-0 -mb-0 p-0 flex-row justify-end">
+                    <AlertDialogCancel className="max-sm:min-h-11 h-9 px-4 rounded-lg text-sm bg-white/10! hover:bg-white/20! border-0 text-blue-100 hover:text-white">
                         Cancel
-                    </button>
-                    <button
-                        onClick={onConfirm}
-                        className={`max-sm:min-h-11 px-4 py-2 rounded-lg text-sm font-bold text-white ${danger ? 'bg-red-600 hover:bg-red-500' : 'bg-orange-700 hover:bg-orange-600'}`}
+                    </AlertDialogCancel>
+                    <AlertDialogAction
+                        // the parent closes the dialog (it unmounts it); no second onCancel
+                        onClick={e => { e.preventDefault(); onConfirm() }}
+                        className={`max-sm:min-h-11 h-9 px-4 rounded-lg text-sm font-bold text-white ${danger ? 'bg-bad-fill hover:bg-red-800' : 'bg-orange-700 hover:bg-orange-800'}`}
                     >
                         {confirmLabel}
-                    </button>
-                </div>
-            </div>
-        </div>
+                    </AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogPrimitive.Content>
+            </AlertDialogPortal>
+        </AlertDialog>
     )
 }
