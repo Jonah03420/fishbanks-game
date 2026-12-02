@@ -15,14 +15,15 @@ import { catchPerShip } from '../../game/stockSignal'
 export default function RoundSummaryModal({ result, mySlotIndex, params, showOtherCatches, maxFisch, newShipPrice, onContinue }) {
     const ownTeam = mySlotIndex != null ? result.teams[mySlotIndex] : null
     return (
-        <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
-            <div className="bg-blue-900 border border-blue-700 rounded-xl p-5 max-w-3xl w-full shadow-2xl max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-2 sm:p-4">
+            <div className="bg-blue-900 border border-blue-700 rounded-xl p-3 sm:p-5 max-w-3xl lg:max-w-4xl w-full shadow-2xl max-h-[calc(100dvh-1rem)] sm:max-h-[90dvh] overflow-y-auto">
                 <h2 className="text-xl font-bold mb-0.5 text-center">Round {result.runde} Complete</h2>
                 <p className="text-blue-400 text-xs text-center mb-3">End of year {result.runde}</p>
 
                 <RoundStatsStrip result={result} />
 
-                <div className="flex gap-3">
+                {/* One column on phones, results | fishery & market from sm */}
+                <div className="flex flex-col sm:flex-row gap-3">
                 {/* YOUR RESULTS */}
                 <div className="flex-1 min-w-0">
                     <div className="text-xs font-bold text-blue-400 uppercase tracking-wider mb-2 flex items-center gap-1.5"><IconFishingRod className="w-3.5 h-3.5" />Your Results</div>
@@ -32,7 +33,7 @@ export default function RoundSummaryModal({ result, mySlotIndex, params, showOth
                 </div>
 
                 {/* Right column — fishery update & market activity */}
-                <div className="w-[38%] flex-none flex flex-col gap-3 self-stretch">
+                <div className="w-full sm:w-[38%] sm:flex-none flex flex-col gap-3 self-stretch">
 
                 {result.stockHidden ? <HiddenFisheryUpdate ownTeam={ownTeam} /> : <FisheryUpdate result={result} />}
 
@@ -73,7 +74,7 @@ function RoundStatsStrip({ result }) {
         { Icon: IconGavel, label: 'Ships traded', value: tradedShips > 0 ? tradedShips : '—' },
     ]
     return (
-        <div className="grid grid-cols-4 gap-2 mb-4">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4">
             {stats.map((s, i) => (
                 <div key={i} className="bg-white/10 rounded-lg p-2 text-center">
                     <div className="w-7 h-7 mx-auto rounded-lg bg-cyan-500/20 flex items-center justify-center mb-1 text-cyan-300"><s.Icon className="w-4 h-4" /></div>
@@ -100,7 +101,7 @@ function TeamRoundSummary({ team, params, newShipPrice }) {
     const intRate = params?.interestRate ?? GAME_CONFIG.zinsRate
     return (
         <div className="bg-white/10 rounded-lg p-3 mb-2 last:mb-0">
-            <div className="flex items-center gap-2 mb-2">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mb-2">
                 <span className="font-bold text-sm flex items-center gap-1.5"><TeamDot farbe={team.farbe} />{team.name}</span>
                 {team.istKI && <span className="text-xs text-blue-400 flex items-center gap-1"><IconRobot className="w-3 h-3" />AI</span>}
                 {s.deliveredShips > 0 ? (
@@ -110,35 +111,35 @@ function TeamRoundSummary({ team, params, newShipPrice }) {
                 )}
             </div>
             <div className="space-y-0.5 text-xs">
-                <div className="flex justify-between text-blue-200">
+                <div className="flex justify-between gap-2 text-blue-200">
                     <span>Balance at start of round</span>
                     <span className="text-white">{s.startBalance.toLocaleString()}€</span>
                 </div>
                 {(s.auctionSaleIncome || 0) > 0 && (
-                    <div className="flex justify-between text-blue-200">
+                    <div className="flex justify-between gap-2 text-blue-200">
                         <span>Auction sale income</span>
                         <span className="text-green-300">+{s.auctionSaleIncome.toLocaleString()}€</span>
                     </div>
                 )}
                 {(s.auctionBuyCost || 0) > 0 && (
-                    <div className="flex justify-between text-blue-200">
+                    <div className="flex justify-between gap-2 text-blue-200">
                         <span>Auction purchase cost</span>
                         <span className="text-red-300">−{s.auctionBuyCost.toLocaleString()}€</span>
                     </div>
                 )}
                 {(s.quickSellIncome || 0) > 0 && (
-                    <div className="flex justify-between text-blue-200">
+                    <div className="flex justify-between gap-2 text-blue-200">
                         <span>Quick sell (distress, ½ price)</span>
                         <span className="text-green-300">+{s.quickSellIncome.toLocaleString()}€</span>
                     </div>
                 )}
                 {(s.quickBuyCost || 0) > 0 && (
-                    <div className="flex justify-between text-blue-200">
+                    <div className="flex justify-between gap-2 text-blue-200">
                         <span>Quick buy (emergency, 1.5× price)</span>
                         <span className="text-red-300">−{s.quickBuyCost.toLocaleString()}€</span>
                     </div>
                 )}
-                <div className="flex justify-between text-blue-200">
+                <div className="flex justify-between gap-2 text-blue-200">
                     <span>Operating costs ({s.harborShips}H / {s.coastalShips}C / {s.deepSeaShips}D ships)</span>
                     <span className="text-red-300">−{s.opCosts.toLocaleString()}€</span>
                 </div>
@@ -147,16 +148,16 @@ function TeamRoundSummary({ team, params, newShipPrice }) {
                         Allocation corrected to your fleet of {shipCount(s.deployedShips)} (submitted {s.requestedAllocation.harbor}H / {s.requestedAllocation.coastal}C / {s.requestedAllocation.deep}D; unassigned ships stay in the harbor)
                     </div>
                 )}
-                <div className="flex justify-between text-blue-200">
+                <div className="flex justify-between gap-2 text-blue-200">
                     <span>Fish caught: {s.fang} fish × {fishP}€/fish{s.catchFactor != null && s.catchFactor < 1 ? ` (limited by fish stock: ${Math.round(s.catchFactor * 100)}% of normal catch)` : ''}</span>
                     <span className="text-green-300">+{s.fishRevenue.toLocaleString()}€</span>
                 </div>
-                <div className="flex justify-between text-blue-200">
+                <div className="flex justify-between gap-2 text-blue-200">
                     <span>Interest ({s.minBalance >= 0 ? `+${(intRate * 100).toFixed(0)}%` : '−5%'} on {s.minBalance.toLocaleString()}€ min balance)</span>
                     <span className={s.zinsen >= 0 ? 'text-green-300' : 'text-red-300'}>{s.zinsen >= 0 ? '+' : ''}{s.zinsen.toLocaleString()}€</span>
                 </div>
                 {s.actualOrder > 0 && (
-                    <div className="flex justify-between text-blue-200">
+                    <div className="flex justify-between gap-2 text-blue-200">
                         <span>Ship orders ({s.actualOrder} × {(s.newShipPrice ?? newShipPrice).toLocaleString()}€)</span>
                         <span className="text-red-300">−{s.orderCost.toLocaleString()}€</span>
                     </div>
