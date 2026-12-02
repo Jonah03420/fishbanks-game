@@ -280,7 +280,7 @@ try {
     await guest.goto(server.url)
     await guest.getByText('Server online').waitFor()
     await clickText(guest, 'Join Game')
-    await guest.getByPlaceholder('ABCD').fill(code)
+    await guest.getByLabel('Room Code').fill(code) // 4-box code input (input-otp)
     await guest.getByRole('button', { name: 'Join Room' }).click()
     await guest.getByText('Waiting for host to start…').waitFor()
     await page.waitForTimeout(200)
