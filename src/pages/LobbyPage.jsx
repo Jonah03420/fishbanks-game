@@ -137,7 +137,7 @@ export default function LobbyPage({ socket, connected, onStart, onBack, initialV
       socket.off('kicked', onKicked)
       socket.off('game-started', onGameStarted)
     }
-  }, [socket, onBack, mySlotIndex, room])
+  }, [socket, onBack, onStart, mySlotIndex, room])
 
   function doCreate() {
     if (!socket || !connected) { setError('Not connected to server.'); return }

@@ -5,7 +5,7 @@ import { GAME_CONFIG, berechneNetWorth } from '../game/fishLogic'
 import { teamHex } from '../game/teamColors'
 import { syncServerClock, serverNow } from '../game/serverClock'
 import { shipsLabel, lotPrice, lotLabel } from '../game/listingFormat'
-import { rsKey } from '../game/rules'
+import { rsKey, emergencyPrices } from '../game/rules'
 import { rankOf, ordinal } from '../game/ranking'
 import {
     IconAlertTriangle, IconCheck, IconClipboard, IconFish, IconFishingRod,
@@ -16,18 +16,20 @@ import {
 // ─── AuctionListingCard ───────────────────────────────────────────────────────
 
 function AuctionListingCard({ listing, mySlotIndex, myBalance, socket, roomCode }) {
-    const [timeLeft, setTimeLeft] = useState(null)
+    const [now, setNow] = useState(() => serverNow())
     const [bidInput, setBidInput] = useState('')
     const maxBid = Math.max(0, myBalance)
 
+    // Server-authoritative countdown: end time from the server, local clock
+    // corrected by the server clock offset (serverClock.js). Ticks only while running.
+    const running = !!listing.timerEndsAt && listing.status === 'open'
     useEffect(() => {
-        if (!listing.timerEndsAt || listing.status !== 'open') { setTimeLeft(null); return }
-        // Server-authoritative: end time from the server, corrected by the clock offset
-        const update = () => setTimeLeft(Math.max(0, listing.timerEndsAt - serverNow()))
-        update()
-        const iv = setInterval(update, 100)
+        if (!running) return
+        const iv = setInterval(() => setNow(serverNow()), 100)
         return () => clearInterval(iv)
-    }, [listing.timerEndsAt, listing.status])
+    }, [running])
+    const duration = listing.timerDurationMs || 20000
+    const timeLeft = running ? Math.min(duration, Math.max(0, listing.timerEndsAt - now)) : null
 
     const isSeller  = listing.sellerSlot === mySlotIndex
     const isWinning = listing.topBidderSlot === mySlotIndex
@@ -199,10 +201,8 @@ function IconDeepSea() {
 function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, initialWaitingForServer = false }) {
     const [currentHarbor, setCurrentHarbor] = useState(0)
     const [currentCoastal, setCurrentCoastal] = useState(0)
-    const [currentDeepSea, setCurrentDeepSea] = useState(() => {
-        const firstHuman = gameState.teams.find(t => !t.istKI)
-        return firstHuman ? firstHuman.fleet : 0
-    })
+    // Default allocation: my whole fleet in the deep sea (my slot, not the first human team)
+    const [currentDeepSea, setCurrentDeepSea] = useState(() => gameState.teams[mySlotIndex]?.fleet ?? 0)
     const [currentShipsOrdered, setCurrentShipsOrdered] = useState(0)
     const [rundenErgebnis, setRundenErgebnis] = useState(null)
     const [activeTab, setActiveTab] = useState('dashboard')
@@ -237,8 +237,6 @@ function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, init
 
     // The client only renders server state and sends decisions (server.js,
     // processRound). There is no local round calculation any more.
-    // Ref always holds latest allocation values — avoids stale closure in useEffect below.
-    const allocRef = useRef({ h: 0, c: 0, d: 0 })
 
     const maxRunden = gameState.maxRunden || GAME_CONFIG.maxRunden
     const marketShipPrice = gameState.marketShipPrice || GAME_CONFIG.auctionPreis
@@ -262,12 +260,13 @@ function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, init
     const prevMarketPrice = marketPriceHistory.length >= 2
         ? marketPriceHistory[marketPriceHistory.length - 2].marketShipPrice
         : null
-    const emergencyBuyPrice  = Math.round(marketShipPrice * 1.5 / 10) * 10
-    const distressSalePrice  = Math.round(marketShipPrice * 0.5 / 10) * 10
-    pendingAdjustRef.current = {
-        slotIndex: mySlotIndex, buys: pendingBuys, sells: pendingSells,
-        buyPrice: emergencyBuyPrice, sellPrice: distressSalePrice, marketShipPrice,
-    }
+    const { buy: emergencyBuyPrice, sell: distressSalePrice } = emergencyPrices(marketShipPrice)
+    useEffect(() => {
+        pendingAdjustRef.current = {
+            slotIndex: mySlotIndex, buys: pendingBuys, sells: pendingSells,
+            buyPrice: emergencyBuyPrice, sellPrice: distressSalePrice, marketShipPrice,
+        }
+    }, [mySlotIndex, pendingBuys, pendingSells, emergencyBuyPrice, distressSalePrice, marketShipPrice])
     const buyCount  = activeTeam?.instantBuyCount  || 0
     const sellCount = activeTeam?.instantSellCount || 0
 
@@ -365,29 +364,26 @@ function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, init
         setNewListingCount(1)
     }
 
-    // Keep allocRef current every render so the fleet-trim effect reads fresh values.
-    allocRef.current = { h: currentHarbor, c: currentCoastal, d: currentDeepSea }
-
-    // When fleet shrinks (ship listed/sold via auction), trim zone allocations so they
-    // never exceed fleet size — prevents the "Allocate X ships first" deadlock.
-    useEffect(() => {
-        if (mySlotIndex === null) return
-        const team = gameState.teams[mySlotIndex]
-        if (!team) return
-        const { h, c, d } = allocRef.current
-        const excess = (h + c + d) - team.fleet
-        if (excess <= 0) return
-        let nh = h, nc = c, nd = d
-        for (let i = 0; i < excess; i++) {
-            if (nd > 0) nd--
-            else if (nc > 0) nc--
-            else if (nh > 0) nh--
+    // When my fleet changes (ship listed/sold via auction), trim zone allocations so they
+    // never exceed the fleet — prevents the "Allocate X ships first" deadlock.
+    // Adjusting state on a prop change during render (React's documented pattern).
+    const myFleet = mySlotIndex != null ? gameState.teams[mySlotIndex]?.fleet : undefined
+    const [trimmedForFleet, setTrimmedForFleet] = useState(myFleet)
+    if (myFleet !== trimmedForFleet) {
+        setTrimmedForFleet(myFleet)
+        const excess = myFleet != null ? (currentHarbor + currentCoastal + currentDeepSea) - myFleet : 0
+        if (excess > 0) {
+            let nh = currentHarbor, nc = currentCoastal, nd = currentDeepSea
+            for (let i = 0; i < excess; i++) {
+                if (nd > 0) nd--
+                else if (nc > 0) nc--
+                else if (nh > 0) nh--
+            }
+            setCurrentHarbor(nh)
+            setCurrentCoastal(nc)
+            setCurrentDeepSea(nd)
         }
-        setCurrentHarbor(nh)
-        setCurrentCoastal(nc)
-        setCurrentDeepSea(nd)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [gameState.teams[mySlotIndex ?? 0]?.fleet, mySlotIndex])
+    }
 
     // Multiplayer socket events
     useEffect(() => {
@@ -520,7 +516,7 @@ function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, init
             socket.off('listings-updated', onListingsUpdated)
             socket.off('round-error', onRoundError)
         }
-    }, [socket, mySlotIndex])
+    }, [socket, mySlotIndex, setGameState])
 
     // ── Tab helpers ──────────────────────────────────────────────────────────────
 

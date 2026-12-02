@@ -224,7 +224,6 @@ export function kiDecisionHard(team, gameState, params) {
   const fishPrice = params?.fishPrice ?? GAME_CONFIG.fischPreis
   const auctionPrice = marketShipPrice ?? GAME_CONFIG.auctionPreis
   const newShipPrice = params?.newShipPrice ?? GAME_CONFIG.bootKosten
-  const harborCost = params?.harborCost ?? GAME_CONFIG.harborCost   // eslint-disable-line no-unused-vars
   const coastalCost = params?.coastalCost ?? GAME_CONFIG.coastalCost
   const deepSeaCost = params?.deepSeaCost ?? GAME_CONFIG.deepSeaCost
 

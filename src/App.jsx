@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import StartPage from './pages/StartPage'
 import LobbyPage from './pages/LobbyPage'
 import GamePage from './pages/GamePage'
@@ -20,15 +20,20 @@ function App() {
   const [gameKey, setGameKey] = useState(0)            // remounts GamePage after a rejoin
   const [rejoinWaiting, setRejoinWaiting] = useState(false)
   const [notice, setNotice] = useState(null)           // { kind: 'ok' | 'warn', text }
-  const phaseRef = useRef(phase)
-  useEffect(() => { phaseRef.current = phase }, [phase])
+  // The game screen switches to the end screen as soon as the game state is
+  // 'ende' (e.g. after "View final results"); derived, not copied into state.
+  const shownPhase = phase === 'game' && gameState?.phase === 'ende' ? 'ended' : phase
+  const phaseRef = useRef(shownPhase)
+  useEffect(() => { phaseRef.current = shownPhase }, [shownPhase])
 
-  function handleGameStart(serverGS, slotIndex, rCode) {
+  // Stable callbacks (LobbyPage subscribes its socket listeners with them)
+  const handleGameStart = useCallback((serverGS, slotIndex, rCode) => {
     setMySlotIndex(slotIndex)
     setRoomCode(rCode)
     setGameState({ ...serverGS, playerIndex: slotIndex })
     setPhase('game')
-  }
+  }, [])
+  const goToStart = useCallback(() => setPhase('start'), [])
 
   function handleRestart() {
     clearSession()
@@ -39,15 +44,9 @@ function App() {
   }
 
   function handleOpenAdmin() {
-    setAdminReturnPhase(phase)
+    setAdminReturnPhase(shownPhase)
     setPhase('admin')
   }
-
-  useEffect(() => {
-    if (gameState?.phase === 'ende') {
-      setPhase('ended')
-    }
-  }, [gameState?.phase])
 
   useEffect(() => {
     if (!socket) return
@@ -141,14 +140,14 @@ function App() {
     </div>
   )
 
-  if (phase === 'admin') {
+  if (shownPhase === 'admin') {
     return <AdminPage onBack={() => setPhase(adminReturnPhase)} />
   }
 
   return (
     <div className="w-full h-full">
       {noticeBanner}
-      {phase === 'start' && (
+      {shownPhase === 'start' && (
         <StartPage
           connected={connected}
           onCreateGame={() => { setLobbyView('create'); setPhase('lobby') }}
@@ -156,17 +155,17 @@ function App() {
           onOpenAdmin={handleOpenAdmin}
         />
       )}
-      {phase === 'lobby' && (
+      {shownPhase === 'lobby' && (
         <LobbyPage
           socket={socket}
           connected={connected}
           initialView={lobbyView}
           onStart={handleGameStart}
-          onBack={() => setPhase('start')}
+          onBack={goToStart}
           onOpenAdmin={handleOpenAdmin}
         />
       )}
-      {phase === 'game' && gameState && (
+      {shownPhase === 'game' && gameState && (
         <GamePage
           key={gameKey}
           initialWaitingForServer={rejoinWaiting}
@@ -177,7 +176,7 @@ function App() {
           roomCode={roomCode}
         />
       )}
-      {phase === 'ended' && gameState && (
+      {shownPhase === 'ended' && gameState && (
         <EndPage gameState={gameState} onRestart={handleRestart} />
       )}
     </div>

@@ -266,10 +266,12 @@ function buildSlots(numTeams, hostSocketId, hostName, aiDifficulty) {
 // (the host is exposed as hostSlotIndex instead of its socket id, so clients can
 // follow a host handover).
 function sanitizeRoom(room) {
-  const { pendingDecisions: _pd, host, ...rest } = room
+  const host = room.host
   const hostSlot = host ? room.slots.find(s => s.socketId === host) : undefined
   return {
-    ...rest,
+    ...room,
+    pendingDecisions: undefined, // internal
+    host: undefined,             // socket id, not sent
     hostSlotIndex: hostSlot ? hostSlot.slotIndex : null,
     slots: room.slots.map(slot => ({
       ...slot,
