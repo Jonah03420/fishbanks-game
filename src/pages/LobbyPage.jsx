@@ -26,7 +26,7 @@ function ColorDot({ color, className = 'w-4 h-4' }) {
 
 function ConnectionStatus({ connected }) {
   return (
-    <div className={`flex items-center gap-1.5 text-xs flex-shrink-0 ${connected ? 'text-green-400' : 'text-red-400'}`}>
+    <div className={`flex items-center gap-1.5 text-xs flex-shrink-0 ${connected ? 'text-green-200' : 'text-red-200'}`}>
       <span className={`w-2 h-2 rounded-full flex-shrink-0 ${connected ? 'bg-green-400 server-online' : 'bg-red-400'}`}/>
       {connected ? 'Connected' : 'Connecting…'}
     </div>
@@ -40,7 +40,7 @@ function SlotList({ slots, mySlotIndex, hostSlotIndex }) {
         <div key={slot.slotIndex}
           className={`flex items-center gap-3 rounded-xl px-4 py-3 ${
             slot.isAI
-              ? 'bg-white/5 border border-dashed border-white/20 text-blue-400'
+              ? 'bg-white/5 border border-dashed border-white/20 text-blue-200'
               : 'bg-white/10'
           }`}>
           <ColorDot color={slot.color} />
@@ -50,12 +50,12 @@ function SlotList({ slots, mySlotIndex, hostSlotIndex }) {
               <span className="text-xs text-yellow-300 ml-2">Host</span>
             )}
             {slot.slotIndex === mySlotIndex && !slot.isAI && (
-              <span className="text-xs text-blue-300 ml-2">(You)</span>
+              <span className="text-xs text-blue-200 ml-2">(You)</span>
             )}
           </span>
           {slot.isAI
-            ? <span className="text-xs text-blue-500">AI</span>
-            : <span className="text-green-400 text-sm">Connected</span>
+            ? <span className="text-xs text-blue-200">AI</span>
+            : <span className="text-green-200 text-sm">Connected</span>
           }
         </div>
       ))}
@@ -65,7 +65,7 @@ function SlotList({ slots, mySlotIndex, hostSlotIndex }) {
 
 function OceanBg({ children, wide = false }) {
   return (
-    <div className="w-full min-h-dvh bg-gradient-to-br from-blue-800 to-blue-950 text-white flex items-center justify-center overflow-hidden relative py-4 sm:py-10">
+    <div className="w-full min-h-dvh bg-gradient-to-br from-blue-900 to-blue-950 text-white flex items-center justify-center overflow-hidden relative py-4 sm:py-10">
       {/* Glows */}
       <div className="absolute top-1/4 left-1/5 w-[500px] h-[500px] bg-cyan-400/[0.08] rounded-full blur-3xl pointer-events-none"/>
       <div className="absolute bottom-1/3 right-1/5 w-80 h-80 bg-blue-300/[0.07] rounded-full blur-2xl pointer-events-none"/>
@@ -196,12 +196,12 @@ export default function LobbyPage({ socket, connected, onStart, onBack, initialV
 
   const featureCard = (icon, title, desc, accent = 'cyan') => (
     <div className="flex gap-3 bg-white/[0.06] rounded-xl p-3 sm:p-4 border border-white/[0.05]">
-      <div className={`w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5 ${accent === 'cyan' ? 'bg-cyan-500/20 text-cyan-400' : 'bg-blue-500/20 text-blue-300'}`}>
+      <div className={`w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5 ${accent === 'cyan' ? 'bg-cyan-500/20 text-cyan-400' : 'bg-blue-500/20 text-blue-200'}`}>
         {icon}
       </div>
       <div>
         <div className="font-semibold text-sm text-white mb-0.5">{title}</div>
-        <div className="text-blue-300 text-xs leading-relaxed">{desc}</div>
+        <div className="text-blue-200 text-xs leading-relaxed">{desc}</div>
       </div>
     </div>
   )
@@ -270,11 +270,11 @@ export default function LobbyPage({ socket, connected, onStart, onBack, initialV
 
           <div className="flex flex-col gap-3">
             <button onClick={doCreate} disabled={!connected}
-              className="w-full bg-gradient-to-br from-green-500 to-green-600 hover:from-green-400 hover:to-green-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold py-4 px-6 rounded-xl text-base transition-all hover:-translate-y-0.5 shadow-lg group flex items-center justify-between">
+              className="w-full bg-gradient-to-br from-green-700 to-green-800 hover:from-green-600 hover:to-green-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold py-4 px-6 rounded-xl text-base transition-all hover:-translate-y-0.5 shadow-lg group flex items-center justify-between">
               <span>Create Room</span>
               <IconArrowRight className="w-5 h-5 text-green-200" />
             </button>
-            <button onClick={onBack} className="w-full text-blue-400 hover:text-white text-sm transition-colors py-2 min-h-11">
+            <button onClick={onBack} className="w-full text-blue-200 hover:text-white text-sm transition-colors py-2 min-h-11">
               ← Back
             </button>
           </div>
@@ -346,11 +346,11 @@ export default function LobbyPage({ socket, connected, onStart, onBack, initialV
 
           <div className="flex flex-col gap-3">
             <button onClick={doJoin} disabled={!connected}
-              className="w-full bg-gradient-to-br from-blue-500 to-blue-600 hover:from-blue-400 hover:to-blue-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold py-4 px-6 rounded-xl text-base transition-all hover:-translate-y-0.5 shadow-lg group flex items-center justify-between">
+              className="w-full bg-gradient-to-br from-blue-600 to-blue-700 hover:from-blue-500 hover:to-blue-600 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold py-4 px-6 rounded-xl text-base transition-all hover:-translate-y-0.5 shadow-lg group flex items-center justify-between">
               <span>Join Room</span>
               <IconArrowRight className="w-5 h-5 text-blue-200" />
             </button>
-            <button onClick={onBack} className="w-full text-blue-400 hover:text-white text-sm transition-colors py-2 min-h-11">
+            <button onClick={onBack} className="w-full text-blue-200 hover:text-white text-sm transition-colors py-2 min-h-11">
               ← Back
             </button>
           </div>
@@ -382,16 +382,16 @@ export default function LobbyPage({ socket, connected, onStart, onBack, initialV
           {/* Left — room code + players */}
           <div className="flex-1 min-w-0 flex flex-col justify-center px-5 sm:px-10 lg:px-12 py-6 sm:py-8 lg:py-12 bg-white/[0.03]">
             <div className="mb-6 lg:mb-8">
-              <p className="text-blue-400 text-xs font-bold uppercase tracking-wider mb-3">
+              <p className="text-blue-200 text-xs font-bold uppercase tracking-wider mb-3">
                 {isHost ? 'Room code — share with participants' : 'You joined — Room code'}
               </p>
               <div className="bg-white/10 border border-white/20 rounded-2xl px-6 sm:px-10 py-4 sm:py-5 inline-block mb-2">
                 <div className="text-5xl sm:text-6xl font-bold tracking-widest font-mono">{room.code}</div>
               </div>
-              <p className="text-blue-400 text-xs mt-2">Share this code with other players</p>
+              <p className="text-blue-200 text-xs mt-2">Share this code with other players</p>
             </div>
             <div>
-              <p className="text-sm text-blue-300 font-medium mb-3">
+              <p className="text-sm text-blue-200 font-medium mb-3">
                 Players ({humanCount} human · {aiCount} AI)
               </p>
               <SlotList slots={room.slots} mySlotIndex={mySlotIndex} hostSlotIndex={room.hostSlotIndex} />
@@ -405,7 +405,7 @@ export default function LobbyPage({ socket, connected, onStart, onBack, initialV
                 <h2 className="text-2xl font-bold">
                   {isHost ? 'Game Settings' : 'Waiting for Host'}
                 </h2>
-                <p className="text-blue-400 text-sm mt-1">
+                <p className="text-blue-200 text-sm mt-1">
                   {isHost ? 'Configure before starting.' : 'The host will start the game soon.'}
                 </p>
               </div>
@@ -415,7 +415,7 @@ export default function LobbyPage({ socket, connected, onStart, onBack, initialV
             {isHost ? (
               <>
                 <div>
-                  <label className="block text-xs font-bold text-blue-400 uppercase tracking-wider mb-2">Teams</label>
+                  <label className="block text-xs font-bold text-blue-200 uppercase tracking-wider mb-2">Teams</label>
                   <div className="grid grid-cols-5 gap-2">
                     {[2, 3, 4, 5, 6].map(n => {
                       // Slots taken by players can't be removed (server enforces this too)
@@ -424,7 +424,7 @@ export default function LobbyPage({ socket, connected, onStart, onBack, initialV
                       return (
                         <button key={n} onClick={() => changeSetting('numTeams', n)} disabled={disabled}
                           title={disabled ? 'Slot taken by a player' : `${n} teams (free slots are played by AI)`}
-                          className={`py-3 min-h-11 rounded-xl font-bold text-sm transition-colors disabled:opacity-30 disabled:cursor-not-allowed ${s.numTeams === n ? 'bg-green-500 text-white' : 'bg-white/10 hover:bg-white/20 text-blue-200'}`}>
+                          className={`py-3 min-h-11 rounded-xl font-bold text-sm transition-colors disabled:opacity-30 disabled:cursor-not-allowed ${s.numTeams === n ? 'bg-green-700 text-white' : 'bg-white/10 hover:bg-white/20 text-blue-200'}`}>
                           {n}
                         </button>
                       )
@@ -432,24 +432,24 @@ export default function LobbyPage({ socket, connected, onStart, onBack, initialV
                   </div>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-blue-400 uppercase tracking-wider mb-2">Rounds</label>
+                  <label className="block text-xs font-bold text-blue-200 uppercase tracking-wider mb-2">Rounds</label>
                   <div className="grid grid-cols-3 gap-2">
                     {[10, 15, 20].map(r => (
                       <button key={r} onClick={() => changeSetting('maxRounds', r)}
-                        className={`py-3 rounded-xl font-bold text-sm transition-colors ${s.maxRounds === r ? 'bg-green-500 text-white' : 'bg-white/10 hover:bg-white/20 text-blue-200'}`}>
+                        className={`py-3 rounded-xl font-bold text-sm transition-colors ${s.maxRounds === r ? 'bg-green-700 text-white' : 'bg-white/10 hover:bg-white/20 text-blue-200'}`}>
                         {r}
                       </button>
                     ))}
                   </div>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-blue-400 uppercase tracking-wider mb-2">AI Difficulty</label>
+                  <label className="block text-xs font-bold text-blue-200 uppercase tracking-wider mb-2">AI Difficulty</label>
                   <div className="grid grid-cols-2 gap-2">
                     {[['easy', 'Easy'], ['hard', 'Hard']].map(([val, lbl]) => (
                       <button key={val} onClick={() => changeSetting('aiDifficulty', val)}
                         className={`py-3 rounded-xl font-bold text-sm transition-colors ${
                           s.aiDifficulty === val
-                            ? val === 'easy' ? 'bg-green-500 text-white' : 'bg-orange-500 text-white'
+                            ? val === 'easy' ? 'bg-green-700 text-white' : 'bg-orange-700 text-white'
                             : 'bg-white/10 hover:bg-white/20 text-blue-200'
                         }`}>
                         {lbl}
@@ -458,13 +458,13 @@ export default function LobbyPage({ socket, connected, onStart, onBack, initialV
                   </div>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-blue-400 uppercase tracking-wider mb-2">Information</label>
+                  <label className="block text-xs font-bold text-blue-200 uppercase tracking-wider mb-2">Information</label>
                   <div className="grid grid-cols-2 gap-2">
                     {INFO_MODE_OPTIONS.map(([val, lbl, hint]) => (
                       <button key={val} onClick={() => changeSetting('infoMode', val)} title={hint}
                         className={`py-2 min-h-11 rounded-xl font-bold text-xs transition-colors ${
                           (s.infoMode ?? 'full') === val
-                            ? val === 'full' ? 'bg-green-500 text-white' : 'bg-amber-500 text-white'
+                            ? val === 'full' ? 'bg-green-700 text-white' : 'bg-amber-700 text-white'
                             : 'bg-white/10 hover:bg-white/20 text-blue-200'
                         }`}>
                         {lbl}
@@ -473,39 +473,39 @@ export default function LobbyPage({ socket, connected, onStart, onBack, initialV
                   </div>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-blue-400 uppercase tracking-wider mb-2">Starting Balance</label>
+                  <label className="block text-xs font-bold text-blue-200 uppercase tracking-wider mb-2">Starting Balance</label>
                   <div className="grid grid-cols-3 gap-2">
                     {[3000, 5000, 8000].map(n => (
                       <button key={n} onClick={() => changeSetting('startingBalance', n)}
-                        className={`py-2 min-h-11 rounded-xl font-bold text-xs transition-colors ${s.startingBalance === n ? 'bg-green-500 text-white' : 'bg-white/10 hover:bg-white/20 text-blue-200'}`}>
+                        className={`py-2 min-h-11 rounded-xl font-bold text-xs transition-colors ${s.startingBalance === n ? 'bg-green-700 text-white' : 'bg-white/10 hover:bg-white/20 text-blue-200'}`}>
                         {(n / 1000).toLocaleString()}k€
                       </button>
                     ))}
                   </div>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-blue-400 uppercase tracking-wider mb-2">Starting Fleet</label>
+                  <label className="block text-xs font-bold text-blue-200 uppercase tracking-wider mb-2">Starting Fleet</label>
                   <div className="grid grid-cols-3 gap-2">
                     {[2, 3, 5].map(n => (
                       <button key={n} onClick={() => changeSetting('startingFleet', n)}
-                        className={`py-2 min-h-11 rounded-xl font-bold text-sm transition-colors ${s.startingFleet === n ? 'bg-green-500 text-white' : 'bg-white/10 hover:bg-white/20 text-blue-200'}`}>
+                        className={`py-2 min-h-11 rounded-xl font-bold text-sm transition-colors ${s.startingFleet === n ? 'bg-green-700 text-white' : 'bg-white/10 hover:bg-white/20 text-blue-200'}`}>
                         {shipCount(n)}
                       </button>
                     ))}
                   </div>
                 </div>
                 <button onClick={() => setAdminOpen(true)} title="Opens the Instructor Settings; saving applies them to this room"
-                  className="text-blue-500 hover:text-blue-300 text-xs transition-colors text-left flex items-center gap-1.5 min-h-11 self-start">
+                  className="text-blue-200 hover:text-white text-xs transition-colors text-left flex items-center gap-1.5 min-h-11 self-start">
                   <IconGear />
                   Instructor Settings
                 </button>
                 <div className="flex flex-col gap-3 mt-2">
                   <button onClick={doStartGame} disabled={!connected}
-                    className="w-full bg-gradient-to-br from-green-500 to-green-600 hover:from-green-400 hover:to-green-500 disabled:opacity-50 disabled:cursor-not-allowed font-bold py-4 px-6 rounded-xl text-base transition-all hover:-translate-y-0.5 shadow-lg group flex items-center justify-between">
+                    className="w-full bg-gradient-to-br from-green-700 to-green-800 hover:from-green-600 hover:to-green-700 disabled:opacity-50 disabled:cursor-not-allowed font-bold py-4 px-6 rounded-xl text-base transition-all hover:-translate-y-0.5 shadow-lg group flex items-center justify-between">
                     <span>Start Game</span>
                     <IconArrowRight className="w-5 h-5 text-green-200" />
                   </button>
-                  <button onClick={doLeave} className="w-full text-blue-400 hover:text-white text-sm transition-colors py-2 min-h-11">
+                  <button onClick={doLeave} className="w-full text-blue-200 hover:text-white text-sm transition-colors py-2 min-h-11">
                     ← Leave Room
                   </button>
                 </div>
@@ -515,20 +515,20 @@ export default function LobbyPage({ socket, connected, onStart, onBack, initialV
                 <div className="bg-white/5 rounded-xl p-5 text-center border border-white/10">
                   <div className="w-8 h-8 rounded-full border-2 border-blue-400/40 border-t-blue-400 animate-spin mx-auto mb-3"/>
                   <p className="text-blue-200 text-sm font-medium">Waiting for host to start…</p>
-                  <p className="text-blue-400 text-xs mt-1">This page updates automatically.</p>
+                  <p className="text-blue-200 text-xs mt-1">This page updates automatically.</p>
                 </div>
                 <div className="bg-white/[0.06] rounded-xl p-4 border border-white/[0.05]">
-                  <div className="text-xs font-bold text-blue-400 uppercase tracking-wider mb-3">Game Settings</div>
+                  <div className="text-xs font-bold text-blue-200 uppercase tracking-wider mb-3">Game Settings</div>
                   <div className="space-y-1.5 text-sm text-blue-200">
-                    <div className="flex justify-between"><span className="text-blue-400">Rounds</span><span>{s.maxRounds}</span></div>
-                    <div className="flex justify-between"><span className="text-blue-400">AI difficulty</span><span>{s.aiDifficulty === 'easy' ? 'Easy' : 'Hard'}</span></div>
-                    <div className="flex justify-between"><span className="text-blue-400">Information</span><span>{infoModeLabel(s.infoMode)}</span></div>
-                    <div className="flex justify-between"><span className="text-blue-400">Starting balance</span><span>{s.startingBalance.toLocaleString()}€</span></div>
-                    <div className="flex justify-between"><span className="text-blue-400">Starting fleet</span><span>{shipCount(s.startingFleet)}</span></div>
+                    <div className="flex justify-between"><span className="text-blue-200">Rounds</span><span>{s.maxRounds}</span></div>
+                    <div className="flex justify-between"><span className="text-blue-200">AI difficulty</span><span>{s.aiDifficulty === 'easy' ? 'Easy' : 'Hard'}</span></div>
+                    <div className="flex justify-between"><span className="text-blue-200">Information</span><span>{infoModeLabel(s.infoMode)}</span></div>
+                    <div className="flex justify-between"><span className="text-blue-200">Starting balance</span><span>{s.startingBalance.toLocaleString()}€</span></div>
+                    <div className="flex justify-between"><span className="text-blue-200">Starting fleet</span><span>{shipCount(s.startingFleet)}</span></div>
                   </div>
                 </div>
                 <div className="mt-auto">
-                  <button onClick={doLeave} className="w-full text-blue-400 hover:text-white text-sm transition-colors py-2 min-h-11">
+                  <button onClick={doLeave} className="w-full text-blue-200 hover:text-white text-sm transition-colors py-2 min-h-11">
                     ← Leave Room
                   </button>
                 </div>

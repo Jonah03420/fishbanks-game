@@ -1,7 +1,7 @@
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts'
 import { rsKey } from '../../game/rules'
 import TeamDot from '../TeamDot'
-import { CHART_MARGIN, GRID_STROKE, AXIS_TICK, TOOLTIP_STYLE, LEGEND_STYLE, roundLabel } from './chartTheme'
+import { CHART_MARGIN, GRID_STROKE, AXIS_TICK, TOOLTIP_STYLE, LEGEND_STYLE, legendText, roundLabel } from './chartTheme'
 
 const LINE_COLORS = ['#ef4444', '#f59e0b', '#22c55e', '#3b82f6', '#a855f7', '#f97316']
 
@@ -30,8 +30,8 @@ export function IncomeChart({ gameState, selectableSlots = null, selectedTeamFor
                             onClick={() => onSelectTeam(slot)}
                             className={`flex items-center gap-1 text-xs px-2 py-1 max-sm:min-h-11 rounded transition-colors ${
                                 selectedTeamForIncome === slot
-                                    ? 'bg-white/20 text-white'
-                                    : 'bg-white/5 text-blue-300 hover:bg-white/15'
+                                    ? 'bg-white/15 text-white'
+                                    : 'bg-white/5 text-blue-200 hover:bg-white/15'
                             }`}
                         >
                             <TeamDot farbe={t.farbe} />
@@ -50,7 +50,7 @@ export function IncomeChart({ gameState, selectableSlots = null, selectedTeamFor
                         formatter={(value, name) => [`${value.toLocaleString()}€`, name]}
                         labelFormatter={roundLabel}
                     />
-                    <Legend wrapperStyle={LEGEND_STYLE} />
+                    <Legend wrapperStyle={LEGEND_STYLE} formatter={legendText} />
                     <Bar dataKey="Revenue" fill="#22c55e" radius={[2, 2, 0, 0]} />
                     <Bar dataKey="Op Costs" fill="#ef4444" radius={[2, 2, 0, 0]} />
                     <Bar dataKey="Net Profit" fill="#3b82f6" radius={[2, 2, 0, 0]} />
@@ -88,7 +88,7 @@ export function FishPerShipChart({ gameState, slots = null }) {
                         formatter={(value, name) => [`${value} fish/ship`, name]}
                         labelFormatter={roundLabel}
                     />
-                    <Legend wrapperStyle={LEGEND_STYLE} />
+                    <Legend wrapperStyle={LEGEND_STYLE} formatter={legendText} />
                     {gameState.teams.map((team, i) => shown(i) && (
                         <Line key={i} type="monotone" dataKey={`t${i}`} name={team.name} stroke={LINE_COLORS[i % LINE_COLORS.length]} strokeWidth={2} dot={false} />
                     ))}

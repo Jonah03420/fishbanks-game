@@ -6,12 +6,12 @@ export default function AuctionHistory({ auctionHistory }) {
         <div className="bg-white/10 rounded-xl p-3">
             <h3 className="font-bold text-sm mb-2">Auction History</h3>
             {(auctionHistory || []).length === 0 ? (
-                <p className="text-xs text-blue-400">No auction sales yet.</p>
+                <p className="text-xs text-blue-200">No auction sales yet.</p>
             ) : (
                 <div className="space-y-1">
                     {[...(auctionHistory || [])].reverse().map((ev, i) => (
                         <div key={i} className="flex flex-wrap justify-between gap-x-2 text-xs bg-white/5 rounded px-2.5 py-1">
-                            <span className="text-blue-300">Round {ev.runde}</span>
+                            <span className="text-blue-200">Round {ev.runde}</span>
                             <span className="text-white">
                                 {shipsLabel(ev.ships)}
                                 {ev.sellerName ? ` (${ev.sellerName})` : ''} → {ev.kaeufer}

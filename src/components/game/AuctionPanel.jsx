@@ -16,9 +16,9 @@ export default function AuctionPanel({ activeTeam, listings, mySlotIndex, socket
     return (
         <div className="bg-indigo-900/30 border border-indigo-400/30 rounded-xl p-3 mb-2">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mb-3">
-                <IconGavel className="w-4 h-4 text-indigo-300" />
+                <IconGavel className="w-4 h-4 text-indigo-200" />
                 <span className="font-bold text-sm text-indigo-100">Ship Auction</span>
-                <span className="text-xs text-indigo-400">— primary ship market · negotiate your price</span>
+                <span className="text-xs text-indigo-200">— primary ship market · negotiate your price</span>
             </div>
 
             {/* List Ship for Sale */}
@@ -27,7 +27,7 @@ export default function AuctionPanel({ activeTeam, listings, mySlotIndex, socket
                     <div className="text-xs font-bold text-indigo-200 mb-2">List Ships for Sale</div>
                     <div className="flex gap-2 items-end mb-2 flex-wrap">
                         <div>
-                            <div className="text-xs text-blue-400 mb-1">{newListingCount > 1 ? 'Asking price (€, total)' : 'Asking price (€)'}</div>
+                            <div className="text-xs text-blue-200 mb-1">{newListingCount > 1 ? 'Asking price (€, total)' : 'Asking price (€)'}</div>
                             <input
                                 type="number"
                                 min={1}
@@ -38,7 +38,7 @@ export default function AuctionPanel({ activeTeam, listings, mySlotIndex, socket
                             />
                         </div>
                         <div>
-                            <div className="text-xs text-blue-400 mb-1">Ships (max {activeTeam.fleet - 1})</div>
+                            <div className="text-xs text-blue-200 mb-1">Ships (max {activeTeam.fleet - 1})</div>
                             <input
                                 type="number"
                                 min={1}
@@ -49,7 +49,7 @@ export default function AuctionPanel({ activeTeam, listings, mySlotIndex, socket
                             />
                         </div>
                         {newListingCount > 1 && Number(newListingPrice) > 0 && (
-                            <div className="text-xs text-blue-300 pb-1.5">= {Math.round(newListingPrice / newListingCount).toLocaleString()} €/ship</div>
+                            <div className="text-xs text-blue-200 pb-1.5">= {Math.round(newListingPrice / newListingCount).toLocaleString()} €/ship</div>
                         )}
                         <button
                             onClick={handleListShip}
@@ -58,7 +58,7 @@ export default function AuctionPanel({ activeTeam, listings, mySlotIndex, socket
                             List for Auction
                         </button>
                     </div>
-                    <div className="text-xs text-blue-400">
+                    <div className="text-xs text-blue-200">
                         Ship removed immediately. 20s timer starts on first bid. All players see it live.
                     </div>
                 </div>
@@ -67,7 +67,7 @@ export default function AuctionPanel({ activeTeam, listings, mySlotIndex, socket
             {/* Real-time auction cards */}
             {listings.length > 0 && (
                 <div className="space-y-2 mb-2">
-                    <div className="text-xs font-bold text-indigo-300 uppercase tracking-wide">Live Listings</div>
+                    <div className="text-xs font-bold text-indigo-200 uppercase tracking-wide">Live Listings</div>
                     {listings.map(listing => (
                         <AuctionListingCard
                             key={listing.id}
@@ -82,7 +82,7 @@ export default function AuctionPanel({ activeTeam, listings, mySlotIndex, socket
             )}
 
             {activeTeam.fleet <= 1 && listings.length === 0 && (
-                <div className="text-xs text-indigo-400 italic">You need at least 2 ships to list one for sale.</div>
+                <div className="text-xs text-indigo-200 italic">You need at least 2 ships to list one for sale.</div>
             )}
         </div>
     )

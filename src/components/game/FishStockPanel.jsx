@@ -7,7 +7,7 @@ export default function FishStockPanel({ fischbestand, maxFisch, fishDichte, fis
                 <span className="font-bold text-sm">Fish Stock</span>
                 {showFishStock
                     ? <span className="font-bold text-sm">{Math.max(0, fischbestand).toLocaleString()} / {maxFisch.toLocaleString()}</span>
-                    : <span className="font-bold text-sm text-blue-400">Hidden by instructor</span>
+                    : <span className="font-bold text-sm text-blue-200">Hidden by instructor</span>
                 }
             </div>
             <div className="w-full rounded-full h-3 overflow-hidden mb-1 relative" style={{ background: 'rgba(255,255,255,0.12)' }}>
@@ -25,7 +25,7 @@ export default function FishStockPanel({ fischbestand, maxFisch, fishDichte, fis
                     <div className="absolute inset-0 rounded-full fish-bar-transition" style={{ background: '#3b82f6' }} />
                 )}
             </div>
-            <div className={`text-xs ${showFishStock ? (fishDichte > 0.60 ? 'text-green-300' : fishDichte > 0.30 ? 'text-yellow-300' : 'text-red-300') : 'text-blue-400'}`}>
+            <div className={`text-xs ${showFishStock ? (fishDichte > 0.60 ? 'text-green-200' : fishDichte > 0.30 ? 'text-yellow-300' : 'text-red-200') : 'text-blue-200'}`}>
                 {showFishStock ? (fishDichte > 0.60 ? 'Healthy' : fishDichte > 0.30 ? 'Endangered' : 'Critical!') : 'Hidden – your catch per ship is your only signal'}
             </div>
         </div>

@@ -23,7 +23,7 @@ export default function DashboardTab({
                 <div className="min-h-40 bg-white/10 rounded-xl p-3 flex flex-col items-center justify-center gap-3">
                     <p className="text-blue-200 text-sm font-medium">Decision submitted!</p>
                     {totalPlayers > 1 && (
-                        <p className="text-blue-400 text-xs">Waiting for other players… {submittedCount} / {totalPlayers}</p>
+                        <p className="text-blue-200 text-xs">Waiting for other players… {submittedCount} / {totalPlayers}</p>
                     )}
                     <div className="w-32 h-1.5 bg-white/20 rounded-full overflow-hidden">
                         <div
@@ -67,7 +67,7 @@ export default function DashboardTab({
                 </div>
             ) : (
                 <div className="min-h-40 bg-white/10 rounded-xl p-3 flex items-center justify-center">
-                    <p className="text-blue-300 text-center text-xs">All decisions submitted.<br />Processing round…</p>
+                    <p className="text-blue-200 text-center text-xs">All decisions submitted.<br />Processing round…</p>
                 </div>
             )}
 
@@ -77,7 +77,7 @@ export default function DashboardTab({
                 <button
                     onClick={onSubmit}
                     disabled={!draft.allAllocated}
-                    className="w-full bg-green-500 hover:bg-green-400 disabled:opacity-50 disabled:cursor-not-allowed font-bold py-2.5 max-sm:min-h-12 rounded-xl text-sm transition-colors"
+                    className="w-full bg-green-700 hover:bg-green-600 disabled:opacity-50 disabled:cursor-not-allowed font-bold py-2.5 max-sm:min-h-12 rounded-xl text-sm transition-colors"
                 >
                     {draft.allAllocated ? `Confirm Round ${gameState.runde}` : `Allocate all ${shipCount(fleetSize)} first`}
                 </button>

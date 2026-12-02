@@ -24,7 +24,7 @@ export default function AuctionToasts({ auctionToasts, dismissToast }) {
                         <button
                             onClick={() => dismissToast(toast.id)}
                             aria-label="Dismiss notification"
-                            className="shrink-0 text-current/50 hover:text-current transition-colors px-1 max-sm:min-w-11 max-sm:min-h-11 leading-none text-base"
+                            className="shrink-0 flex items-center justify-center rounded-lg text-current hover:bg-white/15 transition-colors min-w-8 min-h-8 max-sm:min-w-11 max-sm:min-h-11 leading-none text-lg"
                         >
                             ×
                         </button>

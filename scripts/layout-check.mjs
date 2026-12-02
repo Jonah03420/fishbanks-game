@@ -3,6 +3,9 @@
 //   - no horizontal overflow (document scrollWidth <= window.innerWidth)
 //   - on the phone width: visible buttons are at least 44 px high (touch targets)
 //   - game dashboard: all team cards have the same height
+//   - text contrast (WCAG AA): 4.5:1, large text (>= 24 px, or >= 18.66 px
+//     bold) 3:1, measured against the composited background of its ancestors
+//     (at 390 and 1366 px; disabled controls are exempt, as in WCAG)
 // Starts server.js (dev mode, DEV_TOOLS=1 for the fast-forward to the end
 // screen) and the Vite dev server. Not part of `npm test` (needs a browser).
 //
@@ -24,6 +27,7 @@ const WIDTHS = [390, 768, 1366, 1920]
 const HEIGHTS = { 390: 844, 768: 1024, 1366: 768, 1920: 1080 }
 const PHONE = 390
 const MIN_TOUCH = 44
+const CONTRAST_WIDTHS = [390, 1366]
 
 // Backend (server.js, dev mode so DEV_TOOLS works) + Vite dev server pointing at it
 function spawnUntil(args, env, readyText) {
@@ -130,6 +134,10 @@ async function measure(page, screen, { touch = true, extra } = {}) {
     if (r.scrollWidth > r.vw) fail(screen, w, `horizontal overflow ${r.scrollWidth} > ${r.vw}\n      ${r.offenders.join('\n      ')}`)
     if (r.clipped.length) fail(screen, w, `content cut off:\n      ${r.clipped.join('\n      ')}`)
     if (touch && r.small.length) fail(screen, w, `touch targets < ${MIN_TOUCH}px:\n      ${r.small.join('\n      ')}`)
+    if (CONTRAST_WIDTHS.includes(w)) {
+      const low = await page.evaluate(contrastCheck)
+      if (low.length) fail(screen, w, `contrast below AA:\n      ${low.join('\n      ')}`)
+    }
     if (extra) {
       const msg = await extra(page, w)
       if (msg) fail(screen, w, msg)
@@ -137,6 +145,86 @@ async function measure(page, screen, { touch = true, extra } = {}) {
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${screen}-${w}.png`), fullPage: true })
   }
   console.log(`checked  ${screen}`)
+}
+
+// Runs in the browser. Every visible element with its own text: text colour
+// (incl. opacity of the ancestors) against the background colours of its
+// ancestors, composited from <html> down. A gradient counts with its worst
+// colour stop. Colours are resolved through a canvas, so oklch() works.
+function contrastCheck() {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 1
+  const cx = cv.getContext('2d', { willReadFrequently: true })
+  const cache = new Map()
+  function rgba(css) {
+    if (cache.has(css)) return cache.get(css)
+    cx.clearRect(0, 0, 1, 1); cx.fillStyle = '#000'; cx.fillStyle = css; cx.fillRect(0, 0, 1, 1)
+    const [r, g, b, a] = cx.getImageData(0, 0, 1, 1).data
+    // getImageData premultiplies nothing for opaque; for alpha < 1 undo the blend over transparent
+    const v = a === 0 ? [0, 0, 0, 0] : [r, g, b, a / 255]
+    cache.set(css, v); return v
+  }
+  const over = (top, under) => {
+    const a = top[3]
+    return [top[0] * a + under[0] * (1 - a), top[1] * a + under[1] * (1 - a), top[2] * a + under[2] * (1 - a), 1]
+  }
+  const lum = c => {
+    const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }
+    return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2])
+  }
+  const ratio = (a, b) => { const [l1, l2] = [lum(a), lum(b)].sort((x, y) => y - x); return (l1 + 0.05) / (l2 + 0.05) }
+  const colorsIn = str => str.match(/(rgba?|oklch|oklab|lab|lch|hsla?|color)\([^()]*\)/g) || []
+  // candidate backgrounds behind an element (several when gradients are involved)
+  function backgrounds(el) {
+    const chain = []
+    for (let p = el; p; p = p.parentElement) chain.unshift(p)
+    let bgs = [[255, 255, 255, 1]]
+    for (const p of chain) {
+      const cs = getComputedStyle(p)
+      const grad = colorsIn(cs.backgroundImage)
+      if (grad.length) bgs = grad.flatMap(g => bgs.map(b => over(rgba(g), b)))
+      const c = rgba(cs.backgroundColor)
+      if (c[3] > 0) bgs = bgs.map(b => over(c, b))
+      if (bgs.length > 8) bgs = bgs.slice(0, 8)
+    }
+    return bgs
+  }
+  const out = []
+  const seen = new Set()
+  for (const el of document.querySelectorAll('body *')) {
+    const own = [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())
+    if (!own) continue
+    const tag = el.tagName.toLowerCase()
+    if (tag === 'script' || tag === 'style' || tag === 'option') continue
+    const b = el.getBoundingClientRect()
+    if (b.width < 1 || b.height < 1) continue
+    const cs = getComputedStyle(el)
+    if (cs.visibility === 'hidden') continue
+    if (el.closest('[aria-hidden="true"], :disabled, [aria-disabled="true"]')) continue
+    let opacity = 1
+    for (let p = el; p; p = p.parentElement) opacity *= parseFloat(getComputedStyle(p).opacity)
+    if (opacity < 0.05) continue
+    if (cs.backgroundClip === 'text' || cs.webkitBackgroundClip === 'text') continue // gradient text (decorative headline)
+    const inSvg = el.closest('svg') != null
+    const fg0 = rgba(inSvg && cs.fill && cs.fill !== 'none' ? cs.fill : cs.color)
+    const size = parseFloat(cs.fontSize), bold = parseInt(cs.fontWeight) >= 700
+    const need = size >= 24 || (bold && size >= 18.66) ? 3 : 4.5
+    let worst = Infinity, worstBg = null
+    for (const bg of backgrounds(el)) {
+      const fg = over([fg0[0], fg0[1], fg0[2], fg0[3] * opacity], bg)
+      const r = ratio(fg, bg)
+      if (r < worst) { worst = r; worstBg = bg }
+    }
+    if (worst + 0.005 >= need) continue
+    const txt = (el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 40)
+    const cls = String(el.className.baseVal ?? el.className).match(/(text|fill)-[a-z]+-\d+(\/\d+)?|text-white\/\d+/g)?.join(' ') || cs.color
+    const key = `${txt}|${cls}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    const hex = '#' + worstBg.slice(0, 3).map(v => Math.round(v).toString(16).padStart(2, '0')).join('')
+    out.push(`${worst.toFixed(2)} < ${need}: ${tag} "${txt}" ${cls} on ${hex}`)
+    if (out.length >= 80) break
+  }
+  return out
 }
 
 async function equalTeamCards(page) {
@@ -242,4 +330,4 @@ if (failures.length) {
   console.log(`\n${failures.length} problem(s):\n- ${failures.join('\n- ')}`)
   process.exit(1)
 }
-console.log('no overflow, touch targets OK, team cards equal height')
+console.log('no overflow, touch targets OK, team cards equal height, text contrast AA')

@@ -7,13 +7,13 @@ function FishGraph({ verlauf, maxFisch, hidden = false }) {
   if (hidden) return (
     <div className="w-full h-full bg-white/10 rounded-xl p-3 text-white flex flex-col">
       <div className="flex-none text-sm font-bold mb-1">Fish Stock History</div>
-      <div className="flex-1 flex items-center justify-center text-blue-400 text-sm text-center px-4">
+      <div className="flex-1 flex items-center justify-center text-blue-200 text-sm text-center px-4">
         Hidden – the real stock is revealed at the end of the game
       </div>
     </div>
   )
   if (verlauf.length === 0) return (
-    <div className="w-full h-full bg-white/10 rounded-xl flex items-center justify-center text-blue-400 text-sm">
+    <div className="w-full h-full bg-white/10 rounded-xl flex items-center justify-center text-blue-200 text-sm">
       No data yet – complete the first round
     </div>
   )
@@ -28,12 +28,12 @@ function FishGraph({ verlauf, maxFisch, hidden = false }) {
             <XAxis
               dataKey="runde"
               stroke="rgba(255,255,255,0.5)"
-              tick={{ fontSize: 10 }}
+              tick={{ fontSize: 10, fill: '#dbeafe' }}
             />
             <YAxis
               stroke="rgba(255,255,255,0.5)"
               domain={[0, yMax]}
-              tick={{ fontSize: 10 }}
+              tick={{ fontSize: 10, fill: '#dbeafe' }}
               tickFormatter={v => v.toLocaleString()}
             />
             <Tooltip

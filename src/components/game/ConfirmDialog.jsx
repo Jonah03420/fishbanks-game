@@ -31,7 +31,7 @@ export default function ConfirmDialog({ message, confirmLabel, onConfirm, onCanc
                     </button>
                     <button
                         onClick={onConfirm}
-                        className={`max-sm:min-h-11 px-4 py-2 rounded-lg text-sm font-bold text-white ${danger ? 'bg-red-600 hover:bg-red-500' : 'bg-orange-600 hover:bg-orange-500'}`}
+                        className={`max-sm:min-h-11 px-4 py-2 rounded-lg text-sm font-bold text-white ${danger ? 'bg-red-600 hover:bg-red-500' : 'bg-orange-700 hover:bg-orange-600'}`}
                     >
                         {confirmLabel}
                     </button>

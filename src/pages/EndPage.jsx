@@ -7,6 +7,10 @@ import { IconMedal, IconRobot, IconTrophy } from '../components/icons'
 import TeamDot from '../components/TeamDot'
 import { shipCount } from '../game/listingFormat'
 import { impliedStock } from '../game/stockSignal'
+import { legendText } from '../components/game/chartTheme'
+
+// Axis labels in a light colour (WCAG AA on the dark panels); the axis line keeps its stroke
+const END_TICK = { fontSize: 10, fill: '#dbeafe' }
 
 // Reference scenario ("conservative play"): every team sends 1 of its ships to
 // the deep sea each round. Scales with the number of teams in the game.
@@ -48,13 +52,13 @@ function HiddenStockDebrief({ verlauf, teams, maxFisch }) {
     return (
         <div className="h-60 bg-white/10 rounded-xl p-4 flex flex-col">
             <h2 className="flex-none font-bold text-sm">This Was the Real Stock</h2>
-            <p className="flex-none text-blue-300 text-xs mb-1">Solid: real fish stock. Dashed: what each team could infer from its own catch per ship (unknown weather ±10 %).</p>
+            <p className="flex-none text-blue-100 text-xs mb-1">Solid: real fish stock. Dashed: what each team could infer from its own catch per ship (unknown weather ±10 %).</p>
             <div className="flex-1 min-h-0">
                 <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={data} margin={{ top: 2, right: 10, left: -10, bottom: 0 }}>
                         <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
-                        <XAxis dataKey="runde" stroke="rgba(255,255,255,0.5)" tick={{ fontSize: 10 }} />
-                        <YAxis domain={[0, maxFisch]} stroke="rgba(255,255,255,0.5)" tickFormatter={v => v >= 1000 ? `${Math.round(v / 1000)}k` : v} tick={{ fontSize: 10 }} width={35} />
+                        <XAxis dataKey="runde" stroke="rgba(255,255,255,0.5)" tick={END_TICK} />
+                        <YAxis domain={[0, maxFisch]} stroke="rgba(255,255,255,0.5)" tickFormatter={v => v >= 1000 ? `${Math.round(v / 1000)}k` : v} tick={END_TICK} width={35} />
                         <Tooltip
                             contentStyle={{ backgroundColor: '#1e3a8a', border: 'none', borderRadius: '8px', fontSize: 11 }}
                             formatter={(value, name) => [`${value.toLocaleString()} fish`, name]}
@@ -156,7 +160,7 @@ function EndPage({ gameState, onRestart }) {
         })
     })
 
-    const scoreColor = sustainabilityScore > 60 ? 'text-green-400' : sustainabilityScore > 40 ? 'text-yellow-400' : sustainabilityScore > 20 ? 'text-orange-400' : 'text-red-400'
+    const scoreColor = sustainabilityScore > 60 ? 'text-green-200' : sustainabilityScore > 40 ? 'text-yellow-400' : sustainabilityScore > 20 ? 'text-orange-200' : 'text-red-200'
     const scoreBg = sustainabilityScore > 60 ? 'bg-green-500/15' : sustainabilityScore > 40 ? 'bg-yellow-500/15' : sustainabilityScore > 20 ? 'bg-orange-500/15' : 'bg-red-500/15'
     const scoreBarColor = sustainabilityScore > 60 ? '#22c55e' : sustainabilityScore > 40 ? '#f59e0b' : sustainabilityScore > 20 ? '#f97316' : '#ef4444'
 
@@ -174,7 +178,7 @@ function EndPage({ gameState, onRestart }) {
                         <h1 className="text-lg font-bold leading-tight">
                             {kollabiert ? 'Fish Stock Collapsed!' : 'Simulation Complete!'}
                         </h1>
-                        <p className="text-blue-200 text-xs mt-0.5">
+                        <p className="text-blue-100 text-xs mt-0.5">
                             {kollabiert
                                 ? 'Tragedy of the Commons'
                                 : `${Math.max(0, gameState.fischbestand).toLocaleString()} / ${maxFisch.toLocaleString()} fish`}
@@ -186,7 +190,7 @@ function EndPage({ gameState, onRestart }) {
                                     : `Ended early before round 1 of ${endedEarly.maxRounds ?? maxRunden} was completed`}
                             </p>
                         ) : (
-                            <p className="text-blue-300 text-xs">{gameState.verlauf.length} rounds played</p>
+                            <p className="text-blue-100 text-xs">{gameState.verlauf.length} rounds played</p>
                         )}
                         {stockWasHidden && (
                             <p className="text-amber-300 text-xs mt-0.5">Original mode: the stock was hidden – now revealed</p>
@@ -195,15 +199,15 @@ function EndPage({ gameState, onRestart }) {
                 </div>
 
                 {/* Winner */}
-                <div className="bg-gradient-to-br from-yellow-400/60 to-amber-600/40 border border-yellow-400/60 rounded-xl px-5 py-3 flex items-center gap-4 shadow-lg shadow-yellow-900/40">
+                <div className="bg-gradient-to-br from-yellow-400/25 to-amber-600/25 border border-yellow-400/60 rounded-xl px-5 py-3 flex items-center gap-4 shadow-lg shadow-yellow-900/40">
                     <div className="w-10 h-10 rounded-full bg-yellow-400/50 border border-yellow-300/60 flex items-center justify-center text-yellow-200 shrink-0">
                         <IconTrophy className="w-5 h-5" />
                     </div>
                     <div>
-                        <div className="text-xs text-yellow-200 mb-0.5">Winner</div>
+                        <div className="text-xs text-yellow-100 mb-0.5">Winner</div>
                         <div className="text-xl font-bold flex items-center gap-2"><TeamDot farbe={winner.farbe} />{winner.name}</div>
-                        <div className="text-yellow-200 text-sm font-bold">{winner.netWorth.toLocaleString()}€ Net Worth</div>
-                        <div className="text-yellow-300 text-xs">{winner.bankBalance.toLocaleString()}€ + {(winner.fleet * marketShipPrice).toLocaleString()}€ ({shipCount(winner.fleet)})</div>
+                        <div className="text-yellow-100 text-sm font-bold">{winner.netWorth.toLocaleString()}€ Net Worth</div>
+                        <div className="text-yellow-100 text-xs">{winner.bankBalance.toLocaleString()}€ + {(winner.fleet * marketShipPrice).toLocaleString()}€ ({shipCount(winner.fleet)})</div>
                     </div>
                 </div>
 
@@ -212,7 +216,7 @@ function EndPage({ gameState, onRestart }) {
                     <div className="flex items-center gap-3">
                         <div className={`text-4xl font-bold shrink-0 ${scoreColor}`}>{sustainabilityScore}</div>
                         <div className="flex-1 min-w-0">
-                            <div className="text-xs text-blue-200 mb-1">Sustainability Score (0–100)</div>
+                            <div className="text-xs text-blue-100 mb-1">Sustainability Score (0–100)</div>
                             <div className="w-full bg-white/20 rounded-full h-2 mb-1">
                                 <div className="h-2 rounded-full transition-all duration-1000" style={{ width: `${sustainabilityScore}%`, backgroundColor: scoreBarColor }} />
                             </div>
@@ -221,7 +225,7 @@ function EndPage({ gameState, onRestart }) {
                             </div>
                         </div>
                     </div>
-                    <div className="grid grid-cols-2 gap-2 mt-2 text-xs text-blue-300">
+                    <div className="grid grid-cols-2 gap-2 mt-2 text-xs text-blue-100">
                         <div className="bg-white/10 rounded-lg px-2 py-1.5">
                             <div className="text-white font-bold text-xs">Your Result</div>
                             <div>{spielerTeam.netWorth.toLocaleString()}€ Net Worth</div>
@@ -248,13 +252,13 @@ function EndPage({ gameState, onRestart }) {
                             {sortedTeams.map(team => ({ team, rank: rankOf(team, teams) })).map(({ team, rank }) => (
                                 <div key={team.slot} className="flex justify-between items-center gap-2 bg-white/10 rounded-lg px-3 py-2 text-sm">
                                     <div className="flex items-center gap-2 min-w-0">
-                                        {rank <= 3 ? <IconMedal tier={rank} className="w-4 h-4" /> : <span className="text-xs text-blue-400 w-4 text-center">{rank}.</span>}
+                                        {rank <= 3 ? <IconMedal tier={rank} className="w-4 h-4" /> : <span className="text-xs text-blue-100 w-4 text-center">{rank}.</span>}
                                         <span className="flex items-center gap-1.5"><TeamDot farbe={team.farbe} />{team.name}</span>
-                                        {team.istKI && <span className="text-xs text-blue-400 flex items-center"><IconRobot className="w-3 h-3" /></span>}
+                                        {team.istKI && <span className="text-xs text-blue-100 flex items-center"><IconRobot className="w-3 h-3" /></span>}
                                     </div>
                                     <div className="text-right">
                                         <div className="font-bold text-xs">{team.netWorth.toLocaleString()}€</div>
-                                        <div className="text-xs text-blue-300">{team.bankBalance.toLocaleString()}€ + {(team.fleet * marketShipPrice).toLocaleString()}€ ({shipCount(team.fleet)})</div>
+                                        <div className="text-xs text-blue-100">{team.bankBalance.toLocaleString()}€ + {(team.fleet * marketShipPrice).toLocaleString()}€ ({shipCount(team.fleet)})</div>
                                     </div>
                                 </div>
                             ))}
@@ -268,7 +272,7 @@ function EndPage({ gameState, onRestart }) {
                                 <div className="flex items-start gap-2 bg-red-500/10 rounded-lg p-2.5">
                                     <div>
                                         <div className="font-bold text-xs">Lowest Fish Stock</div>
-                                        <div className="text-blue-300 text-xs">Round {niedrigsterBestand.runde}: only {niedrigsterBestand.wert.toLocaleString()} fish</div>
+                                        <div className="text-blue-100 text-xs">Round {niedrigsterBestand.runde}: only {niedrigsterBestand.wert.toLocaleString()} fish</div>
                                     </div>
                                 </div>
                             )}
@@ -276,7 +280,7 @@ function EndPage({ gameState, onRestart }) {
                                 <div className="flex items-start gap-2 bg-red-500/20 rounded-lg p-2.5">
                                     <div>
                                         <div className="font-bold text-xs">Fishery Collapsed</div>
-                                        <div className="text-blue-300 text-xs">
+                                        <div className="text-blue-100 text-xs">
                                             Round {kollapsRunde}: stock fell below {kollapsGrenze.toLocaleString()} fish (1 % of capacity)
                                             {!kollabiert && ` – recovered to ${Math.max(0, gameState.fischbestand).toLocaleString()} by the end`}
                                         </div>
@@ -288,13 +292,13 @@ function EndPage({ gameState, onRestart }) {
                                     <div className="flex items-start gap-2 bg-orange-500/10 rounded-lg p-2.5">
                                         <div>
                                             <div className="font-bold text-xs">Largest Single Decline</div>
-                                            <div className="text-blue-300 text-xs">Round {groessterEinzelAbfall.runde}: −{groessterEinzelAbfall.delta.toLocaleString()} fish in one round</div>
+                                            <div className="text-blue-100 text-xs">Round {groessterEinzelAbfall.runde}: −{groessterEinzelAbfall.delta.toLocaleString()} fish in one round</div>
                                         </div>
                                     </div>
                                 ) : (
                                     <div className="flex items-start gap-2 bg-blue-500/10 rounded-lg p-2.5">
                                         <div>
-                                            <div className="text-blue-300 text-xs">Stock remained stable – no critical decline recorded</div>
+                                            <div className="text-blue-100 text-xs">Stock remained stable – no critical decline recorded</div>
                                         </div>
                                     </div>
                                 )
@@ -303,7 +307,7 @@ function EndPage({ gameState, onRestart }) {
                                 <div className={`flex items-start gap-2 ${groessterGewinnVerlust.betrag >= 0 ? 'bg-green-500/10' : 'bg-red-500/10'} rounded-lg p-2.5`}>
                                     <div>
                                         <div className="font-bold text-xs">Biggest Single {groessterGewinnVerlust.betrag >= 0 ? 'Profit' : 'Loss'}</div>
-                                        <div className="text-blue-300 text-xs flex items-center gap-1.5 flex-wrap">
+                                        <div className="text-blue-100 text-xs flex items-center gap-1.5 flex-wrap">
                                             <span>Round {groessterGewinnVerlust.runde}:</span>
                                             <TeamDot farbe={groessterGewinnVerlust.farbe} />
                                             <span>{groessterGewinnVerlust.team} {groessterGewinnVerlust.betrag >= 0 ? 'gained' : 'lost'} {Math.abs(groessterGewinnVerlust.betrag).toLocaleString()}€ in one round</span>
@@ -315,7 +319,7 @@ function EndPage({ gameState, onRestart }) {
                                 <div className="flex items-start gap-2 bg-yellow-500/10 rounded-lg p-2.5">
                                     <div>
                                         <div className="font-bold text-xs">Auctions this game</div>
-                                        <div className="text-blue-300 text-xs">
+                                        <div className="text-blue-100 text-xs">
                                             {(() => {
                                                 // preis = price of the whole lot → average per ship = Σ preis / Σ ships
                                                 const ships = gameState.auctionHistory.reduce((n, e) => n + (e.ships || 1), 0)
@@ -329,7 +333,7 @@ function EndPage({ gameState, onRestart }) {
                             <div className="flex items-start gap-2 bg-blue-500/10 rounded-lg p-2.5">
                                 <div>
                                     <div className="font-bold text-xs">Final Status</div>
-                                    <div className="text-blue-300 text-xs">
+                                    <div className="text-blue-100 text-xs">
                                         {Math.max(0, gameState.fischbestand).toLocaleString()} fish – {kollabiert ? `collapsed (below ${kollapsGrenze} fish = 1 % of capacity)` : gameState.fischbestand >= maxFisch * 0.5 ? 'sustained' : 'low'}
                                     </div>
                                 </div>
@@ -343,7 +347,7 @@ function EndPage({ gameState, onRestart }) {
                 <div className="flex flex-col gap-3 min-h-0">
                     <div className="flex-1 bg-white/10 rounded-xl p-4">
                         <h2 className="font-bold text-sm mb-1">Fish Stock &amp; Net Worth</h2>
-                        <p className="text-blue-300 text-xs">No round was completed, so there is no history to show.</p>
+                        <p className="text-blue-100 text-xs">No round was completed, so there is no history to show.</p>
                     </div>
                 </div>
                 ) : (
@@ -351,7 +355,7 @@ function EndPage({ gameState, onRestart }) {
 
                     <div className="flex-1 min-h-80 bg-white/10 rounded-xl p-4 flex flex-col">
                         <h2 className="flex-none font-bold text-sm mb-1">Fish Stock &amp; Net Worth</h2>
-                        <p className="flex-none text-blue-300 text-xs mb-2">History over all rounds</p>
+                        <p className="flex-none text-blue-100 text-xs mb-2">History over all rounds</p>
                         <div className="flex-1 min-h-0">
                             {(() => {
                                 const finalFisch = Math.max(0, gameState.fischbestand)
@@ -363,14 +367,14 @@ function EndPage({ gameState, onRestart }) {
                             <ResponsiveContainer width="100%" height="100%">
                                 <LineChart data={chartData} margin={{ top: 5, right: 10, left: -10, bottom: 0 }}>
                                     <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
-                                    <XAxis dataKey="runde" stroke="rgba(255,255,255,0.5)" tick={{ fontSize: 10 }} />
-                                    <YAxis yAxisId="left" domain={[0, maxFisch]} stroke="#14b8a6" tickFormatter={v => v >= 1000 ? `${Math.round(v / 1000)}k` : v} tick={{ fontSize: 10 }} width={35} />
-                                    <YAxis yAxisId="right" orientation="right" stroke="rgba(255,255,255,0.3)" tickFormatter={v => `${Math.round(v / 1000)}k`} tick={{ fontSize: 10 }} width={38} />
+                                    <XAxis dataKey="runde" stroke="rgba(255,255,255,0.5)" tick={END_TICK} />
+                                    <YAxis yAxisId="left" domain={[0, maxFisch]} stroke="#14b8a6" tickFormatter={v => v >= 1000 ? `${Math.round(v / 1000)}k` : v} tick={END_TICK} width={35} />
+                                    <YAxis yAxisId="right" orientation="right" stroke="rgba(255,255,255,0.3)" tickFormatter={v => `${Math.round(v / 1000)}k`} tick={END_TICK} width={38} />
                                     <Tooltip
                                         contentStyle={{ backgroundColor: '#1e3a8a', border: 'none', borderRadius: '8px', fontSize: 11 }}
                                         formatter={(value, name) => name === 'Fish Stock' ? [`${value.toLocaleString()} fish`, name] : [`${value.toLocaleString()}€`, name]}
                                     />
-                                    <Legend wrapperStyle={{ color: 'rgba(255,255,255,0.7)', fontSize: 11 }} />
+                                    <Legend wrapperStyle={{ fontSize: 11 }} formatter={legendText} />
                                     <Line yAxisId="left" type="monotone" dataKey="fischbestand" stroke="#14b8a6" strokeWidth={2} name="Fish Stock" dot={false} />
                                     {teams.map((team) => (
                                         <Line
@@ -401,8 +405,8 @@ function EndPage({ gameState, onRestart }) {
                             <ResponsiveContainer width="100%" height="100%">
                                 <BarChart data={netWorthDaten} margin={{ top: 2, right: 10, left: -10, bottom: 0 }}>
                                     <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
-                                    <XAxis dataKey="name" stroke="rgba(255,255,255,0.5)" tick={{ fontSize: 10 }} />
-                                    <YAxis stroke="rgba(255,255,255,0.5)" tickFormatter={v => v >= 1000 ? `${Math.round(v / 1000)}k` : String(v)} tick={{ fontSize: 10 }} width={35} domain={[0, niceMax]} ticks={niceBarTicks} />
+                                    <XAxis dataKey="name" stroke="rgba(255,255,255,0.5)" tick={END_TICK} />
+                                    <YAxis stroke="rgba(255,255,255,0.5)" tickFormatter={v => v >= 1000 ? `${Math.round(v / 1000)}k` : String(v)} tick={END_TICK} width={35} domain={[0, niceMax]} ticks={niceBarTicks} />
                                     <Tooltip contentStyle={{ backgroundColor: '#1e3a8a', border: 'none', borderRadius: '8px', fontSize: 11 }} formatter={v => [`${v.toLocaleString()}€`, 'Net Worth']} />
                                     <Bar dataKey="Net Worth" radius={[3, 3, 0, 0]}>
                                         {netWorthDaten.map((entry, i) => (
@@ -426,7 +430,7 @@ function EndPage({ gameState, onRestart }) {
                             {kollabiert && (
                                 <div className="bg-red-500/20 rounded-xl p-3">
                                     <div className="font-bold text-sm mb-1">Tragedy of the Commons</div>
-                                    <p className="text-xs text-blue-200">
+                                    <p className="text-xs text-blue-100">
                                         Each team acted rationally for itself – but together the resource was destroyed.
                                         This is exactly what Garrett Hardin described in 1968.
                                     </p>
@@ -435,7 +439,7 @@ function EndPage({ gameState, onRestart }) {
                             {!kollabiert && kollapsRunde != null && (
                                 <div className="bg-orange-500/20 rounded-xl p-3">
                                     <div className="font-bold text-sm mb-1">Collapsed, Then Recovering</div>
-                                    <p className="text-xs text-blue-200">
+                                    <p className="text-xs text-blue-100">
                                         The stock fell below 1 % of capacity in round {kollapsRunde} and only grew back slowly.
                                         A depleted fishery needs many years to recover, even with little fishing.
                                     </p>
@@ -444,21 +448,21 @@ function EndPage({ gameState, onRestart }) {
                             {!kollabiert && kollapsRunde == null && (
                                 <div className="bg-green-500/20 rounded-xl p-3">
                                     <div className="font-bold text-sm mb-1">Sustainably Managed</div>
-                                    <p className="text-xs text-blue-200">
+                                    <p className="text-xs text-blue-100">
                                         The fish stock was preserved. Coordination and restraint prevent collapse.
                                     </p>
                                 </div>
                             )}
                             <div className="bg-white/10 rounded-xl p-3">
                                 <div className="font-bold text-sm mb-1">Elinor Ostrom (1990)</div>
-                                <p className="text-xs text-blue-200">
+                                <p className="text-xs text-blue-100">
                                     Nobel laureate: communities can prevent collapse through local governance rules –
                                     without privatization or state control.
                                 </p>
                             </div>
                             <div className="bg-white/10 rounded-xl p-3">
                                 <div className="font-bold text-sm mb-1">Feedback Delay</div>
-                                <p className="text-xs text-blue-200">
+                                <p className="text-xs text-blue-100">
                                     The true fish stock was never fully visible. Only declining catches
                                     signaled the problem – often too late.
                                 </p>
@@ -469,7 +473,7 @@ function EndPage({ gameState, onRestart }) {
                     <div className="flex-none">
                         <button
                             onClick={onRestart}
-                            className="w-full bg-green-500 hover:bg-green-400 font-bold py-4 rounded-xl text-lg transition-colors"
+                            className="w-full bg-green-700 hover:bg-green-600 font-bold py-4 rounded-xl text-lg transition-colors"
                         >
                             Play Again
                         </button>

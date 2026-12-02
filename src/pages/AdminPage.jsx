@@ -15,7 +15,7 @@ const PERSONALITY_LABEL = { gierig: 'Greedy', kooperativ: 'Cooperative', rationa
 function Section({ title, children }) {
   return (
     <div className="bg-white/5 border border-white/10 rounded-xl px-4 pt-4 pb-1">
-      <h3 className="text-xs font-bold text-blue-400 uppercase tracking-wider mb-1">{title}</h3>
+      <h3 className="text-xs font-bold text-blue-200 uppercase tracking-wider mb-1">{title}</h3>
       <div className="divide-y divide-white/[0.06]">{children}</div>
     </div>
   )
@@ -27,7 +27,7 @@ function Row({ label, hint, children }) {
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 py-3">
       <div className="flex-1 min-w-0">
         <div className="text-sm font-medium text-white leading-tight">{label}</div>
-        {hint && <div className="text-xs text-blue-500 mt-0.5">{hint}</div>}
+        {hint && <div className="text-xs text-blue-200 mt-0.5">{hint}</div>}
       </div>
       <div className="sm:flex-none">{children}</div>
     </div>
@@ -37,7 +37,7 @@ function Row({ label, hint, children }) {
 function NumInput({ value, onChange, min, max, step = 1, prefix = '', suffix = '' }) {
   return (
     <div className="flex items-center gap-1.5">
-      {prefix && <span className="text-blue-300 text-xs">{prefix}</span>}
+      {prefix && <span className="text-blue-200 text-xs">{prefix}</span>}
       <input
         type="number"
         value={value}
@@ -50,7 +50,7 @@ function NumInput({ value, onChange, min, max, step = 1, prefix = '', suffix = '
         step={step}
         className="w-24 min-h-11 bg-white/10 border border-white/20 rounded-lg px-2 py-1.5 text-white text-sm text-right focus:outline-none focus:border-blue-400 transition-colors"
       />
-      {suffix && <span className="text-blue-300 text-xs">{suffix}</span>}
+      {suffix && <span className="text-blue-200 text-xs">{suffix}</span>}
     </div>
   )
 }
@@ -66,7 +66,7 @@ function BtnGroup({ value, options, onChange }) {
           title={opt.title}
           className={`disabled:opacity-30 disabled:cursor-not-allowed px-2.5 py-1.5 min-h-11 min-w-11 rounded-lg text-xs font-bold transition-colors ${
             value === opt.value
-              ? (opt.activeClass ?? 'bg-green-500 text-white')
+              ? (opt.activeClass ?? 'bg-green-700 text-white')
               : 'bg-white/10 hover:bg-white/20 text-blue-200'
           }`}
         >
@@ -124,19 +124,19 @@ export default function AdminPage({ onBack, onSave, initialSettings, minTeams = 
           <IconGear className="w-4 h-4" />
           <div>
             <h1 className="font-bold text-sm leading-tight">Instructor Settings</h1>
-            <p className="text-blue-400 text-xs">Applied to the rooms you create on this device (and to your waiting room)</p>
+            <p className="text-blue-200 text-xs">Applied to the rooms you create on this device (and to your waiting room)</p>
           </div>
         </div>
         <div className="flex gap-2 ml-auto">
           <button
             onClick={handleReset}
-            className="px-3 py-2 min-h-11 bg-orange-500/15 hover:bg-orange-500/25 border border-orange-500/30 text-orange-300 rounded-xl text-xs font-medium transition-colors"
+            className="px-3 py-2 min-h-11 bg-orange-500/15 hover:bg-orange-500/25 border border-orange-500/30 text-orange-200 rounded-xl text-xs font-medium transition-colors"
           >
             Reset to Defaults
           </button>
           <button
             onClick={handleSave}
-            className="px-4 py-2 min-h-11 bg-green-500 hover:bg-green-400 rounded-xl text-xs font-bold transition-colors"
+            className="px-4 py-2 min-h-11 bg-green-700 hover:bg-green-600 rounded-xl text-xs font-bold transition-colors"
           >
             Save & Return
           </button>
@@ -233,8 +233,8 @@ export default function AdminPage({ onBack, onSave, initialSettings, minTeams = 
                 <BtnGroup
                   value={settings.schwierigkeitsgrad}
                   options={[
-                    {value:'leicht', label:'Easy', activeClass:'bg-green-500 text-white'},
-                    {value:'schwer', label:'Hard', activeClass:'bg-orange-500 text-white'},
+                    {value:'leicht', label:'Easy', activeClass:'bg-green-700 text-white'},
+                    {value:'schwer', label:'Hard', activeClass:'bg-orange-700 text-white'},
                   ]}
                   onChange={v => set('schwierigkeitsgrad', v)}
                 />
@@ -259,8 +259,8 @@ export default function AdminPage({ onBack, onSave, initialSettings, minTeams = 
                 <BtnGroup
                   value={settings.infoMode}
                   options={[
-                    {value:'full', label:'Full information', activeClass:'bg-green-500 text-white'},
-                    {value:'hidden', label:'Original (hidden stock)', activeClass:'bg-amber-500 text-white'},
+                    {value:'full', label:'Full information', activeClass:'bg-green-700 text-white'},
+                    {value:'hidden', label:'Original (hidden stock)', activeClass:'bg-amber-700 text-white'},
                   ]}
                   onChange={v => set('infoMode', v)}
                 />

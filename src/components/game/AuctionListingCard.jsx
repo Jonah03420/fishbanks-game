@@ -38,10 +38,10 @@ export default function AuctionListingCard({ listing, mySlotIndex, myBalance, so
     if (listing.status === 'sold') {
         return (
             <div className="bg-green-900/30 border border-green-400/30 rounded-lg p-3">
-                <div className="text-xs text-blue-300 mb-1 flex items-center gap-1.5">
+                <div className="text-xs text-blue-200 mb-1 flex items-center gap-1.5">
                     <TeamDot farbe={listing.sellerFarbe} />{listing.sellerName} — {shipsLabel(listing.ships)}, asking {lotPrice(listing.ships, listing.askingPrice)}
                 </div>
-                <div className="text-sm font-bold text-green-300 flex items-center gap-1.5">
+                <div className="text-sm font-bold text-green-200 flex items-center gap-1.5">
                     <IconCheck className="w-3.5 h-3.5" /> Sold to {listing.resolution?.buyerName} for {lotPrice(listing.ships, listing.resolution?.price)}
                 </div>
             </div>
@@ -51,10 +51,10 @@ export default function AuctionListingCard({ listing, mySlotIndex, myBalance, so
     if (listing.status === 'returned') {
         return (
             <div className="bg-white/5 border border-white/10 rounded-lg p-3 opacity-60">
-                <div className="text-xs text-blue-300 mb-1">
+                <div className="text-xs text-blue-200 mb-1">
                     {listing.sellerFarbe} {listing.sellerName} — {shipsLabel(listing.ships)}, asking {lotPrice(listing.ships, listing.askingPrice)}
                 </div>
-                <div className="text-sm text-blue-400">↩️ No bids — ship returned to seller</div>
+                <div className="text-sm text-blue-200">↩️ No bids — ship returned to seller</div>
             </div>
         )
     }
@@ -66,37 +66,37 @@ export default function AuctionListingCard({ listing, mySlotIndex, myBalance, so
                     <div className="text-xs font-bold text-white">
                         {listing.sellerFarbe} {listing.sellerName} — {shipCount(listing.ships)}
                     </div>
-                    <div className="text-xs text-blue-300">asking {lotPrice(listing.ships, listing.askingPrice)}</div>
+                    <div className="text-xs text-blue-200">asking {lotPrice(listing.ships, listing.askingPrice)}</div>
                 </div>
                 <div className="shrink-0 ml-2">
                     {isSeller && !hasBid && (
                         <button
                             onClick={() => socket.emit('cancel-listing', { roomCode, listingId: listing.id })}
-                            className="text-xs bg-red-500/20 hover:bg-red-500/40 border border-red-400/30 px-2 py-0.5 max-sm:min-h-11 max-sm:min-w-11 rounded transition-colors text-red-300"
+                            className="text-xs bg-red-500/20 hover:bg-red-500/40 border border-red-400/30 px-2 py-0.5 max-sm:min-h-11 max-sm:min-w-11 rounded transition-colors text-red-200"
                         >
                             Cancel
                         </button>
                     )}
-                    {isSeller && hasBid && <span className="text-xs text-blue-400 bg-white/10 px-2 py-0.5 rounded">Your listing</span>}
-                    {!isSeller && isWinning && <span className="text-xs text-green-300 bg-green-900/40 px-2 py-0.5 rounded flex items-center gap-1"><IconTrophy className="w-3 h-3" />Winning</span>}
-                    {!isSeller && hasBid && !isWinning && <span className="text-xs text-red-300 bg-red-900/30 px-2 py-0.5 rounded flex items-center gap-1"><IconAlertTriangle className="w-3 h-3" />Outbid</span>}
-                    {!isSeller && !hasBid && !isPassed && <span className="text-xs text-blue-500">No bids yet</span>}
-                    {!isSeller && isPassed && !hasBid && <span className="text-xs text-blue-500">Passed</span>}
+                    {isSeller && hasBid && <span className="text-xs text-blue-200 bg-white/10 px-2 py-0.5 rounded">Your listing</span>}
+                    {!isSeller && isWinning && <span className="text-xs text-green-200 bg-green-900/40 px-2 py-0.5 rounded flex items-center gap-1"><IconTrophy className="w-3 h-3" />Winning</span>}
+                    {!isSeller && hasBid && !isWinning && <span className="text-xs text-red-200 bg-red-900/30 px-2 py-0.5 rounded flex items-center gap-1"><IconAlertTriangle className="w-3 h-3" />Outbid</span>}
+                    {!isSeller && !hasBid && !isPassed && <span className="text-xs text-blue-200">No bids yet</span>}
+                    {!isSeller && isPassed && !hasBid && <span className="text-xs text-blue-200">Passed</span>}
                 </div>
             </div>
 
             {hasBid && (
                 <div className="text-xs text-blue-200 mb-2">
                     Top bid: <span className="font-bold text-white">{lotPrice(listing.ships, listing.topBid)}</span>
-                    {' '}by <span className="text-blue-300">{listing.topBidderName}</span>
+                    {' '}by <span className="text-blue-200">{listing.topBidderName}</span>
                 </div>
             )}
 
             {secLeft != null && (
                 <div className="mb-2">
                     <div className="flex justify-between text-xs mb-0.5">
-                        <span className="text-blue-400">Timer</span>
-                        <span className={secLeft <= 3 ? 'text-red-400 font-bold' : secLeft <= 6 ? 'text-yellow-400' : 'text-green-400'}>{secLeft}s</span>
+                        <span className="text-blue-200">Timer</span>
+                        <span className={secLeft <= 3 ? 'text-red-200 font-bold' : secLeft <= 6 ? 'text-yellow-400' : 'text-green-200'}>{secLeft}s</span>
                     </div>
                     <div className="w-full bg-white/10 rounded-full h-1.5 overflow-hidden">
                         <div
@@ -119,7 +119,7 @@ export default function AuctionListingCard({ listing, mySlotIndex, myBalance, so
                         onKeyDown={e => e.key === 'Enter' && placeBid()}
                         placeholder={`≥ ${minNext.toLocaleString()}€${listing.ships > 1 ? ' total' : ''}`}
                         className={`flex-1 bg-white/10 border rounded px-2 py-1 max-sm:min-h-11 text-xs min-w-0 ${
-                            (parseInt(bidInput) || 0) > maxBid ? 'border-red-400/50 text-red-300' : 'border-white/20 text-white'
+                            (parseInt(bidInput) || 0) > maxBid ? 'border-red-400/50 text-red-200' : 'border-white/20 text-white'
                         }`}
                     />
                     <button
@@ -133,7 +133,7 @@ export default function AuctionListingCard({ listing, mySlotIndex, myBalance, so
                     {!isWinning && (
                         <button
                             onClick={() => socket.emit('pass-listing', { roomCode, listingId: listing.id })}
-                            className="bg-white/10 hover:bg-white/20 border border-white/10 text-xs text-blue-400 px-3 py-1 max-sm:min-h-11 rounded transition-colors"
+                            className="bg-white/10 hover:bg-white/20 border border-white/10 text-xs text-blue-200 px-3 py-1 max-sm:min-h-11 rounded transition-colors"
                         >
                             Pass
                         </button>
@@ -141,7 +141,7 @@ export default function AuctionListingCard({ listing, mySlotIndex, myBalance, so
                 </div>
             )}
             {!isSeller && isPassed && (
-                <div className="text-xs text-blue-500 mt-1">You passed on this listing</div>
+                <div className="text-xs text-blue-200 mt-1">You passed on this listing</div>
             )}
         </div>
     )

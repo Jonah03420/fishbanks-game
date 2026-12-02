@@ -24,7 +24,7 @@ export function GameHeader({ activeTeam, submittedCount, totalPlayers, devTools,
             </div>
             {totalPlayers > 1 && (
                 <div className="order-last basis-full sm:basis-auto sm:order-none lg:absolute lg:left-1/2 lg:-translate-x-1/2 flex items-center gap-1.5">
-                    <span className="text-xs text-blue-300">Submitted:</span>
+                    <span className="text-xs text-blue-200">Submitted:</span>
                     <span className="text-sm font-bold text-white">{submittedCount} / {totalPlayers}</span>
                 </div>
             )}
@@ -78,7 +78,7 @@ export function TabBar({ activeTab, onTabChange }) {
                     className={`flex-1 sm:flex-none px-5 py-2 max-sm:min-h-11 text-sm font-medium transition-colors border-b-2 ${
                         activeTab === tab.id
                             ? 'border-cyan-400 text-white'
-                            : 'border-transparent text-blue-400 hover:text-blue-200'
+                            : 'border-transparent text-blue-200 hover:text-white'
                     }`}
                 >
                     {tab.label}

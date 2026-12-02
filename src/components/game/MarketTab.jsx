@@ -21,21 +21,21 @@ export default function MarketTab({
                 <h3 className="font-bold text-sm mb-2">Ship Market</h3>
                 <div className="grid grid-cols-2 gap-3 text-sm mb-3">
                     <div className="bg-white/5 rounded-lg p-2.5">
-                        <div className="text-xs text-blue-300 mb-0.5">Current market price</div>
+                        <div className="text-xs text-blue-200 mb-0.5">Current market price</div>
                         <div className="text-xl font-bold text-yellow-300 flex items-center gap-1.5">
                             {marketShipPrice.toLocaleString()}€
                             {prevMarketPrice != null && prevMarketPrice !== marketShipPrice && (
-                                <span className={`text-xs font-bold ${marketShipPrice > prevMarketPrice ? 'text-green-400' : 'text-red-400'}`}>
+                                <span className={`text-xs font-bold ${marketShipPrice > prevMarketPrice ? 'text-green-200' : 'text-red-200'}`}>
                                     {marketShipPrice > prevMarketPrice ? '↑' : '↓'} {Math.abs(marketShipPrice - prevMarketPrice).toLocaleString()}€
                                 </span>
                             )}
                         </div>
-                        <div className="text-xs text-blue-400 mt-0.5">per ship · buy or sell instantly</div>
+                        <div className="text-xs text-blue-200 mt-0.5">per ship · buy or sell instantly</div>
                     </div>
                     <div className="bg-white/5 rounded-lg p-2.5">
-                        <div className="text-xs text-blue-300 mb-0.5">New ship (shipyard)</div>
-                        <div className="text-xl font-bold text-blue-300">{newShipPrice.toLocaleString()}€</div>
-                        <div className="text-xs text-blue-400 mt-0.5">{newShipPrice.toLocaleString()}€ each · arrives next round</div>
+                        <div className="text-xs text-blue-200 mb-0.5">New ship (shipyard)</div>
+                        <div className="text-xl font-bold text-blue-200">{newShipPrice.toLocaleString()}€</div>
+                        <div className="text-xs text-blue-200 mt-0.5">{newShipPrice.toLocaleString()}€ each · arrives next round</div>
                     </div>
                 </div>
                 {activeTeam && (
@@ -58,10 +58,10 @@ export default function MarketTab({
                             distressSalePrice={distressSalePrice}
                         />
 
-                        <div className="text-xs text-blue-400 space-y-0.5">
+                        <div className="text-xs text-blue-200 space-y-0.5">
                             <div>Max order this round: <span className="text-white font-medium">{shipCount(Math.ceil(activeTeam.fleet / 2))}</span> (½ of your fleet of {activeTeam.fleet})</div>
                             {(activeTeam.shipsInDelivery || 0) > 0 && (
-                                <div className="text-green-400">{shipCount(activeTeam.shipsInDelivery)} from your order arriving this round</div>
+                                <div className="text-green-200">{shipCount(activeTeam.shipsInDelivery)} from your order arriving this round</div>
                             )}
                         </div>
                     </>

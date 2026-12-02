@@ -19,7 +19,7 @@ export default function ReportsTab({ gameState, activeSlot, showOtherCatches, ma
 
             {/* Left column: Annual Report */}
             <div className="flex-1 flex flex-col gap-3 min-w-0">
-                <h3 className="text-xs font-medium text-blue-400 uppercase tracking-wide mb-1">Annual Report</h3>
+                <h3 className="text-xs font-medium text-blue-200 uppercase tracking-wide mb-1">Annual Report</h3>
                     {visibleSlots.map(slot => (
                         <AnnualReport key={slot} team={gameState.teams[slot]} slot={slot} verlauf={gameState.verlauf} />
                     ))}
@@ -32,7 +32,7 @@ export default function ReportsTab({ gameState, activeSlot, showOtherCatches, ma
             {/* Right column: Graph + Fishery Data */}
             <div className="w-full lg:w-[32%] lg:flex-none flex flex-col gap-3 min-w-0">
 
-                <h3 className="text-xs font-medium text-blue-400 uppercase tracking-wide mb-1">Fishery Report</h3>
+                <h3 className="text-xs font-medium text-blue-200 uppercase tracking-wide mb-1">Fishery Report</h3>
 
                 {/* FishGraph — component has its own bg-white/10 rounded-xl */}
                 <div className="h-60 sm:h-[300px]">
@@ -86,7 +86,7 @@ function AnnualReport({ team, slot, verlauf }) {
                 <TeamDot farbe={team.farbe} />
                 <span className="font-bold text-sm">{team.name}</span>
                 {team.istKI && (
-                    <span className="text-xs text-blue-300 bg-blue-500/15 px-1.5 py-0.5 rounded">
+                    <span className="text-xs text-blue-200 bg-blue-500/15 px-1.5 py-0.5 rounded">
                         AI · {team.aiDifficulty === 'hard' ? 'Hard' : 'Easy'}
                     </span>
                 )}
@@ -94,7 +94,7 @@ function AnnualReport({ team, slot, verlauf }) {
             <div className="overflow-x-auto">
                 <table className="w-full text-xs border-collapse whitespace-nowrap">
                     <thead>
-                        <tr className="text-blue-400 border-b border-white/10">
+                        <tr className="text-blue-200 border-b border-white/10">
                             <th className="text-left py-1 pr-2 font-medium">Rnd</th>
                             <th className="text-right py-1 px-1 font-medium">Catch</th>
                             <th className="text-right py-1 px-1 font-medium">Revenue</th>
@@ -108,25 +108,25 @@ function AnnualReport({ team, slot, verlauf }) {
                     <tbody>
                         {rows.map((r, i) => (
                             <tr key={i} className={`border-b border-white/5 ${i % 2 !== 0 ? 'bg-white/5' : ''}`}>
-                                <td className="py-0.5 pr-2 text-blue-400">{r.isStart ? 'Start' : r.runde}</td>
+                                <td className="py-0.5 pr-2 text-blue-200">{r.isStart ? 'Start' : r.runde}</td>
                                 <td className="py-0.5 px-1 text-right">{r.isStart ? '—' : (r.fang || 0)}</td>
-                                <td className="py-0.5 px-1 text-right text-green-400">{r.isStart ? '—' : `+${(r.fishRevenue || 0).toLocaleString()}€`}</td>
+                                <td className="py-0.5 px-1 text-right text-green-200">{r.isStart ? '—' : `+${(r.fishRevenue || 0).toLocaleString()}€`}</td>
                                 <td className="py-0.5 px-1 text-right">
                                     {r.isStart ? '—' : (() => {
                                         const net = marketNet(r)
-                                        return net === 0 ? <span className="text-blue-600">—</span>
-                                            : <span className={net > 0 ? 'text-green-400' : 'text-red-400'}>{net > 0 ? '+' : ''}{net.toLocaleString()}€</span>
+                                        return net === 0 ? <span className="text-blue-200">—</span>
+                                            : <span className={net > 0 ? 'text-green-200' : 'text-red-200'}>{net > 0 ? '+' : ''}{net.toLocaleString()}€</span>
                                     })()}
                                 </td>
-                                <td className="py-0.5 px-1 text-right text-red-400">{r.isStart ? '—' : `−${(r.opCosts || 0).toLocaleString()}€`}</td>
+                                <td className="py-0.5 px-1 text-right text-red-200">{r.isStart ? '—' : `−${(r.opCosts || 0).toLocaleString()}€`}</td>
                                 <td className="py-0.5 px-1 text-right">
                                     {r.isStart ? '—' : (
-                                        <span className={(r.zinsen || 0) >= 0 ? 'text-green-400' : 'text-red-400'}>
+                                        <span className={(r.zinsen || 0) >= 0 ? 'text-green-200' : 'text-red-200'}>
                                             {(r.zinsen || 0) >= 0 ? '+' : ''}{(r.zinsen || 0).toLocaleString()}€
                                         </span>
                                     )}
                                 </td>
-                                <td className="py-0.5 px-1 text-right text-red-400">
+                                <td className="py-0.5 px-1 text-right text-red-200">
                                     {r.isStart ? '—' : ((r.orderCost || 0) > 0 ? `−${(r.orderCost || 0).toLocaleString()}€` : '—')}
                                 </td>
                                 <td className="py-0.5 pl-1 text-right font-bold">{(r.finalBalance ?? r.balance ?? 0).toLocaleString()}€</td>
@@ -136,11 +136,11 @@ function AnnualReport({ team, slot, verlauf }) {
                             <tr className="border-t border-white/20 font-bold text-blue-200 bg-white/5">
                                 <td className="py-1 pr-2">Total</td>
                                 <td className="py-1 px-1 text-right">{totCatch}</td>
-                                <td className="py-1 px-1 text-right text-green-400">+{totRev.toLocaleString()}€</td>
-                                <td className={`py-1 px-1 text-right ${totMarket >= 0 ? 'text-green-400' : 'text-red-400'}`}>{totMarket >= 0 ? '+' : ''}{totMarket.toLocaleString()}€</td>
-                                <td className="py-1 px-1 text-right text-red-400">−{totOp.toLocaleString()}€</td>
+                                <td className="py-1 px-1 text-right text-green-200">+{totRev.toLocaleString()}€</td>
+                                <td className={`py-1 px-1 text-right ${totMarket >= 0 ? 'text-green-200' : 'text-red-200'}`}>{totMarket >= 0 ? '+' : ''}{totMarket.toLocaleString()}€</td>
+                                <td className="py-1 px-1 text-right text-red-200">−{totOp.toLocaleString()}€</td>
                                 <td className="py-1 px-1 text-right">{totInt >= 0 ? '+' : ''}{totInt.toLocaleString()}€</td>
-                                <td className="py-1 px-1 text-right text-red-400">−{totOrd.toLocaleString()}€</td>
+                                <td className="py-1 px-1 text-right text-red-200">−{totOrd.toLocaleString()}€</td>
                                 <td className="py-1 pl-1 text-right">{team.bankBalance.toLocaleString()}€</td>
                             </tr>
                         )}
@@ -158,14 +158,14 @@ function FisheryDataTable({ gameState, hidden }) {
         <div className="bg-white/10 rounded-xl p-3">
             <h3 className="font-bold text-sm mb-2">Fishery Data</h3>
             {hidden ? (
-                <p className="text-sm text-blue-400">Stock, total catch and growth: hidden until the end of the game. Your own catch per ship (chart below) is your signal.</p>
+                <p className="text-sm text-blue-200">Stock, total catch and growth: hidden until the end of the game. Your own catch per ship (chart below) is your signal.</p>
             ) : gameState.verlauf.length === 0 ? (
-                <p className="text-sm text-blue-400">No data yet – complete the first round.</p>
+                <p className="text-sm text-blue-200">No data yet – complete the first round.</p>
             ) : (
                 <div className="overflow-x-auto">
                 <table className="w-full text-sm border-collapse whitespace-nowrap">
                     <thead>
-                        <tr className="text-blue-400 border-b border-white/10">
+                        <tr className="text-blue-200 border-b border-white/10">
                             <th className="text-left py-1.5 pr-3 font-medium">Rnd</th>
                             <th className="text-right py-1.5 px-2 font-medium">Stock</th>
                             <th className="text-right py-1.5 px-2 font-medium">Catch</th>
@@ -173,7 +173,7 @@ function FisheryDataTable({ gameState, hidden }) {
                         </tr>
                     </thead>
                     <tbody>
-                        <tr className="border-b border-white/5 text-blue-500">
+                        <tr className="border-b border-white/5 text-blue-200">
                             <td className="py-1 pr-3">Start</td>
                             <td className="py-1 px-2 text-right">{(gameState.params?.startingFishStock ?? GAME_CONFIG.startFischbestand).toLocaleString()}</td>
                             <td className="py-1 px-2 text-right">—</td>
@@ -186,10 +186,10 @@ function FisheryDataTable({ gameState, hidden }) {
                             const growth = fishAfter - (v.fischbestand ?? 0) + (v.gesamtFang ?? 0)
                             return (
                                 <tr key={i} className={`border-b border-white/5 ${i % 2 !== 0 ? 'bg-white/5' : ''}`}>
-                                    <td className="py-1 pr-3 text-blue-400">{v.runde}</td>
+                                    <td className="py-1 pr-3 text-blue-200">{v.runde}</td>
                                     <td className="py-1 px-2 text-right">{(v.fischbestand ?? 0).toLocaleString()}</td>
-                                    <td className="py-1 px-2 text-right text-red-300">{(v.gesamtFang ?? 0).toLocaleString()}</td>
-                                    <td className={`py-1 pl-2 text-right ${growth >= 0 ? 'text-green-300' : 'text-red-300'}`}>
+                                    <td className="py-1 px-2 text-right text-red-200">{(v.gesamtFang ?? 0).toLocaleString()}</td>
+                                    <td className={`py-1 pl-2 text-right ${growth >= 0 ? 'text-green-200' : 'text-red-200'}`}>
                                         {growth >= 0 ? '+' : ''}{growth.toLocaleString()}
                                     </td>
                                 </tr>

@@ -105,7 +105,7 @@ function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, init
     return (
         // Page scrolls normally; overflow-x-clip (not hidden) keeps the sticky
         // Confirm button on phones working
-        <div className="w-full min-h-dvh bg-gradient-to-br from-blue-800 to-blue-950 text-white flex flex-col relative overflow-x-clip">
+        <div className="w-full min-h-dvh bg-gradient-to-br from-blue-900 to-blue-950 text-white flex flex-col relative overflow-x-clip">
             <div className="absolute top-0 left-1/4 w-[500px] h-[500px] bg-cyan-400/[0.07] rounded-full blur-3xl pointer-events-none" />
             <div className="absolute bottom-1/3 right-1/4 w-80 h-80 bg-blue-300/[0.06] rounded-full blur-2xl pointer-events-none" />
 

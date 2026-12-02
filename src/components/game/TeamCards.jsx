@@ -4,7 +4,7 @@ import TeamDot from '../TeamDot'
 
 // Shows a euro amount, or "hidden" when the server withheld it (null:
 // another team's balance / net worth in the 'Original' information mode)
-const euroOrHidden = v => v == null ? <span className="text-blue-400">hidden</span> : `${v.toLocaleString()}€`
+const euroOrHidden = v => v == null ? <span className="text-blue-200">hidden</span> : `${v.toLocaleString()}€`
 
 // Team cards (Dashboard tab): 2 per row on phones, 3 on tablets, one row on
 // desktop; auto-rows-fr gives every card the same height.
@@ -36,7 +36,7 @@ export default function TeamCards({ teams, activeSlot, marketShipPrice, runde })
                             <span className="text-xs opacity-70 shrink-0 ml-1 inline-flex items-center">
                                 {team.istKI ? (
                                     team.disconnectedHuman
-                                        ? <IconPlug className="w-3 h-3 text-orange-400" />
+                                        ? <IconPlug className="w-3 h-3 text-orange-200" />
                                         : <IconRobot className="w-3 h-3" />
                                 ) : isActive ? (
                                     <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
@@ -48,18 +48,18 @@ export default function TeamCards({ teams, activeSlot, marketShipPrice, runde })
                         {team.istKI && (
                             <div className="text-xs mb-1">
                                 {team.disconnectedHuman
-                                    ? <span className="text-orange-400">Disconnected · AI playing</span>
-                                    : <span className="text-blue-500">{team.aiDifficulty === 'hard' ? 'Hard AI' : 'Easy AI'}</span>
+                                    ? <span className="text-orange-200">Disconnected · AI playing</span>
+                                    : <span className="text-blue-200">{team.aiDifficulty === 'hard' ? 'Hard AI' : 'Easy AI'}</span>
                                 }
                             </div>
                         )}
                         <div className="text-xs space-y-0.5 mb-1">
                             <div className="flex flex-wrap justify-between gap-x-1">
-                                <span className="text-blue-300">Balance</span>
+                                <span className="text-blue-200">Balance</span>
                                 <span className="text-white ml-auto">{euroOrHidden(team.bankBalance)}</span>
                             </div>
                             <div className="flex flex-wrap justify-between gap-x-1">
-                                <span className="text-blue-300">Fleet</span>
+                                <span className="text-blue-200">Fleet</span>
                                 <span className="text-yellow-300 ml-auto">{team.fleet} × {marketShipPrice.toLocaleString()}€ = {fleetVal.toLocaleString()}€</span>
                             </div>
                             <div className="border-t border-white/20" />
@@ -69,12 +69,12 @@ export default function TeamCards({ teams, activeSlot, marketShipPrice, runde })
                             </div>
                         </div>
                         {(team.shipsInDelivery || 0) > 0 && (
-                            <div className="text-xs text-green-400 mb-0.5">+{team.shipsInDelivery} arriving next round</div>
+                            <div className="text-xs text-green-200 mb-0.5">+{team.shipsInDelivery} arriving next round</div>
                         )}
                         {rs && (
-                            <div className="text-xs border-t border-white/10 pt-0.5 mt-0.5 text-blue-400">
+                            <div className="text-xs border-t border-white/10 pt-0.5 mt-0.5 text-blue-200">
                                 Rnd {runde - 1}: {rs.fang} fish ·{' '}
-                                <span className={lastNetIncome >= 0 ? 'text-green-400' : 'text-red-400'}>
+                                <span className={lastNetIncome >= 0 ? 'text-green-200' : 'text-red-200'}>
                                     {lastNetIncome >= 0 ? '+' : ''}{lastNetIncome.toLocaleString()}€
                                 </span>
                             </div>
