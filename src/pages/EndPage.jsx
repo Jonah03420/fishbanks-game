@@ -2,6 +2,7 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Responsi
 import { GAME_CONFIG, berechneFischbestand, istKollabiert } from '../game/fishLogic'
 import { teamHex } from '../game/teamColors'
 import { nwKey, rsKey } from '../game/rules'
+import { rankOf } from '../game/ranking'
 import { IconMedal, IconRobot, IconTrophy } from '../components/icons'
 
 function TeamDot({ farbe }) {
@@ -63,7 +64,8 @@ function EndPage({ gameState, onRestart }) {
 
     const sortedTeams = [...teams].sort((a, b) => b.netWorth - a.netWorth)
     const spielerTeam = teams[gameState.playerIndex ?? 0]
-    const spielerRang = sortedTeams.findIndex(t => t.slot === spielerTeam.slot) + 1
+    // Same rank as in the leaderboard below (ties share a rank)
+    const spielerRang = rankOf(spielerTeam, teams)
 
     const maxFisch = gameState.params?.maxFishPopulation ?? GAME_CONFIG.maxFischbestand
     const numTeams = teams.length
@@ -177,10 +179,10 @@ function EndPage({ gameState, onRestart }) {
                     <div className="flex-none bg-white/10 rounded-xl p-4">
                         <h2 className="font-bold mb-3 text-sm">Leaderboard</h2>
                         <div className="space-y-2">
-                            {sortedTeams.map((team, index) => (
+                            {sortedTeams.map(team => ({ team, rank: rankOf(team, teams) })).map(({ team, rank }) => (
                                 <div key={team.slot} className="flex justify-between items-center bg-white/10 rounded-lg px-3 py-2 text-sm">
                                     <div className="flex items-center gap-2">
-                                        {index < 3 ? <IconMedal tier={index + 1} className="w-4 h-4" /> : <span className="text-xs text-blue-400 w-4 text-center">4.</span>}
+                                        {rank <= 3 ? <IconMedal tier={rank} className="w-4 h-4" /> : <span className="text-xs text-blue-400 w-4 text-center">{rank}.</span>}
                                         <span className="flex items-center gap-1.5"><TeamDot farbe={team.farbe} />{team.name}</span>
                                         {team.istKI && <span className="text-xs text-blue-400 flex items-center"><IconRobot className="w-3 h-3" /></span>}
                                     </div>

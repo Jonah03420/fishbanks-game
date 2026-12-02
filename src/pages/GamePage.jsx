@@ -6,6 +6,7 @@ import { teamHex } from '../game/teamColors'
 import { syncServerClock, serverNow } from '../game/serverClock'
 import { shipsLabel, lotPrice, lotLabel } from '../game/listingFormat'
 import { rsKey } from '../game/rules'
+import { rankOf, ordinal } from '../game/ranking'
 import {
     IconAlertTriangle, IconCheck, IconClipboard, IconFish, IconFishingRod,
     IconGavel, IconHourglass, IconNewspaper, IconPlug, IconRobot, IconShip,
@@ -1560,18 +1561,18 @@ function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, init
                             </div>
                             {(() => {
                                 const ranked = gameState.teams.map((t, slot) => ({ ...t, slot })).sort((a, b) => b.netWorth - a.netWorth)
-                                const RANKS = ['1st', '2nd', '3rd', '4th', '5th', '6th']
                                 return (
                                     <div className="space-y-1">
-                                        {ranked.map((team, rankIdx) => {
+                                        {ranked.map(team => {
+                                            const rank = rankOf(team, ranked)
                                             const fleetValue = team.fleet * marketShipPrice
-                                            const isLeader = rankIdx === 0
+                                            const isLeader = rank === 1
                                             const isMe = team.slot === activeSlot
                                             return (
                                                 <div key={team.slot}
                                                     className={`grid grid-cols-6 gap-x-2 text-xs rounded-lg px-3 py-1.5 items-center ${isLeader ? 'bg-yellow-500/15 border border-yellow-400/20' : 'bg-white/5'} ${isMe ? 'ring-2 ring-cyan-400/50' : ''}`}
                                                     style={isMe ? { boxShadow: `inset 0 0 0 1px ${teamHex(team.farbe)}55` } : undefined}>
-                                                    <div className={`font-bold ${isLeader ? 'text-yellow-300' : 'text-blue-500'}`}>{RANKS[rankIdx] ?? `${rankIdx + 1}th`}</div>
+                                                    <div className={`font-bold ${isLeader ? 'text-yellow-300' : 'text-blue-500'}`}>{ordinal(rank)}</div>
                                                     <div className={`flex items-center gap-1.5 font-bold truncate ${isLeader ? 'text-yellow-100' : ''}`}>
                                                         <TeamDot farbe={team.farbe} />{team.name} {team.istKI ? 'AI' : ''}
                                                         {isMe && <span className="text-[10px] font-bold text-cyan-300 bg-cyan-500/15 border border-cyan-400/30 px-1 py-0.5 rounded">You</span>}
