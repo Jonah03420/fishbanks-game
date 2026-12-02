@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Legend, BarChart, Bar, Cell } from 'recharts'
 import { GAME_CONFIG, berechneFischbestand, istKollabiert } from '../game/fishLogic'
 import { teamChartColor } from '../game/teamColors'
@@ -12,6 +13,8 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/
 import { sustainabilityScore as scoreOf, sustainabilityBand, BAND_LABEL } from '../game/sustainability'
 import TableScroll from '../components/game/TableScroll'
 import NoData from '../components/NoData'
+import { Card } from '@/components/ui/card'
+import { Progress } from '@/components/ui/progress'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 
 // Axis labels in a light colour (WCAG AA on the dark panels); the axis line keeps its stroke
@@ -19,6 +22,37 @@ const END_TICK = { fontSize: 10, fill: '#dbeafe' }
 // Charts: shadcn ChartContainer/ChartTooltip; teams in --chart-1..6, stock in teal
 const NW_CONFIG = { 'Net Worth': { label: 'Net Worth' } }
 const fishValue = v => `${v.toLocaleString()}\u00a0fish`
+
+// Confetti for the winner (optional celebration): only on the screen of a team
+// that finished 1st (shared first places included), only once per game
+// (sessionStorage), never with prefers-reduced-motion. canvas-confetti is
+// loaded on demand (own chunk). The key is stored when it fires, so React's
+// StrictMode double effect in development doesn't swallow it.
+function useWinnerConfetti(isWinner, gameKey) {
+    useEffect(() => {
+        if (!isWinner) return
+        if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+        const key = `fishbanks-confetti:${gameKey}`
+        try { if (window.sessionStorage.getItem(key)) return } catch { /* storage blocked: once per mount */ }
+        let cancelled = false
+        import('canvas-confetti').then(({ default: confetti }) => {
+            if (cancelled) return
+            try { window.sessionStorage.setItem(key, '1') } catch { /* storage blocked */ }
+            confetti({ particleCount: 140, spread: 80, origin: { y: 0.25 }, disableForReducedMotion: true })
+        }).catch(() => {})
+        return () => { cancelled = true }
+    }, [isWinner, gameKey])
+}
+
+// The end screen's panels: shadcn Card with the screen's own padding and
+// surface (size "flush" sets the card spacing to 0; its data-[size=flush]
+// classes win over the Card defaults bg-card / overflow-hidden)
+// text: font size and colour of the panel (one class each, prefixed so they
+// win over the Card's text-sm / text-card-foreground)
+const PANEL_TEXT = 'data-[size=flush]:text-base data-[size=flush]:text-white'
+function Panel({ className = '', text = PANEL_TEXT, ...props }) {
+    return <Card size="flush" className={`data-[size=flush]:[--card-spacing:0px] data-[size=flush]:overflow-visible ring-white/5 ${text} ${className}`} {...props} />
+}
 
 // Reference scenario ("conservative play"): every team sends 1 of its ships to
 // the deep sea each round. Scales with the number of teams in the game.
@@ -64,7 +98,7 @@ function HiddenStockDebrief({ verlauf, teams, maxFisch }) {
         ...Object.fromEntries(teams.map(team => [`est_${team.slot}`, { label: `${team.name} (own catch)`, color: teamChartColor(team.farbe) }])),
     }
     return (
-        <div className="h-60 bg-white/10 rounded-xl p-4 flex flex-col">
+        <Panel className="h-60 data-[size=flush]:bg-white/10 rounded-xl p-4 flex flex-col">
             <h2 className="flex-none font-bold text-sm">This Was the Real Stock</h2>
             <p className="flex-none text-blue-100 text-xs mb-1">Solid: real fish stock. Dashed: what each team could infer from its own catch per ship (unknown weather ±10 %).</p>
             <div className="flex-1 min-h-0">
@@ -91,7 +125,7 @@ function HiddenStockDebrief({ verlauf, teams, maxFisch }) {
                     </LineChart>
                 </ChartContainer>
             </div>
-        </div>
+        </Panel>
     )
 }
 
@@ -135,6 +169,9 @@ function EndPage({ gameState, onRestart }) {
     const spielerTeam = teams[gameState.playerIndex ?? 0]
     // Same rank as in the leaderboard below (ties share a rank)
     const spielerRang = rankOf(spielerTeam, teams)
+    // Confetti only on a winning team's own screen (playerIndex = this screen's team)
+    useWinnerConfetti(gameState.playerIndex != null && spielerRang === 1,
+        `${teams.map(t => `${t.name}=${t.netWorth}`).join(',')}|${gameState.verlauf.length}`)
 
     const maxFisch = gameState.params?.maxFishPopulation ?? GAME_CONFIG.maxFischbestand
     const numTeams = teams.length
@@ -174,8 +211,12 @@ function EndPage({ gameState, onRestart }) {
     })
 
     const scoreColor = { sustainable: 'text-green-200', atRisk: 'text-yellow-400', unsustainable: 'text-orange-200', collapsed: 'text-red-200' }[band]
-    const scoreBg = { sustainable: 'bg-green-500/15', atRisk: 'bg-yellow-500/15', unsustainable: 'bg-orange-500/15', collapsed: 'bg-red-500/15' }[band]
-    const scoreBarColor = { sustainable: '#22c55e', atRisk: '#f59e0b', unsustainable: '#f97316', collapsed: '#ef4444' }[band]
+    // Panel (Card) surfaces need the data-[size=flush] prefix to beat bg-card
+    const scoreBg = { sustainable: 'data-[size=flush]:bg-green-500/15', atRisk: 'data-[size=flush]:bg-yellow-500/15', unsustainable: 'data-[size=flush]:bg-orange-500/15', collapsed: 'data-[size=flush]:bg-red-500/15' }[band]
+    const scoreBarColor = {
+        sustainable: '[&>[data-slot=progress-indicator]]:bg-[#22c55e]', atRisk: '[&>[data-slot=progress-indicator]]:bg-[#f59e0b]',
+        unsustainable: '[&>[data-slot=progress-indicator]]:bg-[#f97316]', collapsed: '[&>[data-slot=progress-indicator]]:bg-[#ef4444]',
+    }[band]
     const startFisch = gameState.params?.startingFishStock ?? GAME_CONFIG.startFischbestand
 
     return (
@@ -187,7 +228,7 @@ function EndPage({ gameState, onRestart }) {
             <div className="flex-none grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
 
                 {/* Title */}
-                <div className="bg-white/10 rounded-xl px-5 py-3 flex items-center gap-4">
+                <Panel className="data-[size=flush]:flex-row data-[size=flush]:bg-white/10 rounded-xl px-5 py-3 items-center gap-4">
                     <div>
                         <h1 className="text-lg font-bold leading-tight">
                             {kollabiert ? 'Fish Stock Collapsed!' : 'Simulation Complete!'}
@@ -210,10 +251,10 @@ function EndPage({ gameState, onRestart }) {
                             <p className="text-amber-300 text-xs mt-0.5">Original mode: the stock was hidden – now revealed</p>
                         )}
                     </div>
-                </div>
+                </Panel>
 
                 {/* Winner */}
-                <div className="bg-gradient-to-br from-yellow-400/25 to-amber-600/25 border border-yellow-400/60 rounded-xl px-5 py-3 flex items-center gap-4 shadow-lg shadow-yellow-900/40">
+                <Panel className="data-[size=flush]:flex-row data-[size=flush]:bg-transparent bg-gradient-to-br from-yellow-400/25 to-amber-600/25 border border-yellow-400/60 data-[size=flush]:ring-0 rounded-xl px-5 py-3 items-center gap-4 shadow-lg shadow-yellow-900/40">
                     <div className="w-10 h-10 rounded-full bg-yellow-400/50 border border-yellow-300/60 flex items-center justify-center text-yellow-200 shrink-0">
                         <IconTrophy className="w-5 h-5" />
                     </div>
@@ -223,35 +264,38 @@ function EndPage({ gameState, onRestart }) {
                         <div className="text-yellow-100 text-sm font-bold">{winner.netWorth.toLocaleString()}&nbsp;€ Net Worth</div>
                         <div className="text-yellow-100 text-xs">{winner.bankBalance.toLocaleString()}&nbsp;€ + {(winner.fleet * marketShipPrice).toLocaleString()}&nbsp;€ ({shipCount(winner.fleet)})</div>
                     </div>
-                </div>
+                </Panel>
 
                 {/* Sustainability score */}
-                <div className={`${scoreBg} rounded-xl px-5 py-3 sm:col-span-2 lg:col-span-1`}>
+                <Panel className={`${scoreBg} rounded-xl px-5 py-3 sm:col-span-2 lg:col-span-1`}>
                     <div className="flex items-center gap-3">
                         <div className={`text-4xl font-bold shrink-0 ${scoreColor}`}>{sustainabilityScore}</div>
                         <div className="flex-1 min-w-0">
                             <div className="text-xs text-blue-100 mb-1">Sustainability Score (0–100)</div>
-                            <div className="w-full bg-white/20 rounded-full h-2 mb-1">
-                                <div className="h-2 rounded-full transition-all duration-1000" style={{ width: `${sustainabilityScore}%`, backgroundColor: scoreBarColor }} />
-                            </div>
+                            <Progress
+                                value={sustainabilityScore}
+                                aria-label={`Sustainability score ${sustainabilityScore} of 100`}
+                                className={`h-2 mb-1 bg-white/20 ${scoreBarColor} [&>[data-slot=progress-indicator]]:rounded-full [&>[data-slot=progress-indicator]]:duration-1000`}
+                            />
                             <div className={`text-xs ${scoreColor}`}>
                                 {BAND_LABEL[band]}
                             </div>
                         </div>
                     </div>
-                    <div className="grid grid-cols-2 gap-2 mt-2 text-xs text-blue-100">
-                        <div className="bg-white/10 rounded-lg px-2 py-1.5">
+                    {/* Reference comparison: own result next to the sustainable reference */}
+                    <div className="grid grid-cols-2 gap-2 mt-2 text-xs text-blue-100" aria-label="Reference comparison" role="group">
+                        <Panel text="data-[size=flush]:text-xs data-[size=flush]:text-blue-100" className="data-[size=flush]:bg-white/10 rounded-lg px-2 py-1.5">
                             <div className="text-white font-bold text-xs">Your Result</div>
                             <div>{spielerTeam.netWorth.toLocaleString()}&nbsp;€ Net Worth</div>
                             <div>Rank {spielerRang} / {numTeams}</div>
-                        </div>
-                        <div className="bg-white/10 rounded-lg px-2 py-1.5">
+                        </Panel>
+                        <Panel text="data-[size=flush]:text-xs data-[size=flush]:text-blue-100" className="data-[size=flush]:bg-white/10 rounded-lg px-2 py-1.5">
                             <div className="text-white font-bold text-xs" title={`Conservative benchmark, not an optimum: each of the ${numTeams} teams fishes with 1\u00a0ship in the deep sea every round${endedEarly ? ` (${playedRounds} rounds played)` : ''}`}>Sustainable reference (33%)</div>
                             <div>{reference.endFischbestand.toLocaleString()}&nbsp;fish</div>
                             <div>{reference.endGuthaben.toLocaleString()}&nbsp;€</div>
-                        </div>
+                        </Panel>
                     </div>
-                </div>
+                </Panel>
             </div>
 
             {/* Main 3-column section */}
@@ -260,7 +304,7 @@ function EndPage({ gameState, onRestart }) {
                 {/* Column 1: Leaderboard + Key Moments */}
                 <div className="flex flex-col gap-3 min-h-0">
 
-                    <div className="flex-none bg-white/10 rounded-xl p-4">
+                    <Panel className="flex-none data-[size=flush]:bg-white/10 rounded-xl p-4">
                         <h2 className="font-bold mb-3 text-sm">Leaderboard</h2>
                         <TableScroll>
                         <Table className="text-sm">
@@ -292,9 +336,9 @@ function EndPage({ gameState, onRestart }) {
                             </TableBody>
                         </Table>
                         </TableScroll>
-                    </div>
+                    </Panel>
 
-                    <div className="flex-1 bg-white/10 rounded-xl p-4">
+                    <Panel className="flex-1 data-[size=flush]:bg-white/10 rounded-xl p-4">
                         <h2 className="font-bold mb-3 text-sm">Key Moments</h2>
                         <div className="space-y-2">
                             {niedrigsterBestand.runde > 0 && (
@@ -368,21 +412,21 @@ function EndPage({ gameState, onRestart }) {
                                 </div>
                             </div>
                         </div>
-                    </div>
+                    </Panel>
                 </div>
 
                 {/* Column 2: Charts (none if the game ended before the first round was completed) */}
                 {noRoundsPlayed ? (
                 <div className="flex flex-col gap-3 min-h-0">
-                    <div className="flex-1 bg-white/10 rounded-xl p-4">
+                    <Panel className="flex-1 data-[size=flush]:bg-white/10 rounded-xl p-4">
                         <h2 className="font-bold text-sm mb-1">Fish Stock &amp; Net Worth</h2>
                         <NoData>No round was completed, so there is no history to show.</NoData>
-                    </div>
+                    </Panel>
                 </div>
                 ) : (
                 <div className="flex flex-col gap-3 min-h-0">
 
-                    <div className="flex-1 min-h-80 bg-white/10 rounded-xl p-4 flex flex-col">
+                    <Panel className="flex-1 min-h-80 data-[size=flush]:bg-white/10 rounded-xl p-4 flex flex-col">
                         <h2 className="flex-none font-bold text-sm mb-1">Fish Stock &amp; Net Worth</h2>
                         <p className="flex-none text-blue-100 text-xs mb-2">History over all rounds</p>
                         <div className="flex-1 min-h-0">
@@ -424,12 +468,12 @@ function EndPage({ gameState, onRestart }) {
                                 )
                             })()}
                         </div>
-                    </div>
+                    </Panel>
 
                     {stockWasHidden ? (
                         <HiddenStockDebrief verlauf={gameState.verlauf} teams={teams} maxFisch={maxFisch} />
                     ) : (
-                    <div className="h-44 bg-white/10 rounded-xl p-4 flex flex-col">
+                    <Panel className="h-44 data-[size=flush]:bg-white/10 rounded-xl p-4 flex flex-col">
                         <h2 className="flex-none font-bold text-sm mb-1">Net Worth Comparison</h2>
                         <div className="flex-1 min-h-0">
                             <ChartContainer config={NW_CONFIG} className={`aspect-auto h-full w-full ${TICK_KEEP}`}>
@@ -446,7 +490,7 @@ function EndPage({ gameState, onRestart }) {
                                 </BarChart>
                             </ChartContainer>
                         </div>
-                    </div>
+                    </Panel>
                     )}
                 </div>
                 )}
@@ -454,7 +498,7 @@ function EndPage({ gameState, onRestart }) {
                 {/* Column 3: Learning + Restart (full width on tablets) */}
                 <div className="flex flex-col gap-3 min-h-0 sm:col-span-2 lg:col-span-1">
 
-                    <div className="flex-1 bg-white/10 rounded-xl p-4 flex flex-col">
+                    <Panel className="flex-1 data-[size=flush]:bg-white/10 rounded-xl p-4 flex flex-col">
                         <h2 className="flex-none font-bold text-sm mb-3">Learning Reflection</h2>
                         <div className="flex-1 space-y-2">
                             {kollabiert && (
@@ -510,7 +554,7 @@ function EndPage({ gameState, onRestart }) {
                                 </p>
                             </div>
                         </div>
-                    </div>
+                    </Panel>
 
                     <div className="flex-none">
                         <button
