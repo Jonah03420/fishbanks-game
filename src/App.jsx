@@ -55,6 +55,19 @@ function App() {
     setPhase('start')
   }
 
+  // "Leave game" (confirmed): the server hands the team to the AI for good
+  // (voluntary leave, no rejoin); the game goes on for the others.
+  function handleLeaveGame() {
+    if (socket && roomCode) socket.emit('leave-room', { roomCode })
+    clearSession()
+    if (roomCode) forgetRoom(roomCode)
+    setGameState(null)
+    setMySlotIndex(null)
+    setRoomCode(null)
+    setRejoinWaiting(false)
+    setPhase('start')
+  }
+
   function handleOpenAdmin() {
     setAdminReturnPhase(shownPhase)
     setPhase('admin')
@@ -190,6 +203,7 @@ function App() {
           socket={socket}
           mySlotIndex={mySlotIndex}
           roomCode={roomCode}
+          onLeaveGame={handleLeaveGame}
         />
       )}
       {shownPhase === 'ended' && gameState && (

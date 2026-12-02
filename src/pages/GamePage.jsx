@@ -9,13 +9,16 @@ import { GameHeader, TabBar } from '../components/game/GameHeader'
 import DashboardTab from '../components/game/DashboardTab'
 import ReportsTab from '../components/game/ReportsTab'
 import MarketTab from '../components/game/MarketTab'
+import ConfirmDialog from '../components/game/ConfirmDialog'
 
 // Game screen (thin shell): holds the screen state, derives the display values
 // from the server state and wires the tabs together. The sections live in
 // src/components/game/, the socket events in src/hooks/useGameSocket.js and
 // the decision being prepared in src/hooks/useDecisionDraft.js.
-function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, initialWaitingForServer = false }) {
+function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, initialWaitingForServer = false, onLeaveGame }) {
     const [activeTab, setActiveTab] = useState('dashboard')
+    // Open confirmation dialog: null | 'leave'
+    const [confirmAction, setConfirmAction] = useState(null)
     // Teams are identified by slot index (never by name)
     const [selectedTeamForIncome, setSelectedTeamForIncome] = useState(() => {
         if (mySlotIndex != null && gameState.teams[mySlotIndex]) return mySlotIndex
@@ -120,12 +123,22 @@ function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, init
                 />
             )}
 
+            {confirmAction === 'leave' && (
+                <ConfirmDialog
+                    message="Leave the game? The AI will take over your team."
+                    confirmLabel="Leave game"
+                    onConfirm={() => { setConfirmAction(null); onLeaveGame() }}
+                    onCancel={() => setConfirmAction(null)}
+                />
+            )}
+
             <GameHeader
                 activeTeam={activeTeam}
                 submittedCount={submittedCount}
                 totalPlayers={totalPlayers}
                 devTools={gameState.devTools}
                 onFastForward={() => socket.emit('dev-fast-forward', { roomCode })}
+                onLeave={onLeaveGame ? () => setConfirmAction('leave') : undefined}
                 runde={gameState.runde}
                 maxRunden={maxRunden}
             />
