@@ -7,7 +7,7 @@ import { IconMedal, IconRobot, IconTrophy } from '../components/icons'
 import TeamDot from '../components/TeamDot'
 import { shipCount } from '../game/listingFormat'
 import { impliedStock } from '../game/stockSignal'
-import { legendText } from '../components/game/chartTheme'
+import { legendText, compactTick } from '../components/game/chartTheme'
 
 // Axis labels in a light colour (WCAG AA on the dark panels); the axis line keeps its stroke
 const END_TICK = { fontSize: 10, fill: '#dbeafe' }
@@ -58,7 +58,7 @@ function HiddenStockDebrief({ verlauf, teams, maxFisch }) {
                     <LineChart data={data} margin={{ top: 2, right: 10, left: -10, bottom: 0 }}>
                         <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
                         <XAxis dataKey="runde" stroke="rgba(255,255,255,0.5)" tick={END_TICK} />
-                        <YAxis domain={[0, maxFisch]} stroke="rgba(255,255,255,0.5)" tickFormatter={v => v >= 1000 ? `${Math.round(v / 1000)}k` : v} tick={END_TICK} width={35} />
+                        <YAxis domain={[0, maxFisch]} stroke="rgba(255,255,255,0.5)" tickFormatter={compactTick} tick={END_TICK} width={35} />
                         <Tooltip
                             contentStyle={{ backgroundColor: '#1e3a8a', border: 'none', borderRadius: '8px', fontSize: 11 }}
                             formatter={(value, name) => [`${value.toLocaleString()}\u00a0fish`, name]}
@@ -368,8 +368,8 @@ function EndPage({ gameState, onRestart }) {
                                 <LineChart data={chartData} margin={{ top: 5, right: 10, left: -10, bottom: 0 }}>
                                     <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
                                     <XAxis dataKey="runde" stroke="rgba(255,255,255,0.5)" tick={END_TICK} />
-                                    <YAxis yAxisId="left" domain={[0, maxFisch]} stroke="#14b8a6" tickFormatter={v => v >= 1000 ? `${Math.round(v / 1000)}k` : v} tick={END_TICK} width={35} />
-                                    <YAxis yAxisId="right" orientation="right" stroke="rgba(255,255,255,0.3)" tickFormatter={v => `${Math.round(v / 1000)}k`} tick={END_TICK} width={38} />
+                                    <YAxis yAxisId="left" domain={[0, maxFisch]} stroke="#14b8a6" tickFormatter={compactTick} tick={END_TICK} width={35} />
+                                    <YAxis yAxisId="right" orientation="right" stroke="rgba(255,255,255,0.3)" tickFormatter={compactTick} tick={END_TICK} width={38} />
                                     <Tooltip
                                         contentStyle={{ backgroundColor: '#1e3a8a', border: 'none', borderRadius: '8px', fontSize: 11 }}
                                         formatter={(value, name) => name === 'Fish Stock' ? [`${value.toLocaleString()}\u00a0fish`, name] : [`${value.toLocaleString()}\u00a0€`, name]}
@@ -406,7 +406,7 @@ function EndPage({ gameState, onRestart }) {
                                 <BarChart data={netWorthDaten} margin={{ top: 2, right: 10, left: -10, bottom: 0 }}>
                                     <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
                                     <XAxis dataKey="name" stroke="rgba(255,255,255,0.5)" tick={END_TICK} />
-                                    <YAxis stroke="rgba(255,255,255,0.5)" tickFormatter={v => v >= 1000 ? `${Math.round(v / 1000)}k` : String(v)} tick={END_TICK} width={35} domain={[0, niceMax]} ticks={niceBarTicks} />
+                                    <YAxis stroke="rgba(255,255,255,0.5)" tickFormatter={compactTick} tick={END_TICK} width={35} domain={[0, niceMax]} ticks={niceBarTicks} />
                                     <Tooltip contentStyle={{ backgroundColor: '#1e3a8a', border: 'none', borderRadius: '8px', fontSize: 11 }} formatter={v => [`${v.toLocaleString()}\u00a0€`, 'Net Worth']} />
                                     <Bar dataKey="Net Worth" radius={[3, 3, 0, 0]}>
                                         {netWorthDaten.map((entry, i) => (

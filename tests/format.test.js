@@ -1,6 +1,7 @@
 // Display helpers: singular/plural of ship counts, lot prices.
 import { describe, it, expect } from 'vitest'
 import { shipCount, shipsLabel, lotPrice, lotLabel } from '../src/game/listingFormat.js'
+import { compactTick } from '../src/components/game/chartTheme.js'
 
 const N = '\u00a0' // no-break space between number and unit
 
@@ -17,5 +18,17 @@ describe('shipCount', () => {
     expect(shipsLabel(3)).toBe(`3${N}ships`)
     expect(lotPrice(1, 600)).toBe(`${(600).toLocaleString()}${N}€`)
     expect(lotLabel(3, 600)).toBe(`3${N}ships · ${(600).toLocaleString()}${N}€ total · ${(200).toLocaleString()}${N}€/ship`)
+  })
+})
+
+describe('compactTick (chart axes)', () => {
+  it('neighbouring ticks read differently (was "1k, 1k, 1k, 0k")', () => {
+    const ticks = [0, 250, 500, 750, 1000, 1250, 1500].map(compactTick)
+    expect(ticks).toEqual(['0', '250', '500', '750', '1k', '1.25k', '1.5k'])
+    expect(new Set(ticks).size).toBe(ticks.length)
+  })
+  it('negative values and thousands', () => {
+    expect(compactTick(-1500)).toBe('−1.5k')
+    expect(compactTick(12000)).toBe('12k')
   })
 })

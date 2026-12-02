@@ -1,7 +1,7 @@
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts'
 import { rsKey } from '../../game/rules'
 import TeamDot from '../TeamDot'
-import { CHART_MARGIN, GRID_STROKE, AXIS_TICK, TOOLTIP_STYLE, LEGEND_STYLE, legendText, roundLabel } from './chartTheme'
+import { CHART_MARGIN, GRID_STROKE, AXIS_TICK, TOOLTIP_STYLE, LEGEND_STYLE, legendText, roundLabel, compactTick } from './chartTheme'
 
 const LINE_COLORS = ['#ef4444', '#f59e0b', '#22c55e', '#3b82f6', '#a855f7', '#f97316']
 
@@ -44,7 +44,7 @@ export function IncomeChart({ gameState, selectableSlots = null, selectedTeamFor
                 <BarChart data={incomeData} margin={CHART_MARGIN}>
                     <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} />
                     <XAxis dataKey="runde" tick={AXIS_TICK} />
-                    <YAxis tick={AXIS_TICK} tickFormatter={v => `${(v / 1000).toFixed(0)}k`} />
+                    <YAxis tick={AXIS_TICK} tickFormatter={compactTick} />
                     <Tooltip
                         contentStyle={TOOLTIP_STYLE}
                         formatter={(value, name) => [`${value.toLocaleString()}\u00a0€`, name]}

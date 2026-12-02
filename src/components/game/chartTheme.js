@@ -13,3 +13,8 @@ export const LEGEND_STYLE = { fontSize: 10, color: '#bedbff' }
 export const LEGEND_TEXT_COLOR = '#dbeafe'
 export const legendText = value => createElement('span', { style: { color: LEGEND_TEXT_COLOR } }, value)
 export const roundLabel = label => `Round ${label}`
+
+// Axis ticks: 950 → "950", 1,250 → "1.25k", 1,500 → "1.5k", 12,000 → "12k",
+// −1,500 → "−1.5k" (up to two decimals, so neighbouring ticks never read the same)
+const COMPACT = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 2 })
+export const compactTick = v => COMPACT.format(v).replace('K', 'k').replace('-', '−')
