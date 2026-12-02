@@ -68,7 +68,7 @@ describe('EndPage', () => {
 
   // Host ended the game early (server/round.js endGameEarly)
   const endEarly = (gs, completedRounds) => ({ ...gs, runde: completedRounds, phase: 'ende', endedEarly: { completedRounds, maxRounds: gs.maxRunden }, playerIndex: 0 })
-  const optimumOf = html => html.match(/Optimum \(33%\)<\/div><div>(.*?)<\/div><div>(.*?)<\/div>/)?.slice(1)
+  const referenceOf = html => html.match(/Sustainable reference \(33%\)<\/div><div>(.*?)<\/div><div>(.*?)<\/div>/)?.slice(1)
 
   it('shows an early end and uses only the rounds played for the reference scenario', () => {
     const gs = playRounds(3)
@@ -77,8 +77,8 @@ describe('EndPage', () => {
     expect(html).not.toContain('rounds played</p>')
     expect(html).toContain('Fish Stock &amp; Net Worth')
     const full = renderToString(<EndPage gameState={{ ...gs, phase: 'ende', playerIndex: 0 }} onRestart={() => {}} />)
-    expect(optimumOf(html)).toBeTruthy()
-    expect(optimumOf(html)).not.toEqual(optimumOf(full)) // 3 reference rounds, not 20
+    expect(referenceOf(html)).toBeTruthy()
+    expect(referenceOf(html)).not.toEqual(referenceOf(full)) // 3 reference rounds, not 20
   })
 
   // The reflection card follows the score (was: "Sustainably Managed" whenever

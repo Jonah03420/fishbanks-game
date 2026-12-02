@@ -15,7 +15,9 @@ const END_TICK = { fontSize: 10, fill: '#dbeafe' }
 
 // Reference scenario ("conservative play"): every team sends 1 of its ships to
 // the deep sea each round. Scales with the number of teams in the game.
-function berechneOptimalesErgebnis(maxRunden, startFischbestand, params, numTeams = 4) {
+// A conservative benchmark, not an optimum: teams can end with a higher net
+// worth than it, so the end screen calls it "Sustainable reference".
+function berechneReferenzergebnis(maxRunden, startFischbestand, params, numTeams = 4) {
     let fischbestand = startFischbestand
     const startingCapital = params?.startingCapital ?? GAME_CONFIG.startGuthaben
     let totalGuthaben = startingCapital
@@ -130,7 +132,7 @@ function EndPage({ gameState, onRestart }) {
     const sustainabilityScore = scoreOf(gameState.fischbestand, maxFisch)
     const band = sustainabilityBand(sustainabilityScore)
 
-    const optimal = berechneOptimalesErgebnis(playedRounds, gameState.params?.startingFishStock ?? GAME_CONFIG.startFischbestand, gameState.params, numTeams)
+    const reference = berechneReferenzergebnis(playedRounds, gameState.params?.startingFishStock ?? GAME_CONFIG.startFischbestand, gameState.params, numTeams)
 
     const maxNW = Math.max(...teams.map(t => t.netWorth), 0)
     const niceStep = maxNW <= 5000 ? 1000 : maxNW <= 15000 ? 3000 : maxNW <= 50000 ? 10000 : 15000
@@ -235,9 +237,9 @@ function EndPage({ gameState, onRestart }) {
                             <div>Rank {spielerRang} / {numTeams}</div>
                         </div>
                         <div className="bg-white/10 rounded-lg px-2 py-1.5">
-                            <div className="text-white font-bold text-xs" title={`Reference: each of the ${numTeams} teams fishes with 1\u00a0ship in the deep sea every round${endedEarly ? ` (${playedRounds} rounds played)` : ''}`}>Optimum (33%)</div>
-                            <div>{optimal.endFischbestand.toLocaleString()}&nbsp;fish</div>
-                            <div>{optimal.endGuthaben.toLocaleString()}&nbsp;€</div>
+                            <div className="text-white font-bold text-xs" title={`Conservative benchmark, not an optimum: each of the ${numTeams} teams fishes with 1\u00a0ship in the deep sea every round${endedEarly ? ` (${playedRounds} rounds played)` : ''}`}>Sustainable reference (33%)</div>
+                            <div>{reference.endFischbestand.toLocaleString()}&nbsp;fish</div>
+                            <div>{reference.endGuthaben.toLocaleString()}&nbsp;€</div>
                         </div>
                     </div>
                 </div>
