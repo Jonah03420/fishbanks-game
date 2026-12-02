@@ -5,8 +5,11 @@ import { CHART_MARGIN, GRID_STROKE, AXIS_TICK, TOOLTIP_STYLE, LEGEND_STYLE, roun
 
 const LINE_COLORS = ['#ef4444', '#f59e0b', '#22c55e', '#3b82f6', '#a855f7', '#f97316']
 
-// Income & Expenses per Year of one selected team (team chooser above the chart)
-export function IncomeChart({ gameState, selectedTeamForIncome, onSelectTeam }) {
+// Income & Expenses per Year of one selected team (team chooser above the chart).
+// selectableSlots: teams whose data is visible (null = all teams).
+export function IncomeChart({ gameState, selectableSlots = null, selectedTeamForIncome: selected, onSelectTeam }) {
+    // A team whose data is hidden can't be the selected one
+    const selectedTeamForIncome = selectableSlots && !selectableSlots.includes(selected) ? selectableSlots[0] : selected
     const incomeData = gameState.verlauf.map(v => {
         const rs = v[rsKey(selectedTeamForIncome)]
         return {
@@ -21,7 +24,7 @@ export function IncomeChart({ gameState, selectedTeamForIncome, onSelectTeam }) 
             <div className="flex justify-between items-center mb-2">
                 <h3 className="font-bold text-sm">Income & Expenses per Year</h3>
                 <div className="flex gap-1">
-                    {gameState.teams.map((t, slot) => (
+                    {gameState.teams.map((t, slot) => (selectableSlots && !selectableSlots.includes(slot)) ? null : (
                         <button
                             key={slot}
                             onClick={() => onSelectTeam(slot)}
@@ -57,8 +60,10 @@ export function IncomeChart({ gameState, selectedTeamForIncome, onSelectTeam }) 
     )
 }
 
-// Fish per Ship per Year: catch per deployed (coastal + deep sea) ship, one line per team
-export function FishPerShipChart({ gameState }) {
+// Fish per Ship per Year: catch per deployed (coastal + deep sea) ship, one line per team.
+// slots: teams whose data is visible (null = all teams).
+export function FishPerShipChart({ gameState, slots = null }) {
+    const shown = slot => !slots || slots.includes(slot)
     const fishPerShipData = gameState.verlauf.map(v => {
         const entry = { runde: v.runde }
         gameState.teams.forEach((team, slot) => {
@@ -84,7 +89,7 @@ export function FishPerShipChart({ gameState }) {
                         labelFormatter={roundLabel}
                     />
                     <Legend wrapperStyle={LEGEND_STYLE} />
-                    {gameState.teams.map((team, i) => (
+                    {gameState.teams.map((team, i) => shown(i) && (
                         <Line key={i} type="monotone" dataKey={`t${i}`} name={team.name} stroke={LINE_COLORS[i % LINE_COLORS.length]} strokeWidth={2} dot={false} />
                     ))}
                 </LineChart>

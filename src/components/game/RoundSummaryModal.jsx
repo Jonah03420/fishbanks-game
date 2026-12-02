@@ -5,11 +5,15 @@ import {
     IconNewspaper, IconRobot, IconShip,
 } from '../icons'
 import TeamDot from '../TeamDot'
+import { catchPerShip } from '../../game/stockSignal'
 
 // Popup after each round: summary strip, every visible team's account
 // statement, fishery update and the round's market activity.
-// `result` is built by useGameSocket (round-complete / game-ended).
-export default function RoundSummaryModal({ result, params, showOtherCatches, maxFisch, newShipPrice, onContinue }) {
+// `result` is built by useGameSocket (round-complete / game-ended). In the
+// 'Original' information mode (result.stockHidden) stock, total catch and
+// weather read "hidden" and only the own account statement is shown.
+export default function RoundSummaryModal({ result, mySlotIndex, params, showOtherCatches, maxFisch, newShipPrice, onContinue }) {
+    const ownTeam = mySlotIndex != null ? result.teams[mySlotIndex] : null
     return (
         <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
             <div className="bg-blue-900 border border-blue-700 rounded-xl p-5 max-w-3xl w-full shadow-2xl max-h-[90vh] overflow-y-auto">
@@ -22,7 +26,7 @@ export default function RoundSummaryModal({ result, params, showOtherCatches, ma
                 {/* YOUR RESULTS */}
                 <div className="flex-1 min-w-0">
                     <div className="text-xs font-bold text-blue-400 uppercase tracking-wider mb-2 flex items-center gap-1.5"><IconFishingRod className="w-3.5 h-3.5" />Your Results</div>
-                    {result.teams.map((team, slot) => ({ team, slot })).filter(({ team }) => showOtherCatches || !team.istKI).map(({ team, slot }) => (
+                    {result.teams.map((team, slot) => ({ team, slot })).filter(({ team, slot }) => result.stockHidden ? slot === mySlotIndex : (showOtherCatches || !team.istKI)).map(({ team, slot }) => (
                         <TeamRoundSummary key={slot} team={team} params={params} newShipPrice={newShipPrice} />
                     ))}
                 </div>
@@ -30,11 +34,11 @@ export default function RoundSummaryModal({ result, params, showOtherCatches, ma
                 {/* Right column — fishery update & market activity */}
                 <div className="w-[38%] flex-none flex flex-col gap-3 self-stretch">
 
-                <FisheryUpdate result={result} />
+                {result.stockHidden ? <HiddenFisheryUpdate ownTeam={ownTeam} /> : <FisheryUpdate result={result} />}
 
                 <MarketActivityFeed result={result} />
 
-                {result.neuerFischbestand < maxFisch * 0.40 && (
+                {!result.stockHidden && result.neuerFischbestand < maxFisch * 0.40 && (
                     <div className="bg-orange-500/20 border border-orange-400/40 rounded-lg p-2.5 text-xs text-orange-200 text-center">
                         <strong>Warning:</strong> Fish stock is below 40% — sustainable yields are at risk!
                     </div>
@@ -63,8 +67,8 @@ function RoundStatsStrip({ result }) {
     const tradedShips = (result.auctionEvents || []).filter(e => e.erfolg).length
         + (result.listingEvents || []).reduce((s, e) => s + (e.erfolg ? e.ships : 0), 0)
     const stats = [
-        { Icon: IconFishingRod, label: 'Total catch', value: `${(result.gesamtFang || 0).toLocaleString()} fish` },
-        { Icon: IconFish, label: 'Fish stock', value: Math.max(0, result.neuerFischbestand).toLocaleString(), delta: result.fischDelta },
+        { Icon: IconFishingRod, label: 'Total catch', value: result.stockHidden ? 'hidden' : `${(result.gesamtFang || 0).toLocaleString()} fish` },
+        { Icon: IconFish, label: 'Fish stock', value: result.stockHidden ? 'hidden' : Math.max(0, result.neuerFischbestand).toLocaleString(), delta: result.fischDelta },
         { Icon: IconShip, label: 'Ships delivered', value: totalDelivered > 0 ? `+${totalDelivered}` : '—' },
         { Icon: IconGavel, label: 'Ships traded', value: tradedShips > 0 ? tradedShips : '—' },
     ]
@@ -181,6 +185,31 @@ function FisheryUpdate({ result }) {
                 </div>
                 <div className={`font-bold text-sm text-center ${result.fischDelta < 0 ? 'text-red-200' : 'text-green-200'}`}>
                     Fish stock: {Math.max(0, result.alterFischbestand).toLocaleString()} → {Math.max(0, result.neuerFischbestand).toLocaleString()}
+                </div>
+            </div>
+        </div>
+    )
+}
+
+// FISHERY UPDATE in the 'Original' information mode: stock, growth, total
+// catch and weather are hidden; the own catch per ship is the only signal.
+function HiddenFisheryUpdate({ ownTeam }) {
+    const own = catchPerShip(ownTeam?.roundSummary)
+    return (
+        <div className="shrink-0">
+            <div className="text-xs font-bold text-blue-400 uppercase tracking-wider mb-2 flex items-center gap-1.5"><IconFish className="w-3.5 h-3.5" />Fishery Update</div>
+            <div className="rounded-lg p-3 bg-white/5 border border-white/10 text-xs leading-relaxed">
+                <div className="grid grid-cols-2 gap-x-3 mb-2">
+                    <div className="text-blue-200">Total catch: <span className="text-blue-400">hidden</span></div>
+                    <div className="text-blue-200">Weather factor: <span className="text-blue-400">hidden</span></div>
+                    <div className="text-blue-200">Natural growth: <span className="text-blue-400">hidden</span></div>
+                    <div className="text-blue-200">Fish stock: <span className="text-blue-400">hidden</span></div>
+                </div>
+                <div className="text-blue-200 text-center">
+                    {own
+                        ? <>Your catch per ship: <span className="text-white font-bold">{own.total.toFixed(1)} fish</span>
+                            {' '}({own.coastal != null ? `coastal ${own.coastal.toFixed(1)}` : 'no coastal ships'} · {own.deep != null ? `deep sea ${own.deep.toFixed(1)}` : 'no deep-sea ships'}; max 15 / 25)</>
+                        : 'Your ships stayed in the harbor: no signal of the fish stock this round.'}
                 </div>
             </div>
         </div>

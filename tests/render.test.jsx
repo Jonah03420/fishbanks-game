@@ -8,6 +8,11 @@ import EndPage from '../src/pages/EndPage.jsx'
 import { processRoundState, advanceRound } from '../src/game/rules.js'
 import { rankOf } from '../src/game/ranking.js'
 import { makeState, makeTeam, decision } from './helpers.js'
+import { teamView } from '../src/game/visibility.js'
+import { buildRoundResult } from '../src/hooks/useGameSocket.js'
+import ReportsTab from '../src/components/game/ReportsTab.jsx'
+import FleetOverview from '../src/components/game/FleetOverview.jsx'
+import RoundSummaryModal from '../src/components/game/RoundSummaryModal.jsx'
 
 const fakeSocket = { on() {}, off() {}, emit() {}, connected: true }
 
@@ -59,5 +64,82 @@ describe('EndPage', () => {
     for (const r of ranks.filter(r => r > 3)) expect(html).toMatch(place(r))
     expect(ranks.filter(r => r > 3)).not.toContain(4) // here: ties → 1, 1, 3, 3, 5, 6
     expect(html).toMatch(/Rank (<!-- -->)?\d(<!-- -->)? \/ (<!-- -->)?6/)
+  })
+})
+
+// 'Original (hidden stock)' information mode: the screens get the team's view
+// (teamView) with null for every hidden value. They must show "hidden" — never
+// NaN, 0 or another made-up number — and must not crash.
+describe("hidden-stock mode ('Original')", () => {
+  function hiddenGame(rounds) {
+    const gs = playRounds(rounds)
+    gs.params = { ...gs.params, infoMode: 'hidden', showFishStock: false, showOtherCatches: false }
+    return gs
+  }
+  const me = 2
+  const noLeak = (html, gs) => {
+    expect(html).not.toContain('NaN')
+    expect(html).not.toContain('undefined')
+    // the real stock is not on the screen (neither raw nor formatted)
+    expect(html).not.toContain(`>${gs.fischbestand.toLocaleString()}<`)
+    // other teams' balances are not on the screen
+    for (const [i, t] of gs.teams.entries()) {
+      if (i !== me) expect(html).not.toContain(`${t.bankBalance.toLocaleString()}€`)
+    }
+  }
+
+  it('GamePage (dashboard) shows "hidden" for stock, density, expected catch and other teams', () => {
+    const gs = hiddenGame(5)
+    const view = teamView(gs, me)
+    const html = renderToString(
+      <GamePage gameState={{ ...view, playerIndex: me }} setGameState={() => {}} socket={fakeSocket} mySlotIndex={me} roomCode="ABCD" />
+    )
+    expect(html).toContain('Hidden by instructor')
+    expect(html).toContain('fish density hidden')
+    expect(html).toContain('Your catch last round')
+    expect(html).toContain('hidden')
+    noLeak(html, gs)
+  })
+
+  it('Reports, Market and the round popup show only the own team and "hidden"', () => {
+    const gs = hiddenGame(5)
+    const view = { ...teamView(gs, me), playerIndex: me }
+    const reports = renderToString(
+      <ReportsTab gameState={view} activeSlot={me} showOtherCatches={false} maxFisch={6000} selectedTeamForIncome={0} onSelectTeam={() => {}} />
+    )
+    expect(reports).toContain('Hidden – the real stock is revealed at the end of the game')
+    expect(reports).toContain('hidden until the end of the game')
+    expect(reports).toContain('Team 3')
+    expect(reports).not.toContain('Team 1<')
+    noLeak(reports, gs)
+
+    const market = renderToString(
+      <FleetOverview teams={view.teams} activeSlot={me} marketShipPrice={view.marketShipPrice} />
+    )
+    expect(market).toContain('hidden')
+    noLeak(market, gs)
+
+    const result = buildRoundResult(view, null, view.runde - 1)
+    expect(result.stockHidden).toBe(true)
+    expect(result.gesamtFang).toBeNull()
+    expect(result.fischDelta).toBeNull()
+    const popup = renderToString(
+      <RoundSummaryModal result={result} mySlotIndex={me} params={view.params} showOtherCatches={false} maxFisch={6000} newShipPrice={300} onContinue={() => {}} />
+    )
+    expect(popup).toContain('Your catch per ship')
+    expect(popup).not.toContain('Warning:') // no "below 40 %" warning from a hidden stock
+    expect(popup).not.toContain('Team 1<')
+    noLeak(popup, gs)
+  })
+
+  it('EndPage reveals the real stock and shows the debriefing chart', () => {
+    const gs = hiddenGame(20)
+    expect(gs.phase).toBe('ende')
+    const view = teamView(gs, me)
+    expect(view).toBe(gs) // the end state is sent in full
+    const html = renderToString(<EndPage gameState={{ ...view, playerIndex: me }} onRestart={() => {}} />)
+    expect(html).toContain('This Was the Real Stock')
+    expect(html).toContain('Original mode: the stock was hidden')
+    expect(html).toContain(`${Math.max(0, gs.fischbestand).toLocaleString()}`)
   })
 })

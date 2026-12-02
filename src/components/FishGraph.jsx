@@ -1,8 +1,17 @@
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
 import { GAME_CONFIG } from '../game/fishLogic'
 
-function FishGraph({ verlauf, maxFisch }) {
+// hidden: 'Original' information mode, the stock history is not sent to the teams
+function FishGraph({ verlauf, maxFisch, hidden = false }) {
   const yMax = maxFisch || GAME_CONFIG.maxFischbestand
+  if (hidden) return (
+    <div className="w-full h-full bg-white/10 rounded-xl p-3 text-white flex flex-col">
+      <div className="flex-none text-sm font-bold mb-1">Fish Stock History</div>
+      <div className="flex-1 flex items-center justify-center text-blue-400 text-sm text-center px-4">
+        Hidden – the real stock is revealed at the end of the game
+      </div>
+    </div>
+  )
   if (verlauf.length === 0) return (
     <div className="w-full h-full bg-white/10 rounded-xl flex items-center justify-center text-blue-400 text-sm">
       No data yet – complete the first round

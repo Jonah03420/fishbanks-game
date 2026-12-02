@@ -1,7 +1,7 @@
 // In-memory room store: creation, slots, client view of a room, cleanup.
 // There is no database: a server restart ends every running game.
 import { GAME_CONFIG } from '../src/game/fishLogic.js'
-import { teamView } from '../src/game/visibility.js'
+import { teamView, settingsView } from '../src/game/visibility.js'
 import {
   AI_NAMES, SLOT_COLORS, CLEANUP_INTERVAL_MS, LOBBY_IDLE_MS, GAME_IDLE_MS, MAX_IDLE_MS,
 } from './config.js'
@@ -24,6 +24,8 @@ export function createDefaultSettings(overrides = {}) {
     maxRounds: overrides.maxRounds ?? 20,
     numTeams: overrides.numTeams ?? 4,
     aiDifficulty: overrides.aiDifficulty ?? 'easy',
+    // Information mode (src/game/visibility.js): 'full' or 'hidden'
+    infoMode: overrides.infoMode ?? 'full',
     startingBalance: overrides.startingBalance ?? GAME_CONFIG.startGuthaben,
     startingFleet: overrides.startingFleet ?? GAME_CONFIG.initialBoote,
     fishPrice: overrides.fishPrice ?? GAME_CONFIG.fischPreis,
@@ -89,6 +91,7 @@ export function sanitizeRoom(room, slotIndex) {
   const hostSlot = host ? room.slots.find(s => s.socketId === host) : undefined
   return {
     ...room,
+    settings: settingsView(room.settings),
     gameState: room.gameState ? teamView(room.gameState, slotIndex) : room.gameState,
     pendingDecisions: undefined, // internal
     host: undefined,             // socket id, not sent

@@ -2,9 +2,16 @@ import { teamHex } from '../../game/teamColors'
 import { rankOf, ordinal } from '../../game/ranking'
 import TeamDot from '../TeamDot'
 
-// Fleet overview — sorted by net worth (ties share a rank)
+// Fleet overview — sorted by net worth (ties share a rank). In the 'Original'
+// information mode the other teams' balances and net worth are hidden (null):
+// then the teams keep their slot order and rank, balance and net worth read
+// "hidden" (a rank from partial data would be wrong).
+const hiddenCell = <span className="text-blue-400 font-normal">hidden</span>
+
 export default function FleetOverview({ teams, activeSlot, marketShipPrice }) {
-    const ranked = teams.map((t, slot) => ({ ...t, slot })).sort((a, b) => b.netWorth - a.netWorth)
+    const hidden = teams.some(t => t.netWorth == null)
+    const withSlot = teams.map((t, slot) => ({ ...t, slot }))
+    const ranked = hidden ? withSlot : withSlot.sort((a, b) => b.netWorth - a.netWorth)
     return (
         <div className="bg-white/10 rounded-xl p-3">
             <h3 className="font-bold text-sm mb-2">Fleet Overview</h3>
@@ -18,7 +25,7 @@ export default function FleetOverview({ teams, activeSlot, marketShipPrice }) {
             </div>
             <div className="space-y-1">
                 {ranked.map(team => {
-                    const rank = rankOf(team, ranked)
+                    const rank = hidden ? null : rankOf(team, ranked)
                     const fleetValue = team.fleet * marketShipPrice
                     const isLeader = rank === 1
                     const isMe = team.slot === activeSlot
@@ -26,15 +33,15 @@ export default function FleetOverview({ teams, activeSlot, marketShipPrice }) {
                         <div key={team.slot}
                             className={`grid grid-cols-6 gap-x-2 text-xs rounded-lg px-3 py-1.5 items-center ${isLeader ? 'bg-yellow-500/15 border border-yellow-400/20' : 'bg-white/5'} ${isMe ? 'ring-2 ring-cyan-400/50' : ''}`}
                             style={isMe ? { boxShadow: `inset 0 0 0 1px ${teamHex(team.farbe)}55` } : undefined}>
-                            <div className={`font-bold ${isLeader ? 'text-yellow-300' : 'text-blue-500'}`}>{ordinal(rank)}</div>
+                            <div className={`font-bold ${isLeader ? 'text-yellow-300' : 'text-blue-500'}`}>{rank == null ? hiddenCell : ordinal(rank)}</div>
                             <div className={`flex items-center gap-1.5 font-bold truncate ${isLeader ? 'text-yellow-100' : ''}`}>
                                 <TeamDot farbe={team.farbe} />{team.name} {team.istKI ? 'AI' : ''}
                                 {isMe && <span className="text-[10px] font-bold text-cyan-300 bg-cyan-500/15 border border-cyan-400/30 px-1 py-0.5 rounded">You</span>}
                             </div>
                             <div className="text-center text-blue-200">{team.fleet}{(team.shipsInDelivery || 0) > 0 ? <span className="text-green-400"> +{team.shipsInDelivery}</span> : ''}</div>
                             <div className="text-right text-yellow-300">{fleetValue.toLocaleString()}€</div>
-                            <div className="text-right text-blue-200">{team.bankBalance.toLocaleString()}€</div>
-                            <div className={`text-right font-bold ${isLeader ? 'text-yellow-200' : 'text-white'}`}>{team.netWorth.toLocaleString()}€</div>
+                            <div className="text-right text-blue-200">{team.bankBalance == null ? hiddenCell : `${team.bankBalance.toLocaleString()}€`}</div>
+                            <div className={`text-right font-bold ${isLeader ? 'text-yellow-200' : 'text-white'}`}>{team.netWorth == null ? hiddenCell : `${team.netWorth.toLocaleString()}€`}</div>
                         </div>
                     )
                 })}

@@ -14,13 +14,12 @@ export function initGameState(room) {
     maxFishPopulation: s.maxFishPopulation,
     startingFishStock: s.startingFish,
     fishReproductionRate: s.reproductionRate,
-    // Informationsasymmetrie-Schalter: konzipiert, aber nicht an die UI
-    // angebunden — vgl. Abschnitt 4.4 (Ausblick) der Arbeit. Die Spielseite
-    // wertet beide Flags bereits aus (Fischbestand/andere Fangergebnisse
-    // ausblenden), sie sind hier aber fest auf "sichtbar" verdrahtet, da
-    // validateSettings()/update-settings sie aktuell nicht entgegennimmt.
-    showFishStock: true,
-    showOtherCatches: true,
+    // Information mode chosen by the host in the lobby ('full' | 'hidden'),
+    // applied by teamView() in src/game/visibility.js. The two display flags
+    // follow from it (the game screen reads them).
+    infoMode: s.infoMode,
+    showFishStock: s.infoMode !== 'hidden',
+    showOtherCatches: s.infoMode !== 'hidden',
   }
 
   const teams = room.slots.map((slot, idx) => ({

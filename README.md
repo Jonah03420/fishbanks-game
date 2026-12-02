@@ -156,7 +156,9 @@ fishbanks-game/
 │   │   │                          #   Fang, Fangobergrenze, Zinsen, Bestellungen, Marktpreis …
 │   │   ├── fishLogic.js           #   Spielparameter (GAME_CONFIG), Fischbestandsmodell,
 │   │   │                          #   Zuteilungsprüfung, KI-Entscheidungslogik (easy/hard)
-│   │   ├── visibility.js          #   teamView(): was ein Team vom Spiel sieht (derzeit alles)
+│   │   ├── visibility.js          #   teamView(): was ein Team vom Spiel sieht (Informationsmodus)
+│   │   ├── stockSignal.js         #   Signal im verdeckten Modus: eigener Fang pro Schiff
+│   │   ├── keys.js                #   Schlüssel nw_<slot> / rs_<slot> im Verlauf
 │   │   ├── ranking.js             #   Rang nach Net Worth (Gleichstand = gleicher Rang)
 │   │   ├── session.js             #   Sitzungs-Token für Rejoin
 │   │   ├── serverClock.js         #   Serveruhr für Auktions-Countdowns
@@ -258,21 +260,20 @@ fishbanks-game/
   (`server/rooms.js`, `Map` `rooms`). Ein Server-Neustart löscht alle aktiven
   Partien; es gibt keine Datenbank-Anbindung. Inaktive Räume werden
   serverseitig nach 10–60 Minuten automatisch aufgeräumt.
-- **Zwei konzipierte, aber nicht an die UI angebundene Funktionen**
-  (vgl. Abschnitt 4.4 der Arbeit, Ausblick):
-  - **Informationsasymmetrie-Schalter** (`showFishStock`,
-    `showOtherCatches` in `src/game/adminSettings.js` /
-    `src/pages/AdminPage.jsx`): Die Logik zum Verbergen des Fischbestands
-    bzw. der Ergebnisse anderer Teams ist in der Spielseite
-    (`src/components/game/`) bereits implementiert und auswertbar, wird aber
-    beim Erstellen eines Raums (`LobbyPage.jsx`) nicht an den Server
-    übergeben und ist daher über die Oberfläche nicht erreichbar. Alles, was
-    ein Team vom Spiel zu sehen bekommt, läuft serverseitig durch eine
-    einzige Funktion, `teamView()` in `src/game/visibility.js` (derzeit:
-    alles sichtbar).
-  - **Erweiterte Instructor-Konfiguration** (`AdminPage.jsx`): Speichert
-    Einstellungen aktuell nur lokal im Browser (`localStorage`) und ist
-    nicht mit der tatsächlichen Raumerstellung verknüpft.
+- **Informationsmodus** (seit Schritt 3c, Host wählt in der Lobby):
+  „Full information" (Standard, alle sehen alles) oder „Original (hidden
+  stock)": Während des Spiels sieht ein Team weder Fischbestand, Dichte,
+  Gesamtfang, Wachstum noch Wetter, sondern nur den eigenen Fang pro Schiff
+  vergangener Runden; Flotten der anderen Teams bleiben sichtbar, deren
+  Fänge, Kontostände und Net Worth nicht. Umgesetzt allein serverseitig in
+  `teamView()` (`src/game/visibility.js`): verdeckte Werte werden als `null`
+  gesendet, die Oberfläche zeigt „hidden". Am Spielende wird alles
+  aufgedeckt (Diagramm „This Was the Real Stock" auf dem Auswertungs-
+  dashboard).
+- **Erweiterte Instructor-Konfiguration** (`AdminPage.jsx`): Speichert
+  Einstellungen aktuell nur lokal im Browser (`localStorage`) und ist
+  nicht mit der tatsächlichen Raumerstellung verknüpft (vgl. Abschnitt 4.4
+  der Arbeit, Ausblick).
 
 ---
 

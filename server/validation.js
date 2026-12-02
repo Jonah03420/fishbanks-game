@@ -1,5 +1,6 @@
 // Validation of client input (names, room codes, settings, decisions).
 import { AI_NAMES, MAX_NAME_LENGTH } from './config.js'
+import { INFO_MODES } from '../src/game/visibility.js'
 
 export function normalizeRoomCode(roomCode) {
   return typeof roomCode === 'string' ? roomCode.toUpperCase() : ''
@@ -53,6 +54,7 @@ export function validateSettings(s) {
   if ([10, 15, 20].includes(s.maxRounds)) out.maxRounds = s.maxRounds
   if (numberInRange(s.numTeams, 2, 6, true) !== undefined) out.numTeams = s.numTeams
   if (['easy', 'hard'].includes(s.aiDifficulty)) out.aiDifficulty = s.aiDifficulty
+  if (INFO_MODES.includes(s.infoMode)) out.infoMode = s.infoMode
   return out
 }
 

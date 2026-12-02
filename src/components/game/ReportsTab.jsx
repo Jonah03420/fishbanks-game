@@ -5,20 +5,26 @@ import { rsKey } from '../../game/rules'
 import TeamDot from '../TeamDot'
 import { IncomeChart, FishPerShipChart } from './ReportCharts'
 
-// Tab 2: annual report per team, income chart, fishery graph and data
-export default function ReportsTab({ gameState, showOtherCatches, maxFisch, selectedTeamForIncome, onSelectTeam }) {
+// Tab 2: annual report per team, income chart, fishery graph and data.
+// 'Original' information mode (stock sent as null): only the own team's report
+// and charts; fish stock history and fishery data read "hidden".
+export default function ReportsTab({ gameState, activeSlot, showOtherCatches, maxFisch, selectedTeamForIncome, onSelectTeam }) {
+    const stockHidden = gameState.fischbestand == null
+    // Slots whose round data this team can see
+    const visibleSlots = gameState.teams.map((_, slot) => slot)
+        .filter(slot => stockHidden ? slot === activeSlot : (showOtherCatches || !gameState.teams[slot].istKI))
     return (
         <div className="p-3 flex gap-3">
 
             {/* Left column: Annual Report */}
             <div className="flex-1 flex flex-col gap-3 min-w-0">
                 <h3 className="text-xs font-medium text-blue-400 uppercase tracking-wide mb-1">Annual Report</h3>
-                    {gameState.teams.map((team, slot) => ({ team, slot })).filter(({ team }) => showOtherCatches || !team.istKI).map(({ team, slot }) => (
-                        <AnnualReport key={slot} team={team} slot={slot} verlauf={gameState.verlauf} />
+                    {visibleSlots.map(slot => (
+                        <AnnualReport key={slot} team={gameState.teams[slot]} slot={slot} verlauf={gameState.verlauf} />
                     ))}
 
                 {gameState.verlauf.length > 0 && (
-                    <IncomeChart gameState={gameState} selectedTeamForIncome={selectedTeamForIncome} onSelectTeam={onSelectTeam} />
+                    <IncomeChart gameState={gameState} selectableSlots={stockHidden ? visibleSlots : null} selectedTeamForIncome={selectedTeamForIncome} onSelectTeam={onSelectTeam} />
                 )}
             </div>
 
@@ -29,13 +35,13 @@ export default function ReportsTab({ gameState, showOtherCatches, maxFisch, sele
 
                 {/* FishGraph — component has its own bg-white/10 rounded-xl */}
                 <div style={{ height: 300 }}>
-                    <FishGraph verlauf={gameState.verlauf} maxFisch={maxFisch} />
+                    <FishGraph verlauf={gameState.verlauf} maxFisch={maxFisch} hidden={stockHidden} />
                 </div>
 
-                <FisheryDataTable gameState={gameState} />
+                <FisheryDataTable gameState={gameState} hidden={stockHidden} />
 
                 {gameState.verlauf.length > 0 && (
-                    <FishPerShipChart gameState={gameState} />
+                    <FishPerShipChart gameState={gameState} slots={stockHidden ? visibleSlots : null} />
                 )}
             </div>
         </div>
@@ -145,11 +151,14 @@ function AnnualReport({ team, slot, verlauf }) {
 }
 
 // Fishery Data table: stock, total catch and natural growth per round
-function FisheryDataTable({ gameState }) {
+// (hidden: 'Original' information mode, all three are unknown to the teams)
+function FisheryDataTable({ gameState, hidden }) {
     return (
         <div className="bg-white/10 rounded-xl p-3">
             <h3 className="font-bold text-sm mb-2">Fishery Data</h3>
-            {gameState.verlauf.length === 0 ? (
+            {hidden ? (
+                <p className="text-sm text-blue-400">Stock, total catch and growth: hidden until the end of the game. Your own catch per ship (chart below) is your signal.</p>
+            ) : gameState.verlauf.length === 0 ? (
                 <p className="text-sm text-blue-400">No data yet – complete the first round.</p>
             ) : (
                 <table className="w-full text-sm border-collapse">

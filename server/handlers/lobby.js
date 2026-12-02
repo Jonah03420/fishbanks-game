@@ -8,7 +8,7 @@ import {
   validateSettings, NUMERIC_SETTINGS,
 } from '../validation.js'
 import { asObject, safeOn } from '../safety.js'
-import { teamView } from '../../src/game/visibility.js'
+import { teamView, INFO_MODES } from '../../src/game/visibility.js'
 import { getIo, emitRoomUpdated } from '../io.js'
 import { initGameState } from '../gameState.js'
 import { handleLeave, releaseOtherSlots, rejoinSlot } from '../session.js'
@@ -169,6 +169,7 @@ export function registerLobbyHandlers(socket) {
       }
     }
     if (['easy', 'hard'].includes(incoming.aiDifficulty)) prev.aiDifficulty = incoming.aiDifficulty
+    if (INFO_MODES.includes(incoming.infoMode)) prev.infoMode = incoming.infoMode
     for (const [key, [min, max, int]] of Object.entries(NUMERIC_SETTINGS)) {
       const v = numberInRange(incoming[key], min, max, int)
       if (v !== undefined) prev[key] = v

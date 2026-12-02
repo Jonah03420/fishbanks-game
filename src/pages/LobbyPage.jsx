@@ -8,6 +8,13 @@ const COLOR_HEX = {
   blue: '#3b82f6', purple: '#a855f7', orange: '#f97316'
 }
 
+// Information modes (src/game/visibility.js); 'full' is the default
+const INFO_MODE_OPTIONS = [
+  ['full', 'Full information', 'Every team sees the fish stock and all teams\' results'],
+  ['hidden', 'Original (hidden stock)', 'As in the MIT original: teams only see their own catch per ship; stock and other teams\' catches and balances are revealed at the end'],
+]
+const infoModeLabel = mode => (INFO_MODE_OPTIONS.find(([v]) => v === (mode ?? 'full')) ?? INFO_MODE_OPTIONS[0])[1]
+
 function ColorDot({ color, className = 'w-4 h-4' }) {
   return <span className={`inline-block ${className} rounded-full shrink-0`} style={{ backgroundColor: COLOR_HEX[color] || '#6b7280' }} />
 }
@@ -421,6 +428,21 @@ export default function LobbyPage({ socket, connected, onStart, onBack, initialV
                   </div>
                 </div>
                 <div>
+                  <label className="block text-xs font-bold text-blue-400 uppercase tracking-wider mb-2">Information</label>
+                  <div className="grid grid-cols-2 gap-2">
+                    {INFO_MODE_OPTIONS.map(([val, lbl, hint]) => (
+                      <button key={val} onClick={() => changeSetting('infoMode', val)} title={hint}
+                        className={`py-2 rounded-xl font-bold text-xs transition-colors ${
+                          (s.infoMode ?? 'full') === val
+                            ? val === 'full' ? 'bg-green-500 text-white' : 'bg-amber-500 text-white'
+                            : 'bg-white/10 hover:bg-white/20 text-blue-200'
+                        }`}>
+                        {lbl}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div>
                   <label className="block text-xs font-bold text-blue-400 uppercase tracking-wider mb-2">Starting Balance</label>
                   <div className="grid grid-cols-3 gap-2">
                     {[3000, 5000, 8000].map(n => (
@@ -471,6 +493,7 @@ export default function LobbyPage({ socket, connected, onStart, onBack, initialV
                   <div className="space-y-1.5 text-sm text-blue-200">
                     <div className="flex justify-between"><span className="text-blue-400">Rounds</span><span>{s.maxRounds}</span></div>
                     <div className="flex justify-between"><span className="text-blue-400">AI difficulty</span><span>{s.aiDifficulty === 'easy' ? 'Easy' : 'Hard'}</span></div>
+                    <div className="flex justify-between"><span className="text-blue-400">Information</span><span>{infoModeLabel(s.infoMode)}</span></div>
                     <div className="flex justify-between"><span className="text-blue-400">Starting balance</span><span>{s.startingBalance.toLocaleString()}€</span></div>
                     <div className="flex justify-between"><span className="text-blue-400">Starting fleet</span><span>{shipCount(s.startingFleet)}</span></div>
                   </div>

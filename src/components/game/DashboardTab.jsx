@@ -45,7 +45,7 @@ export default function DashboardTab({
 
                     <AllocationPanel draft={draft} fleetSize={fleetSize} />
 
-                    <ZoneStats params={gameState.params} fishDichte={fishDichte} fishPct={fishPct} />
+                    <ZoneStats params={gameState.params} fishDichte={fishDichte} fishPct={fishPct} ownRoundSummary={activeTeam.roundSummary} />
 
                     <ExpectedRound
                         params={gameState.params} fishDichte={fishDichte}

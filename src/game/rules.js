@@ -31,12 +31,12 @@ import {
   korrigiereZonenzuteilung,
 } from './fishLogic.js'
 
+import { nwKey, rsKey } from './keys.js'
+
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-// Per-team fields in each history entry (gs.verlauf) are keyed by slot index,
-// never by team name: net worth and round summary of team `slot`.
-export const nwKey = slot => `nw_${slot}`
-export const rsKey = slot => `rs_${slot}`
+// History keys nw_<slot> / rs_<slot> (defined in keys.js, re-exported here)
+export { nwKey, rsKey }
 
 export const MAX_CATCH_PER_SHIP = { coastal: 15, deep: 25 } // fish per ship and round at density 1
 export const NEGATIVE_INTEREST_RATE = 0.05                  // penalty if the minimum balance < 0

@@ -99,17 +99,21 @@ export function useGameSocket({ socket, mySlotIndex, setGameState, initialFischb
 
 // Data of the round result popup (RoundSummaryModal) from the server state
 // after the round. fallbackRunde: round number if verlauf is empty.
-function buildRoundResult(newGS, prevFisch, fallbackRunde) {
+// stockHidden: 'Original' information mode, the server sent no stock, total
+// catch or weather (null) — those stay null here instead of defaulting to 0.
+export function buildRoundResult(newGS, prevFisch, fallbackRunde) {
     const lastV = newGS.verlauf[newGS.verlauf.length - 1]
-    const alterFisch = lastV?.fischbestand ?? prevFisch
+    const stockHidden = newGS.fischbestand == null
+    const alterFisch = stockHidden ? null : (lastV?.fischbestand ?? prevFisch)
     return {
         runde: lastV?.runde ?? fallbackRunde,
         teams: newGS.teams,
+        stockHidden,
         alterFischbestand: alterFisch,
-        fischDelta: newGS.fischbestand - alterFisch,
+        fischDelta: stockHidden ? null : newGS.fischbestand - alterFisch,
         neuerFischbestand: newGS.fischbestand,
-        wetterfaktor: newGS.letzterWetterfaktor ?? lastV?.wetterfaktor,
-        gesamtFang: newGS.letzterGesamtFang ?? lastV?.gesamtFang ?? 0,
+        wetterfaktor: stockHidden ? null : (newGS.letzterWetterfaktor ?? lastV?.wetterfaktor),
+        gesamtFang: stockHidden ? null : (newGS.letzterGesamtFang ?? lastV?.gesamtFang ?? 0),
         auctionEvents: newGS.letzteAuktionEvents || [],
         listingEvents: newGS.letzteListingEvents || [],
         roundDeliveries: newGS.roundDeliveries || [],

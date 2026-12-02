@@ -1,8 +1,15 @@
 import { GAME_CONFIG } from '../../game/fishLogic'
+import { catchPerShip } from '../../game/stockSignal'
 
-// Zone Statistics table: catch, revenue and profit per ship at the current fish density
-export function ZoneStats({ params, fishDichte, fishPct }) {
-    const sqrtD     = Math.sqrt(Math.max(0, fishDichte))
+const HIDDEN = 'hidden'
+
+// Zone Statistics table: catch, revenue and profit per ship at the current fish density.
+// fishDichte null = stock hidden ('Original' mode): every value that depends on
+// the density reads "hidden"; the team's own catch per ship of the last round
+// is shown instead (ownRoundSummary).
+export function ZoneStats({ params, fishDichte, fishPct, ownRoundSummary }) {
+    const hidden    = fishDichte == null
+    const sqrtD     = Math.sqrt(Math.max(0, fishDichte ?? 0))
     const fishPrice = params?.fishPrice   ?? GAME_CONFIG.fischPreis
     const hCost     = params?.harborCost  ?? GAME_CONFIG.harborCost
     const cCost     = params?.coastalCost ?? GAME_CONFIG.coastalCost
@@ -14,17 +21,20 @@ export function ZoneStats({ params, fishDichte, fishPct }) {
     const hProfit   = -hCost
     const cProfit   = cRev - cCost
     const dProfit   = dRev - dCost
-    const pCls      = v => v >= 0 ? 'text-green-300' : 'text-red-300'
-    const fmt       = v => v.toFixed(1)
+    const pCls      = v => hidden ? 'text-blue-400' : v >= 0 ? 'text-green-300' : 'text-red-300'
+    const fmt       = v => hidden ? HIDDEN : v.toFixed(1)
+    const eur       = v => hidden ? HIDDEN : `${v.toFixed(1)}€`
+    const signedEur = v => hidden ? HIDDEN : `${v >= 0 ? '+' : ''}${v.toFixed(1)}€`
     const rows = [
         { label: 'Catch/Ship',   h: '0',             c: fmt(cCatch),      d: fmt(dCatch) },
         { label: 'Fish Price',   h: `${fishPrice}€`, c: `${fishPrice}€`,  d: `${fishPrice}€` },
-        { label: 'Revenue/Ship', h: '0€',            c: `${fmt(cRev)}€`,  d: `${fmt(dRev)}€` },
+        { label: 'Revenue/Ship', h: '0€',            c: eur(cRev),        d: eur(dRev) },
         { label: 'Op Cost/Ship', h: `${hCost}€`,     c: `${cCost}€`,      d: `${dCost}€` },
     ]
+    const own = hidden ? catchPerShip(ownRoundSummary) : null
     return (
         <div className="bg-white/5 rounded-lg p-2.5">
-            <div className="text-xs font-bold text-blue-200 mb-1">Zone Statistics (current fish density)</div>
+            <div className="text-xs font-bold text-blue-200 mb-1">Zone Statistics ({hidden ? 'fish density hidden' : 'current fish density'})</div>
             <div className="grid grid-cols-4 gap-x-2 text-xs mb-0.5">
                 <div />
                 <div className="font-medium text-blue-200 text-center">Harbor</div>
@@ -42,18 +52,28 @@ export function ZoneStats({ params, fishDichte, fishPct }) {
             <div className="grid grid-cols-4 gap-x-2 text-xs leading-5 border-t border-white/10 mt-0.5 pt-0.5 font-bold">
                 <div className="text-blue-400">Profit/Ship</div>
                 <div className={`text-center ${pCls(hProfit)}`}>−{hCost}€</div>
-                <div className={`text-center ${pCls(cProfit)}`}>{cProfit >= 0 ? '+' : ''}{fmt(cProfit)}€</div>
-                <div className={`text-center ${pCls(dProfit)}`}>{dProfit >= 0 ? '+' : ''}{fmt(dProfit)}€</div>
+                <div className={`text-center ${pCls(cProfit)}`}>{signedEur(cProfit)}</div>
+                <div className={`text-center ${pCls(dProfit)}`}>{signedEur(dProfit)}</div>
             </div>
-            <div className="text-xs text-blue-500 mt-1">Based on current fish density: {fishPct}%</div>
+            {hidden ? (
+                <div className="text-xs text-blue-500 mt-1">
+                    {own
+                        ? <>Your catch last round: {own.coastal != null ? `${own.coastal.toFixed(1)}/ship coastal` : 'no coastal ships'} · {own.deep != null ? `${own.deep.toFixed(1)}/ship deep sea` : 'no deep-sea ships'} (max 15 / 25 at a full stock)</>
+                        : 'Fish density hidden – your own catch per ship will be your only signal.'}
+                </div>
+            ) : (
+                <div className="text-xs text-blue-500 mt-1">Based on current fish density: {fishPct}%</div>
+            )}
         </div>
     )
 }
 
 // Expected This Round: catch, revenue and costs of the current allocation (preview only;
-// the real result is calculated by the server)
+// the real result is calculated by the server). fishDichte null = stock hidden:
+// catch, revenue and net income read "hidden" (the operating costs are known).
 export function ExpectedRound({ params, fishDichte, harbor, coastal, deepSea }) {
-    const sqrtD = Math.sqrt(Math.max(0, fishDichte))
+    const hidden = fishDichte == null
+    const sqrtD = Math.sqrt(Math.max(0, fishDichte ?? 0))
     const fishP = params?.fishPrice ?? GAME_CONFIG.fischPreis
     const hCst = params?.harborCost ?? GAME_CONFIG.harborCost
     const cCst = params?.coastalCost ?? GAME_CONFIG.coastalCost
@@ -66,16 +86,23 @@ export function ExpectedRound({ params, fishDichte, harbor, coastal, deepSea }) 
         <div className="bg-white/5 rounded-lg p-2.5">
             <div className="text-xs font-bold text-blue-200 mb-1.5">Expected This Round</div>
             <div className="grid grid-cols-3 gap-x-3 text-xs leading-relaxed mb-2">
-                <div className="text-blue-300">Catch: <span className="text-white font-bold">~{expCatch}</span></div>
-                <div className="text-blue-300">Revenue: <span className="text-green-300">+{expRev.toLocaleString()}€</span></div>
+                <div className="text-blue-300">Catch: {hidden ? <span className="text-blue-400">{HIDDEN}</span> : <span className="text-white font-bold">~{expCatch}</span>}</div>
+                <div className="text-blue-300">Revenue: {hidden ? <span className="text-blue-400">{HIDDEN}</span> : <span className="text-green-300">+{expRev.toLocaleString()}€</span>}</div>
                 <div className="text-blue-300">Op costs: <span className="text-red-300">−{expOp.toLocaleString()}€</span></div>
             </div>
+            {hidden ? (
+                <div className="flex items-center justify-between rounded-lg px-2.5 py-1.5 bg-white/5 border border-white/10">
+                    <span className="text-xs font-bold text-blue-200">Net income</span>
+                    <span className="font-bold text-base text-blue-400">{HIDDEN}</span>
+                </div>
+            ) : (
             <div className={`flex items-center justify-between rounded-lg px-2.5 py-1.5 ${expNet >= 0 ? 'bg-green-500/15 border border-green-400/20' : 'bg-red-500/15 border border-red-400/20'}`}>
                 <span className="text-xs font-bold text-blue-200">Net income</span>
                 <span className={`font-bold text-base ${expNet >= 0 ? 'text-green-300' : 'text-red-300'}`}>
                     {expNet >= 0 ? '+' : ''}{expNet.toLocaleString()}€
                 </span>
             </div>
+            )}
         </div>
     )
 }

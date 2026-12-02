@@ -1,7 +1,8 @@
-// Fish stock bar (Dashboard tab). fishDichte = stock / capacity.
+// Fish stock bar (Dashboard tab). fishDichte = stock / capacity; null (and
+// showFishStock false) while the stock is hidden ('Original' information mode).
 export default function FishStockPanel({ fischbestand, maxFisch, fishDichte, fishPct, showFishStock }) {
     return (
-        <div className={`flex-none bg-white/10 border border-white/5 rounded-xl px-3 py-2 ${fishDichte <= 0.30 ? 'pulse-critical' : ''}`}>
+        <div className={`flex-none bg-white/10 border border-white/5 rounded-xl px-3 py-2 ${showFishStock && fishDichte <= 0.30 ? 'pulse-critical' : ''}`}>
             <div className="flex justify-between items-center mb-1">
                 <span className="font-bold text-sm">Fish Stock</span>
                 {showFishStock
@@ -25,7 +26,7 @@ export default function FishStockPanel({ fischbestand, maxFisch, fishDichte, fis
                 )}
             </div>
             <div className={`text-xs ${showFishStock ? (fishDichte > 0.60 ? 'text-green-300' : fishDichte > 0.30 ? 'text-yellow-300' : 'text-red-300') : 'text-blue-400'}`}>
-                {showFishStock ? (fishDichte > 0.60 ? 'Healthy' : fishDichte > 0.30 ? 'Endangered' : 'Critical!') : 'Observe catch rates to estimate stock'}
+                {showFishStock ? (fishDichte > 0.60 ? 'Healthy' : fishDichte > 0.30 ? 'Endangered' : 'Critical!') : 'Hidden – your catch per ship is your only signal'}
             </div>
         </div>
     )

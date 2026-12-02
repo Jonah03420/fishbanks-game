@@ -2,6 +2,10 @@ import { teamHex } from '../../game/teamColors'
 import { IconPlug, IconRobot } from '../icons'
 import TeamDot from '../TeamDot'
 
+// Shows a euro amount, or "hidden" when the server withheld it (null:
+// another team's balance / net worth in the 'Original' information mode)
+const euroOrHidden = v => v == null ? <span className="text-blue-400">hidden</span> : `${v.toLocaleString()}€`
+
 // Team cards — single row, rich data (Dashboard tab)
 export default function TeamCards({ teams, activeSlot, marketShipPrice, runde }) {
     return (
@@ -50,7 +54,7 @@ export default function TeamCards({ teams, activeSlot, marketShipPrice, runde })
                         <div className="text-xs space-y-0.5 mb-1">
                             <div className="flex justify-between">
                                 <span className="text-blue-300">Balance</span>
-                                <span className="text-white">{team.bankBalance.toLocaleString()}€</span>
+                                <span className="text-white">{euroOrHidden(team.bankBalance)}</span>
                             </div>
                             <div className="flex justify-between">
                                 <span className="text-blue-300">Fleet</span>
@@ -59,7 +63,7 @@ export default function TeamCards({ teams, activeSlot, marketShipPrice, runde })
                             <div className="border-t border-white/20" />
                             <div className="flex justify-between font-bold">
                                 <span className="text-blue-200">Net Worth</span>
-                                <span className="text-white text-sm">{team.netWorth.toLocaleString()}€</span>
+                                <span className="text-white text-sm">{euroOrHidden(team.netWorth)}</span>
                             </div>
                         </div>
                         {(team.shipsInDelivery || 0) > 0 && (

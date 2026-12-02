@@ -29,8 +29,11 @@ function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, init
 
     const maxRunden = gameState.maxRunden || GAME_CONFIG.maxRunden
     const marketShipPrice = gameState.marketShipPrice || GAME_CONFIG.auctionPreis
-    const showFishStock = gameState.params?.showFishStock ?? true
-    const showOtherCatches = gameState.params?.showOtherCatches ?? true
+    // 'Original (hidden stock)' mode: the server sends null for hidden values
+    // (src/game/visibility.js); the screens then show "hidden", never a number.
+    const stockHidden = gameState.fischbestand == null
+    const showFishStock = (gameState.params?.showFishStock ?? true) && !stockHidden
+    const showOtherCatches = (gameState.params?.showOtherCatches ?? true) && !stockHidden
     const newShipPriceUI = gameState.params?.newShipPrice ?? GAME_CONFIG.bootKosten
     const maxFischUI = gameState.params?.maxFishPopulation ?? GAME_CONFIG.maxFischbestand
 
@@ -88,8 +91,9 @@ function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, init
         prevFischRef.current = newState.fischbestand
     }
 
-    const fishDichte = Math.max(0, gameState.fischbestand) / maxFischUI
-    const fishPct    = Math.round(fishDichte * 100)
+    // null while the stock is hidden
+    const fishDichte = stockHidden ? null : Math.max(0, gameState.fischbestand) / maxFischUI
+    const fishPct    = stockHidden ? null : Math.round(fishDichte * 100)
 
     if (import.meta.env.DEV && activeTab === 'reports') {
         console.log('gameState.verlauf:', gameState.verlauf)
@@ -105,6 +109,7 @@ function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, init
             {rundenErgebnis && (
                 <RoundSummaryModal
                     result={rundenErgebnis}
+                    mySlotIndex={mySlotIndex}
                     params={gameState.params}
                     showOtherCatches={showOtherCatches}
                     maxFisch={maxFischUI}
@@ -152,6 +157,7 @@ function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, init
                 {activeTab === 'reports' && (
                     <ReportsTab
                         gameState={gameState}
+                        activeSlot={activeSlot}
                         showOtherCatches={showOtherCatches}
                         maxFisch={maxFischUI}
                         selectedTeamForIncome={selectedTeamForIncome}

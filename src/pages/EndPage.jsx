@@ -6,6 +6,7 @@ import { rankOf } from '../game/ranking'
 import { IconMedal, IconRobot, IconTrophy } from '../components/icons'
 import TeamDot from '../components/TeamDot'
 import { shipCount } from '../game/listingFormat'
+import { impliedStock } from '../game/stockSignal'
 
 // Reference scenario ("conservative play"): every team sends 1 of its ships to
 // the deep sea each round. Scales with the number of teams in the game.
@@ -32,7 +33,56 @@ function berechneOptimalesErgebnis(maxRunden, startFischbestand, params, numTeam
     return { endFischbestand: fischbestand, endGuthaben: Math.round(totalGuthaben) }
 }
 
+// Debriefing for the 'Original (hidden stock)' information mode: the real stock
+// per round next to what each team could infer from its own catch per ship
+// (src/game/stockSignal.js; the end state is sent in full, see visibility.js).
+function HiddenStockDebrief({ verlauf, teams, maxFisch }) {
+    const data = verlauf.map(v => {
+        const row = { runde: v.runde, real: v.fischbestand }
+        teams.forEach(team => {
+            const est = impliedStock(v[rsKey(team.slot)], maxFisch)
+            row[`est_${team.slot}`] = est == null ? null : Math.round(est)
+        })
+        return row
+    })
+    return (
+        <div className="h-44 bg-white/10 rounded-xl p-4 flex flex-col">
+            <h2 className="flex-none font-bold text-sm">This Was the Real Stock</h2>
+            <p className="flex-none text-blue-300 text-xs mb-1">Solid: real fish stock. Dashed: what each team could infer from its own catch per ship (unknown weather ±10 %).</p>
+            <div className="flex-1 min-h-0">
+                <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={data} margin={{ top: 2, right: 10, left: -10, bottom: 0 }}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
+                        <XAxis dataKey="runde" stroke="rgba(255,255,255,0.5)" tick={{ fontSize: 10 }} />
+                        <YAxis domain={[0, maxFisch]} stroke="rgba(255,255,255,0.5)" tickFormatter={v => v >= 1000 ? `${Math.round(v / 1000)}k` : v} tick={{ fontSize: 10 }} width={35} />
+                        <Tooltip
+                            contentStyle={{ backgroundColor: '#1e3a8a', border: 'none', borderRadius: '8px', fontSize: 11 }}
+                            formatter={(value, name) => [`${value.toLocaleString()} fish`, name]}
+                        />
+                        <Line type="monotone" dataKey="real" stroke="#14b8a6" strokeWidth={2.5} name="Real stock" dot={false} />
+                        {teams.map(team => (
+                            <Line
+                                key={team.slot}
+                                type="monotone"
+                                dataKey={`est_${team.slot}`}
+                                stroke={teamHex(team.farbe)}
+                                strokeWidth={1.5}
+                                strokeDasharray="4 3"
+                                name={`${team.name} (own catch)`}
+                                dot={false}
+                                connectNulls
+                            />
+                        ))}
+                    </LineChart>
+                </ResponsiveContainer>
+            </div>
+        </div>
+    )
+}
+
 function EndPage({ gameState, onRestart }) {
+    // 'Original (hidden stock)' game: the stock was hidden until now
+    const stockWasHidden = gameState.params?.infoMode === 'hidden'
     // Teams carry their slot index: identity is the slot, never the name
     const teams = gameState.teams.map((t, slot) => ({ ...t, slot }))
     const winner = [...teams].sort((a, b) => b.netWorth - a.netWorth)[0]
@@ -123,6 +173,9 @@ function EndPage({ gameState, onRestart }) {
                                 : `${Math.max(0, gameState.fischbestand).toLocaleString()} / ${maxFisch.toLocaleString()} fish`}
                         </p>
                         <p className="text-blue-300 text-xs">{gameState.verlauf.length} rounds played</p>
+                        {stockWasHidden && (
+                            <p className="text-amber-300 text-xs mt-0.5">Original mode: the stock was hidden – now revealed</p>
+                        )}
                     </div>
                 </div>
 
@@ -316,6 +369,9 @@ function EndPage({ gameState, onRestart }) {
                         </div>
                     </div>
 
+                    {stockWasHidden ? (
+                        <HiddenStockDebrief verlauf={gameState.verlauf} teams={teams} maxFisch={maxFisch} />
+                    ) : (
                     <div className="h-44 bg-white/10 rounded-xl p-4 flex flex-col">
                         <h2 className="flex-none font-bold text-sm mb-1">Net Worth Comparison</h2>
                         <div className="flex-1 min-h-0">
@@ -334,6 +390,7 @@ function EndPage({ gameState, onRestart }) {
                             </ResponsiveContainer>
                         </div>
                     </div>
+                    )}
                 </div>
 
                 {/* Column 3: Learning + Restart */}
