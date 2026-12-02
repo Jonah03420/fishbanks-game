@@ -3,11 +3,12 @@
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
 
+/* Dark only: <html class="dark"> (index.html), so every dark: style applies */
 @custom-variant dark (&:is(.dark *));
 
 /* Native sizes, normal page scrolling (no fixed design width) */
 html, body {
-  background-color: #172554;
+  background-color: var(--background);
 }
 #root {
   min-height: 100vh;
@@ -125,40 +126,103 @@ html, body {
   animation: pulseRed 1.5s ease-in-out infinite;
 }
 
+/* ── Theme: ocean palette on the shadcn/ui variables (dark only) ──────────────
+   Navy/teal base, ONE accent (amber, sparingly: host, highlights), semantic
+   good / neutral / bad, team colours 1-6 (= src/game/teamColors.js, slot
+   order 🔴🟡🟢🔵🟣🟠). Text tokens are chosen for WCAG AA on --background and
+   --card (npm run test:layout checks it). Fills with white text use -700
+   shades (>= 4.5:1). */
+:root {
+  --radius: 0.75rem;
+
+  --background: #172554;          /* navy (blue-950), also the page base */
+  --foreground: #ffffff;
+  --card: #1a2f6b;                /* navy, one step lighter */
+  --card-foreground: #ffffff;
+  --popover: #0f1a40;
+  --popover-foreground: #ffffff;
+  --primary: #0f766e;             /* teal-700: main actions, white text 5.5:1 */
+  --primary-foreground: #ffffff;
+  --secondary: #24408a;           /* navy surface for secondary buttons */
+  --secondary-foreground: #ffffff;
+  --muted: #1e3a8a;               /* blue-900 */
+  --muted-foreground: #bedbff;    /* blue-200: labels, hints */
+  --accent: #2a4791;              /* shadcn "accent" = hover surface */
+  --accent-foreground: #ffffff;
+  --destructive: #f87171;         /* red-400 (text/tint on navy) */
+  --border: rgb(255 255 255 / 12%);
+  --input: rgb(255 255 255 / 18%);
+  --ring: #22d3ee;                /* cyan-400 focus ring */
+
+  /* the one accent */
+  --highlight: #fcd34d;           /* amber-300 text */
+  --highlight-fill: #b45309;      /* amber-700 fill, white text 5.0:1 */
+
+  /* semantic */
+  --good: #86efac;                /* green-300 text */
+  --good-fill: #15803d;           /* green-700 fill */
+  --neutral: #bedbff;
+  --neutral-fill: #24408a;
+  --bad: #fca5a5;                 /* red-300 text */
+  --bad-fill: #b91c1c;            /* red-700 fill */
+
+  /* teams (slot order) */
+  --team-1: #ef4444;
+  --team-2: #eab308;
+  --team-3: #22c55e;
+  --team-4: #3b82f6;
+  --team-5: #a855f7;
+  --team-6: #f97316;
+
+  --chart-1: var(--team-1);
+  --chart-2: var(--team-2);
+  --chart-3: var(--team-3);
+  --chart-4: var(--team-4);
+  --chart-5: var(--team-5);
+  --chart-6: var(--team-6);
+}
+
 @theme inline {
+  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
   --font-heading: var(--font-sans);
-  --font-sans: 'Geist Variable', sans-serif;
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
-  --color-ring: var(--ring);
-  --color-input: var(--input);
-  --color-border: var(--border);
-  --color-destructive: var(--destructive);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary: var(--primary);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
-  --color-card: var(--card);
-  --color-foreground: var(--foreground);
   --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-highlight: var(--highlight);
+  --color-highlight-fill: var(--highlight-fill);
+  --color-good: var(--good);
+  --color-good-fill: var(--good-fill);
+  --color-neutral: var(--neutral);
+  --color-neutral-fill: var(--neutral-fill);
+  --color-bad: var(--bad);
+  --color-bad-fill: var(--bad-fill);
+  --color-team-1: var(--team-1);
+  --color-team-2: var(--team-2);
+  --color-team-3: var(--team-3);
+  --color-team-4: var(--team-4);
+  --color-team-5: var(--team-5);
+  --color-team-6: var(--team-6);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-chart-6: var(--chart-6);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -168,83 +232,58 @@ html, body {
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-:root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+/* Type scale: labels small and quiet, key numbers large and bold.
+   text-label    – section / field caption (12 px, caps, muted)
+   text-stat     – key number in a card (30 px → 36 px from sm)
+   text-stat-sm  – secondary number (20 px) */
+@utility text-label {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
 }
-
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+@utility text-stat {
+  font-size: 1.875rem;
+  line-height: 2.25rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  @media (width >= 40rem) {
+    font-size: 2.25rem;
+    line-height: 2.5rem;
+  }
+}
+@utility text-stat-sm {
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
-  body {
-    @apply bg-background text-foreground;
-  }
   html {
     @apply font-sans;
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    /* tabular figures everywhere: numbers line up in tables and don't jump
+       while they change (countdowns, prices) */
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Subtle motion only, and none for people who asked for less */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
