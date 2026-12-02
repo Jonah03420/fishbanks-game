@@ -178,7 +178,6 @@ function App() {
           initialView={lobbyView}
           onStart={handleGameStart}
           onBack={goToStart}
-          onOpenAdmin={handleOpenAdmin}
         />
       )}
       <Suspense fallback={pageFallback}>

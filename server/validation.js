@@ -1,6 +1,9 @@
 // Validation of client input (names, room codes, settings, decisions).
 import { AI_NAMES, MAX_NAME_LENGTH } from './config.js'
 import { INFO_MODES } from '../src/game/visibility.js'
+import {
+  ROUND_OPTIONS, AI_DIFFICULTIES, NUMERIC_LIMITS, OPERATING_COST_LIMITS, OPERATING_COST_ZONES,
+} from '../src/game/settingsLimits.js'
 
 export function normalizeRoomCode(roomCode) {
   return typeof roomCode === 'string' ? roomCode.toUpperCase() : ''
@@ -47,29 +50,37 @@ export function validateRoomCode(code) {
   return typeof code === 'string' && /^[A-Z]{4}$/.test(code)
 }
 
-// Settings accepted at create-room
+// Room settings from a client (create-room: the host's Instructor Settings;
+// update-settings: a change in the lobby). Returns only the valid keys, every
+// value checked against src/game/settingsLimits.js; anything else is dropped
+// (the room keeps its current value / the default).
 export function validateSettings(s) {
   if (!s || typeof s !== 'object') return {}
   const out = {}
-  if ([10, 15, 20].includes(s.maxRounds)) out.maxRounds = s.maxRounds
-  if (numberInRange(s.numTeams, 2, 6, true) !== undefined) out.numTeams = s.numTeams
-  if (['easy', 'hard'].includes(s.aiDifficulty)) out.aiDifficulty = s.aiDifficulty
+  if (ROUND_OPTIONS.includes(s.maxRounds)) out.maxRounds = s.maxRounds
+  if (AI_DIFFICULTIES.includes(s.aiDifficulty)) out.aiDifficulty = s.aiDifficulty
   if (INFO_MODES.includes(s.infoMode)) out.infoMode = s.infoMode
+  for (const [key, [min, max, int]] of Object.entries(NUMERIC_LIMITS)) {
+    const v = numberInRange(s[key], min, max, int)
+    if (v !== undefined) out[key] = v
+  }
+  if (s.operatingCosts && typeof s.operatingCosts === 'object') {
+    const [min, max, int] = OPERATING_COST_LIMITS
+    const costs = {}
+    for (const zone of OPERATING_COST_ZONES) {
+      const v = numberInRange(s.operatingCosts[zone], min, max, int)
+      if (v !== undefined) costs[zone] = v
+    }
+    if (Object.keys(costs).length > 0) out.operatingCosts = costs
+  }
   return out
 }
 
-// Numeric parameters accepted by update-settings: finite numbers in a sane
-// range only (defaults unchanged). key → [min, max, integer]
-export const NUMERIC_SETTINGS = {
-  startingBalance:   [0, 1e7, false],
-  startingFleet:     [0, 100, true],
-  fishPrice:         [0, 1e6, false],
-  newShipPrice:      [0, 1e6, false],
-  auctionPrice:      [0, 1e6, false],
-  interestRate:      [0, 1, false],
-  maxFishPopulation: [1, 1e7, false],
-  startingFish:      [0, 1e7, false],
-  reproductionRate:  [0, 10, false],
+// The starting stock can't exceed the capacity: capped (as in the
+// Instructor Settings page). Modifies and returns the room's settings.
+export function capStartingFish(settings) {
+  settings.startingFish = Math.min(settings.startingFish, settings.maxFishPopulation)
+  return settings
 }
 
 // Round decision from a client: non-negative integers, anything else → 0.

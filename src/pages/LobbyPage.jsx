@@ -1,7 +1,12 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, lazy, Suspense } from 'react'
 import { IconGear, IconArrowRight } from '../components/icons'
 import { saveSession, clearSession } from '../game/session'
 import { shipCount } from '../game/listingFormat'
+import { getAdminSettings, hasNonDefaultSettings, toRoomSettings } from '../game/adminSettings'
+
+// Instructor Settings, opened from the waiting room on top of the lobby (the
+// lobby stays mounted, so the room and its socket listeners are kept)
+const AdminPage = lazy(() => import('./AdminPage'))
 
 const COLOR_HEX = {
   red: '#ef4444', yellow: '#eab308', green: '#22c55e',
@@ -95,13 +100,14 @@ function Card({ children, className = '' }) {
   )
 }
 
-export default function LobbyPage({ socket, connected, onStart, onBack, initialView = 'create', onOpenAdmin }) {
+export default function LobbyPage({ socket, connected, onStart, onBack, initialView = 'create' }) {
   const [view, setView] = useState(initialView)
   const [playerName, setPlayerName] = useState('')
   const [joinCode, setJoinCode] = useState('')
   const [error, setError] = useState('')
   const [room, setRoom] = useState(null)
   const [mySlotIndex, setMySlotIndex] = useState(null)
+  const [adminOpen, setAdminOpen] = useState(false)
   // Derived from the server, so a host handover (Abschnitt 4.2) shows up here.
   const isHost = room != null && mySlotIndex != null && room.hostSlotIndex === mySlotIndex
 
@@ -150,11 +156,10 @@ export default function LobbyPage({ socket, connected, onStart, onBack, initialV
   function doCreate() {
     if (!socket || !connected) { setError('Not connected to server.'); return }
     setError('')
-    // settings: {} bewusst leer — die erweiterte Instructor-Konfiguration aus
-    // AdminPage.jsx/adminSettings.js ist hier (noch) nicht angebunden, vgl.
-    // Abschnitt 4.4 (Ausblick) der Arbeit. Der Server füllt fehlende Werte
-    // mit GAME_CONFIG-Defaults (siehe createDefaultSettings() in server/rooms.js).
-    socket.emit('create-room', { playerName: playerName.trim() || 'Player 1', settings: {} })
+    // The Instructor Settings of this device (AdminPage.jsx / adminSettings.js;
+    // untouched = exactly the server defaults). The server validates every
+    // value and fills missing ones with GAME_CONFIG defaults (server/rooms.js).
+    socket.emit('create-room', { playerName: playerName.trim() || 'Player 1', settings: toRoomSettings(getAdminSettings()) })
   }
 
   function doJoin() {
@@ -168,6 +173,12 @@ export default function LobbyPage({ socket, connected, onStart, onBack, initialV
   function changeSetting(key, value) {
     if (!room || !socket) return
     socket.emit('update-settings', { roomCode: room.code, settings: { [key]: value } })
+  }
+
+  // Saved in the waiting room: apply the Instructor Settings to this room
+  function applyAdminSettings(adminSettings) {
+    if (!room || !socket) return
+    socket.emit('update-settings', { roomCode: room.code, settings: toRoomSettings(adminSettings) })
   }
 
   function doLeave() {
@@ -247,6 +258,13 @@ export default function LobbyPage({ socket, connected, onStart, onBack, initialV
             <div className="bg-red-500/20 border border-red-400/30 rounded-xl p-3 text-red-200 text-sm text-center mb-4">
               {error}
             </div>
+          )}
+
+          {hasNonDefaultSettings() && (
+            <p className="text-amber-300 text-xs mb-3 flex items-center gap-1.5">
+              <IconGear />
+              Your Instructor Settings will be used for this room.
+            </p>
           )}
 
           <div className="flex flex-col gap-3">
@@ -341,6 +359,12 @@ export default function LobbyPage({ socket, connected, onStart, onBack, initialV
   )
 
   // ── waiting ──────────────────────────────────────────────────────────────────
+  if (view === 'waiting' && room && adminOpen && isHost) return (
+    <Suspense fallback={null}>
+      <AdminPage onBack={() => setAdminOpen(false)} onSave={applyAdminSettings} />
+    </Suspense>
+  )
+
   if (view === 'waiting' && room) {
     const s = room.settings
     const humanCount = room.slots.filter(sl => !sl.isAI).length
@@ -464,12 +488,11 @@ export default function LobbyPage({ socket, connected, onStart, onBack, initialV
                     ))}
                   </div>
                 </div>
-                {onOpenAdmin && (
-                  <button onClick={onOpenAdmin} className="text-blue-500 hover:text-blue-300 text-xs transition-colors text-left flex items-center gap-1.5">
-                    <IconGear />
-                    Instructor Settings
-                  </button>
-                )}
+                <button onClick={() => setAdminOpen(true)} title="Opens the Instructor Settings; saving applies them to this room"
+                  className="text-blue-500 hover:text-blue-300 text-xs transition-colors text-left flex items-center gap-1.5">
+                  <IconGear />
+                  Instructor Settings
+                </button>
                 <div className="flex flex-col gap-3 mt-2">
                   <button onClick={doStartGame} disabled={!connected}
                     className="w-full bg-gradient-to-br from-green-500 to-green-600 hover:from-green-400 hover:to-green-500 disabled:opacity-50 disabled:cursor-not-allowed font-bold py-4 px-6 rounded-xl text-base transition-all hover:-translate-y-0.5 shadow-lg group flex items-center justify-between">

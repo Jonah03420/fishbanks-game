@@ -1,10 +1,10 @@
-// Konzipiert, aber nicht an die UI angebunden — vgl. Abschnitt 4.4 (Ausblick)
-// der Arbeit. Diese erweiterte Instructor-Konfiguration (inkl. der
-// Informationsasymmetrie-Schalter showFishStock/showOtherCatches) wird nur
-// lokal im Browser gespeichert (localStorage) und beim tatsächlichen
-// Erstellen eines Mehrspieler-Raums NICHT an den Server übergeben (siehe
-// LobbyPage.jsx doCreate(): `settings: {}`). AdminPage.jsx bleibt dadurch von
-// der eigentlichen Spiellogik entkoppelt.
+// Instructor Settings (src/pages/AdminPage.jsx), stored in this browser
+// (localStorage). Since step 3c they are applied to the game: LobbyPage.jsx
+// sends them with create-room (toRoomSettings below), and saving them in the
+// waiting room updates that room. The server validates every value
+// (server/validation.js against src/game/settingsLimits.js).
+// The defaults are exactly the server defaults (GAME_CONFIG), so a host who
+// never opens the page plays with the standard parameters.
 const STORAGE_KEY = 'fishbanks_admin'
 
 export const ADMIN_DEFAULTS = {
@@ -24,18 +24,50 @@ export const ADMIN_DEFAULTS = {
   schwierigkeitsgrad: 'leicht',
   aiDifficulties: [null, 'easy', 'easy', 'easy'],
   aiPersonalities: ['gierig', 'gierig', 'gierig', 'gierig'],
-  showFishStock: true,
-  showOtherCatches: true,
+  // Information mode (src/game/visibility.js): 'full' | 'hidden'
+  infoMode: 'full',
+}
+
+// Settings stored before step 3c had two display switches instead of
+// infoMode; hiding either of them meant the hidden-information game.
+function migrate(parsed) {
+  if (parsed.infoMode === undefined && (parsed.showFishStock === false || parsed.showOtherCatches === false)) {
+    return { ...parsed, infoMode: 'hidden' }
+  }
+  return parsed
+}
+
+// Admin settings → room settings of create-room / update-settings (server keys).
+// AI personalities and per-slot difficulties are not sent: the server has no
+// such behaviour (yet).
+export function toRoomSettings(a) {
+  return {
+    numTeams: a.numTeams,
+    maxRounds: a.maxRunden,
+    aiDifficulty: a.schwierigkeitsgrad === 'schwer' ? 'hard' : 'easy',
+    infoMode: a.infoMode,
+    startingFleet: a.startBoote,
+    startingBalance: a.startingCapital,
+    fishPrice: a.fishPrice,
+    newShipPrice: a.newShipPrice,
+    interestRate: a.interestRate,
+    maxFishPopulation: a.maxFishPopulation,
+    startingFish: Math.min(a.startingFishStock, a.maxFishPopulation),
+    reproductionRate: a.fishReproductionRate,
+    operatingCosts: { harbor: a.harborCost, coastal: a.coastalCost, deepSea: a.deepSeaCost },
+  }
 }
 
 export function getAdminSettings() {
   try {
     const stored = localStorage.getItem(STORAGE_KEY)
     if (!stored) return { ...ADMIN_DEFAULTS, aiDifficulties: [...ADMIN_DEFAULTS.aiDifficulties] }
-    const parsed = JSON.parse(stored)
+    const parsed = migrate(JSON.parse(stored))
+    // keep only known keys (drops the old display switches)
+    const known = Object.fromEntries(Object.entries(parsed).filter(([k]) => k in ADMIN_DEFAULTS))
     return {
       ...ADMIN_DEFAULTS,
-      ...parsed,
+      ...known,
       aiDifficulties: ADMIN_DEFAULTS.aiDifficulties.map((d, i) =>
         parsed.aiDifficulties?.[i] ?? d
       ),
@@ -60,7 +92,7 @@ export function hasNonDefaultSettings() {
   try {
     const stored = localStorage.getItem(STORAGE_KEY)
     if (!stored) return false
-    const s = JSON.parse(stored)
+    const s = migrate(JSON.parse(stored))
     const d = ADMIN_DEFAULTS
     for (const key of Object.keys(d)) {
       if (!(key in s)) continue

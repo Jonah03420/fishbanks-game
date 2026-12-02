@@ -164,14 +164,15 @@ fishbanks-game/
 │   │   ├── session.js             #   Sitzungs-Token für Rejoin
 │   │   ├── serverClock.js         #   Serveruhr für Auktions-Countdowns
 │   │   ├── listingFormat.js       #   Preisangaben von Auktionslosen (gesamt / pro Schiff)
-│   │   ├── adminSettings.js       #   Instructor-Einstellungen (siehe Abschnitt 6, Einschränkungen)
+│   │   ├── adminSettings.js       #   Instructor Settings (Browser) → Raumeinstellungen
+│   │   ├── settingsLimits.js      #   erlaubte Werte der Raumeinstellungen (Client + Server)
 │   │   └── teamColors.js          #   Team-Farbzuordnung
 │   ├── pages/
 │   │   ├── StartPage.jsx          # Startbildschirm
 │   │   ├── LobbyPage.jsx          # Raum erstellen/beitreten, Warteraum, Host-Einstellungen
 │   │   ├── GamePage.jsx           # Hauptspielseite (schlanker Rahmen: Tabs, Zustand, Verdrahtung)
 │   │   ├── EndPage.jsx            # Auswertungsdashboard nach Spielende
-│   │   └── AdminPage.jsx          # Instructor Settings (siehe Abschnitt 6, Einschränkungen)
+│   │   └── AdminPage.jsx          # Instructor Settings (Parameter, Informationsmodus)
 │   └── components/
 │       ├── FishGraph.jsx          # Verlaufsgraph Fischbestand
 │       ├── TeamDot.jsx            # Farbpunkt eines Teams
@@ -271,10 +272,14 @@ fishbanks-game/
   gesendet, die Oberfläche zeigt „hidden". Am Spielende wird alles
   aufgedeckt (Diagramm „This Was the Real Stock" auf dem Auswertungs-
   dashboard).
-- **Erweiterte Instructor-Konfiguration** (`AdminPage.jsx`): Speichert
-  Einstellungen aktuell nur lokal im Browser (`localStorage`) und ist
-  nicht mit der tatsächlichen Raumerstellung verknüpft (vgl. Abschnitt 4.4
-  der Arbeit, Ausblick).
+- **Instructor Settings** (`AdminPage.jsx`, seit Schritt 3c angebunden):
+  Gespeichert im Browser (`localStorage`), beim Erstellen eines Raums mit
+  übertragen und, im Warteraum geöffnet, auf den bestehenden Raum
+  angewendet. Der Server prüft jeden Wert gegen
+  `src/game/settingsLimits.js` und verwirft ungültige (dann gilt der
+  Standardwert). Unverändert entsprechen sie exakt den Standardparametern.
+  Die „Persönlichkeit" der KI-Slots ist nur konzipiert und wird vom Spiel
+  nicht ausgewertet.
 
 ---
 

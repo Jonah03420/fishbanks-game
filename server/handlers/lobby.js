@@ -4,11 +4,12 @@ import {
   rooms, generateRoomCode, createDefaultSettings, buildSlots, makeAISlot, sanitizeRoom,
 } from '../rooms.js'
 import {
-  normalizeRoomCode, numberInRange, validatePlayerName, uniqueTeamName, validateRoomCode,
-  validateSettings, NUMERIC_SETTINGS,
+  normalizeRoomCode, validatePlayerName, uniqueTeamName, validateRoomCode,
+  validateSettings, capStartingFish,
 } from '../validation.js'
 import { asObject, safeOn } from '../safety.js'
-import { teamView, INFO_MODES } from '../../src/game/visibility.js'
+import { teamView } from '../../src/game/visibility.js'
+import { NUMERIC_LIMITS } from '../../src/game/settingsLimits.js'
 import { getIo, emitRoomUpdated } from '../io.js'
 import { initGameState } from '../gameState.js'
 import { handleLeave, releaseOtherSlots, rejoinSlot } from '../session.js'
@@ -26,7 +27,7 @@ export function registerLobbyHandlers(socket) {
     releaseOtherSlots(socket, null)
 
     const validatedSettings = validateSettings(asObject(settings))
-    const mergedSettings = createDefaultSettings(validatedSettings)
+    const mergedSettings = capStartingFish(createDefaultSettings(validatedSettings))
 
     const roomCode = generateRoomCode()
     const now = Date.now()
@@ -145,15 +146,16 @@ export function registerLobbyHandlers(socket) {
     }
 
     const prev = room.settings
-    const incoming = asObject(settings)
+    // Only valid values (same checks as create-room, src/game/settingsLimits.js)
+    const incoming = validateSettings(asObject(settings))
 
-    if ([10, 15, 20].includes(incoming.maxRounds)) prev.maxRounds = incoming.maxRounds
+    if (incoming.maxRounds !== undefined) prev.maxRounds = incoming.maxRounds
     // Team count 2–6. Slots held by human players (incl. the host) can't be
     // removed: the count can only go down to the highest occupied slot + 1.
     const minTeams = Math.max(2, ...room.slots.filter(s => !s.isAI).map(s => s.slotIndex + 1))
-    if (numberInRange(incoming.numTeams, 2, 6, true) !== undefined && incoming.numTeams < minTeams) {
+    if (incoming.numTeams !== undefined && incoming.numTeams < minTeams) {
       socket.emit('error', { code: 'SLOTS_OCCUPIED', message: `At least ${minTeams} teams: those slots are taken by players.` })
-    } else if (numberInRange(incoming.numTeams, 2, 6, true) !== undefined) {
+    } else if (incoming.numTeams !== undefined) {
       const oldCount = prev.numTeams
       const newCount = incoming.numTeams
       prev.numTeams = newCount
@@ -168,17 +170,14 @@ export function registerLobbyHandlers(socket) {
         room.slots.forEach((s, i) => { s.slotIndex = i })
       }
     }
-    if (['easy', 'hard'].includes(incoming.aiDifficulty)) prev.aiDifficulty = incoming.aiDifficulty
-    if (INFO_MODES.includes(incoming.infoMode)) prev.infoMode = incoming.infoMode
-    for (const [key, [min, max, int]] of Object.entries(NUMERIC_SETTINGS)) {
-      const v = numberInRange(incoming[key], min, max, int)
-      if (v !== undefined) prev[key] = v
+    if (incoming.aiDifficulty !== undefined) prev.aiDifficulty = incoming.aiDifficulty
+    if (incoming.infoMode !== undefined) prev.infoMode = incoming.infoMode
+    // Numeric parameters (numTeams is handled above, with the slots)
+    for (const key of Object.keys(NUMERIC_LIMITS)) {
+      if (key !== 'numTeams' && incoming[key] !== undefined) prev[key] = incoming[key]
     }
-    const costs = asObject(incoming.operatingCosts)
-    for (const key of ['harbor', 'coastal', 'deepSea']) {
-      const v = numberInRange(costs[key], 0, 1e6)
-      if (v !== undefined) prev.operatingCosts[key] = v
-    }
+    if (incoming.operatingCosts) Object.assign(prev.operatingCosts, incoming.operatingCosts)
+    capStartingFish(prev)
 
     room.lastActivity = Date.now()
     emitRoomUpdated(room)

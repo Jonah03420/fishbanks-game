@@ -1,0 +1,59 @@
+// Instructor Settings → room settings (step 3c item 3): the client mapping
+// (src/game/adminSettings.js) and the server validation (server/validation.js).
+import { describe, it, expect } from 'vitest'
+import { ADMIN_DEFAULTS, toRoomSettings } from '../src/game/adminSettings.js'
+import { validateSettings, capStartingFish } from '../server/validation.js'
+import { createDefaultSettings } from '../server/rooms.js'
+import { NUMERIC_LIMITS, OPERATING_COST_LIMITS } from '../src/game/settingsLimits.js'
+
+describe('Instructor Settings defaults', () => {
+  it('untouched settings give exactly the server defaults', () => {
+    const fromAdmin = capStartingFish(createDefaultSettings(validateSettings(toRoomSettings(ADMIN_DEFAULTS))))
+    expect(fromAdmin).toEqual(createDefaultSettings({}))
+    expect(createDefaultSettings({}).infoMode).toBe('full')
+  })
+  it('every default lies inside the allowed ranges', () => {
+    const d = createDefaultSettings({})
+    for (const [key, [min, max]] of Object.entries(NUMERIC_LIMITS)) {
+      expect(d[key], key).toBeGreaterThanOrEqual(min)
+      expect(d[key], key).toBeLessThanOrEqual(max)
+    }
+    for (const v of Object.values(d.operatingCosts)) {
+      expect(v).toBeGreaterThanOrEqual(OPERATING_COST_LIMITS[0])
+      expect(v).toBeLessThanOrEqual(OPERATING_COST_LIMITS[1])
+    }
+  })
+})
+
+describe('validateSettings (server)', () => {
+  it('accepts every Instructor Setting in range', () => {
+    const s = {
+      numTeams: 3, maxRounds: 15, aiDifficulty: 'hard', infoMode: 'hidden', startingFleet: 5,
+      startingBalance: 8000, fishPrice: 25, newShipPrice: 400, interestRate: 0.03,
+      maxFishPopulation: 8000, startingFish: 5000, reproductionRate: 0.08,
+      operatingCosts: { harbor: 40, coastal: 140, deepSea: 240 },
+    }
+    expect(validateSettings(s)).toEqual(s)
+  })
+  it('drops invalid values (type, range, integer, unknown keys)', () => {
+    const out = validateSettings({
+      numTeams: 7, maxRounds: 12, aiDifficulty: 'insane', infoMode: 'partial', startingFleet: 2.5,
+      startingBalance: -1, fishPrice: '20', newShipPrice: Infinity, interestRate: 0.5,
+      maxFishPopulation: 1e9, startingFish: NaN, reproductionRate: 2, __proto__: { x: 1 }, hack: true,
+      operatingCosts: { harbor: -5, coastal: 1e6, deepSea: 'x' },
+    })
+    expect(out).toEqual({})
+  })
+  it('keeps the valid keys of a mixed input', () => {
+    expect(validateSettings({ fishPrice: 30, newShipPrice: -1, operatingCosts: { coastal: 100, deepSea: 9999 } }))
+      .toEqual({ fishPrice: 30, operatingCosts: { coastal: 100 } })
+  })
+  it('caps the starting stock at the capacity', () => {
+    const s = capStartingFish(createDefaultSettings(validateSettings({ maxFishPopulation: 2000 })))
+    expect(s.startingFish).toBe(2000)
+  })
+  it('ignores non-objects', () => {
+    expect(validateSettings(null)).toEqual({})
+    expect(validateSettings('x')).toEqual({})
+  })
+})
