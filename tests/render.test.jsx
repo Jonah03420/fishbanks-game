@@ -108,7 +108,7 @@ describe("hidden-stock mode ('Original')", () => {
     expect(html).not.toContain(`>${gs.fischbestand.toLocaleString()}<`)
     // other teams' balances are not on the screen
     for (const [i, t] of gs.teams.entries()) {
-      if (i !== me) expect(html).not.toContain(`${t.bankBalance.toLocaleString()}€`)
+      if (i !== me) expect(html).not.toContain(`${t.bankBalance.toLocaleString()}\u00a0€`)
     }
   }
 

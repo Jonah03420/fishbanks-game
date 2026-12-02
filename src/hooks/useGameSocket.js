@@ -142,11 +142,11 @@ function listingToasts(prev, listings, mySlotIndex) {
                 const wasTopBidder = old.topBidderSlot != null && old.topBidderSlot === mySlotIndex
                 const isNewTopBidder = listing.topBidderSlot === mySlotIndex
                 if (isSeller) {
-                    toasts.push({ id: `${listing.id}-bid-${listing.topBid}`, type: 'bid', msg: `${bidderName} bid ${Number(listing.topBid).toLocaleString()}€ on your listing` })
+                    toasts.push({ id: `${listing.id}-bid-${listing.topBid}`, type: 'bid', msg: `${bidderName} bid ${Number(listing.topBid).toLocaleString()}\u00a0€ on your listing` })
                 } else if (wasTopBidder && !isNewTopBidder) {
-                    toasts.push({ id: `${listing.id}-outbid-${listing.topBid}`, type: 'outbid', msg: `You were outbid by ${bidderName} (${Number(listing.topBid).toLocaleString()}€)` })
+                    toasts.push({ id: `${listing.id}-outbid-${listing.topBid}`, type: 'outbid', msg: `You were outbid by ${bidderName} (${Number(listing.topBid).toLocaleString()}\u00a0€)` })
                 } else if (!isNewTopBidder) {
-                    toasts.push({ id: `${listing.id}-bid-${listing.topBid}`, type: 'bid', msg: `${bidderName} bid ${Number(listing.topBid).toLocaleString()}€ on ${listing.sellerName}'s listing` })
+                    toasts.push({ id: `${listing.id}-bid-${listing.topBid}`, type: 'bid', msg: `${bidderName} bid ${Number(listing.topBid).toLocaleString()}\u00a0€ on ${listing.sellerName}'s listing` })
                 }
             }
         }

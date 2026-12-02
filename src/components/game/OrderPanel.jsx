@@ -7,7 +7,7 @@ export default function OrderPanel({ isFinalRound, newShipPrice, maxShipOrder, s
                     Order New Ships
                     {isFinalRound
                         ? <span className="font-normal text-yellow-400"> · disabled in final round — ships ordered now would never arrive</span>
-                        : <span className="font-normal text-blue-200"> · {newShipPrice.toLocaleString()}€ · next round · max {maxShipOrder}</span>
+                        : <span className="font-normal text-blue-200"> · {newShipPrice.toLocaleString()}&nbsp;€ · next round · max {maxShipOrder}</span>
                     }
                 </div>
                 {isFinalRound ? (
@@ -32,7 +32,7 @@ export default function OrderPanel({ isFinalRound, newShipPrice, maxShipOrder, s
                             )
                         })}
                         {safeShipsOrdered > 0 && (
-                            <span className={`text-xs ml-0.5 ${safeShipsOrdered * newShipPrice > (bankBalance ?? 0) ? 'text-orange-200' : 'text-blue-200'}`}>−{(safeShipsOrdered * newShipPrice).toLocaleString()}€</span>
+                            <span className={`text-xs ml-0.5 ${safeShipsOrdered * newShipPrice > (bankBalance ?? 0) ? 'text-orange-200' : 'text-blue-200'}`}>−{(safeShipsOrdered * newShipPrice).toLocaleString()}&nbsp;€</span>
                         )}
                     </div>
                 )}

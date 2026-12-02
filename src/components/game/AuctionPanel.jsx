@@ -53,7 +53,7 @@ export default function AuctionPanel({ activeTeam, listings, mySlotIndex, socket
                             />
                         </div>
                         {newListingCount > 1 && Number(newListingPrice) > 0 && (
-                            <div className="text-xs text-blue-200 pb-1.5">= {Math.round(newListingPrice / newListingCount).toLocaleString()} €/ship</div>
+                            <div className="text-xs text-blue-200 pb-1.5">= {Math.round(newListingPrice / newListingCount).toLocaleString()}&nbsp;€/ship</div>
                         )}
                         <button
                             onClick={handleListShip}
@@ -86,7 +86,7 @@ export default function AuctionPanel({ activeTeam, listings, mySlotIndex, socket
             )}
 
             {activeTeam.fleet <= 1 && listings.length === 0 && (
-                <div className="text-xs text-indigo-200 italic">You need at least 2 ships to list one for sale.</div>
+                <div className="text-xs text-indigo-200 italic">You need at least 2&nbsp;ships to list one for sale.</div>
             )}
         </div>
     )

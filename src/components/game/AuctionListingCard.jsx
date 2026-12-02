@@ -119,7 +119,7 @@ export default function AuctionListingCard({ listing, mySlotIndex, myBalance, so
                         value={bidInput}
                         onChange={e => setBidInput(e.target.value)}
                         onKeyDown={e => e.key === 'Enter' && placeBid()}
-                        placeholder={`≥ ${minNext.toLocaleString()}€${listing.ships > 1 ? ' total' : ''}`}
+                        placeholder={`≥ ${minNext.toLocaleString()}\u00a0€${listing.ships > 1 ? ' total' : ''}`}
                         className={`flex-1 bg-white/10 border rounded px-2 py-1 max-sm:min-h-11 text-xs min-w-0 ${
                             (parseInt(bidInput) || 0) > maxBid ? 'border-red-400/50 text-red-200' : 'border-white/20 text-white'
                         }`}

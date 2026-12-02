@@ -183,10 +183,10 @@ export default function AdminPage({ onBack, onSave, initialSettings, minTeams = 
             </Section>
 
             <Section title="Economics">
-              <Row label="Fish price" htmlFor="set-fishPrice" hint={`Default: ${ADMIN_DEFAULTS.fishPrice}€/fish`}>
+              <Row label="Fish price" htmlFor="set-fishPrice" hint={`Default: ${ADMIN_DEFAULTS.fishPrice}\u00a0€/fish`}>
                 <NumInput id="set-fishPrice" value={settings.fishPrice} onChange={v => set('fishPrice', v)} min={1} max={200} suffix="€/fish" />
               </Row>
-              <Row label="New ship price (Shipyard)" htmlFor="set-newShipPrice" hint={`Default: ${ADMIN_DEFAULTS.newShipPrice}€`}>
+              <Row label="New ship price (Shipyard)" htmlFor="set-newShipPrice" hint={`Default: ${ADMIN_DEFAULTS.newShipPrice}\u00a0€`}>
                 <NumInput id="set-newShipPrice" value={settings.newShipPrice} onChange={v => set('newShipPrice', v)} min={50} max={2000} step={50} suffix="€" />
               </Row>
               <Row label="Interest rate" htmlFor="set-interestRate" hint={`Default: ${ADMIN_DEFAULTS.interestRate * 100}%/round on min balance`}>
@@ -197,16 +197,16 @@ export default function AdminPage({ onBack, onSave, initialSettings, minTeams = 
                   suffix="%"
                 />
               </Row>
-              <Row label="Harbor cost/ship" htmlFor="set-harborCost" hint={`Default: ${ADMIN_DEFAULTS.harborCost}€/round (no catch)`}>
+              <Row label="Harbor cost/ship" htmlFor="set-harborCost" hint={`Default: ${ADMIN_DEFAULTS.harborCost}\u00a0€/round (no catch)`}>
                 <NumInput id="set-harborCost" value={settings.harborCost} onChange={v => set('harborCost', v)} min={0} max={500} step={5} suffix="€/round" />
               </Row>
-              <Row label="Coastal cost/ship" htmlFor="set-coastalCost" hint={`Default: ${ADMIN_DEFAULTS.coastalCost}€/round (max 15 fish/ship)`}>
+              <Row label="Coastal cost/ship" htmlFor="set-coastalCost" hint={`Default: ${ADMIN_DEFAULTS.coastalCost}\u00a0€/round (max 15\u00a0fish/ship)`}>
                 <NumInput id="set-coastalCost" value={settings.coastalCost} onChange={v => set('coastalCost', v)} min={0} max={500} step={5} suffix="€/round" />
               </Row>
-              <Row label="Deep Sea cost/ship" htmlFor="set-deepSeaCost" hint={`Default: ${ADMIN_DEFAULTS.deepSeaCost}€/round (max 25 fish/ship)`}>
+              <Row label="Deep Sea cost/ship" htmlFor="set-deepSeaCost" hint={`Default: ${ADMIN_DEFAULTS.deepSeaCost}\u00a0€/round (max 25\u00a0fish/ship)`}>
                 <NumInput id="set-deepSeaCost" value={settings.deepSeaCost} onChange={v => set('deepSeaCost', v)} min={0} max={500} step={5} suffix="€/round" />
               </Row>
-              <Row label="Starting capital" htmlFor="set-startingCapital" hint={`Default: ${ADMIN_DEFAULTS.startingCapital.toLocaleString()}€/team`}>
+              <Row label="Starting capital" htmlFor="set-startingCapital" hint={`Default: ${ADMIN_DEFAULTS.startingCapital.toLocaleString()}\u00a0€/team`}>
                 <NumInput id="set-startingCapital" value={settings.startingCapital} onChange={v => set('startingCapital', v)} min={500} max={50000} step={500} suffix="€" />
               </Row>
             </Section>

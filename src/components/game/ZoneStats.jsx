@@ -23,13 +23,13 @@ export function ZoneStats({ params, fishDichte, fishPct, ownRoundSummary }) {
     const dProfit   = dRev - dCost
     const pCls      = v => hidden ? 'text-blue-200' : v >= 0 ? 'text-green-200' : 'text-red-200'
     const fmt       = v => hidden ? HIDDEN : v.toFixed(1)
-    const eur       = v => hidden ? HIDDEN : `${v.toFixed(1)}€`
-    const signedEur = v => hidden ? HIDDEN : `${v >= 0 ? '+' : ''}${v.toFixed(1)}€`
+    const eur       = v => hidden ? HIDDEN : `${v.toFixed(1)}\u00a0€`
+    const signedEur = v => hidden ? HIDDEN : `${v >= 0 ? '+' : ''}${v.toFixed(1)}\u00a0€`
     const rows = [
         { label: 'Catch/Ship',   h: '0',             c: fmt(cCatch),      d: fmt(dCatch) },
-        { label: 'Fish Price',   h: `${fishPrice}€`, c: `${fishPrice}€`,  d: `${fishPrice}€` },
-        { label: 'Revenue/Ship', h: '0€',            c: eur(cRev),        d: eur(dRev) },
-        { label: 'Op Cost/Ship', h: `${hCost}€`,     c: `${cCost}€`,      d: `${dCost}€` },
+        { label: 'Fish Price',   h: `${fishPrice}\u00a0€`, c: `${fishPrice}\u00a0€`,  d: `${fishPrice}\u00a0€` },
+        { label: 'Revenue/Ship', h: '0\u00a0€',            c: eur(cRev),        d: eur(dRev) },
+        { label: 'Op Cost/Ship', h: `${hCost}\u00a0€`,     c: `${cCost}\u00a0€`,      d: `${dCost}\u00a0€` },
     ]
     const own = hidden ? catchPerShip(ownRoundSummary) : null
     return (
@@ -51,7 +51,7 @@ export function ZoneStats({ params, fishDichte, fishPct, ownRoundSummary }) {
             ))}
             <div className="grid grid-cols-[1.3fr_1fr_1fr_1fr] gap-x-2 text-xs leading-5 border-t border-white/10 mt-0.5 pt-0.5 font-bold">
                 <div className="text-blue-200">Profit/Ship</div>
-                <div className={`text-center ${pCls(hProfit)}`}>−{hCost}€</div>
+                <div className={`text-center ${pCls(hProfit)}`}>−{hCost}&nbsp;€</div>
                 <div className={`text-center ${pCls(cProfit)}`}>{signedEur(cProfit)}</div>
                 <div className={`text-center ${pCls(dProfit)}`}>{signedEur(dProfit)}</div>
             </div>
@@ -87,8 +87,8 @@ export function ExpectedRound({ params, fishDichte, harbor, coastal, deepSea }) 
             <div className="text-xs font-bold text-blue-200 mb-1.5">Expected This Round</div>
             <div className="grid grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))] gap-x-3 text-xs leading-relaxed mb-2">
                 <div className="text-blue-200">Catch: {hidden ? <span className="text-blue-200">{HIDDEN}</span> : <span className="text-white font-bold">~{expCatch}</span>}</div>
-                <div className="text-blue-200">Revenue: {hidden ? <span className="text-blue-200">{HIDDEN}</span> : <span className="text-green-200">+{expRev.toLocaleString()}€</span>}</div>
-                <div className="text-blue-200">Op costs: <span className="text-red-200">−{expOp.toLocaleString()}€</span></div>
+                <div className="text-blue-200">Revenue: {hidden ? <span className="text-blue-200">{HIDDEN}</span> : <span className="text-green-200">+{expRev.toLocaleString()}&nbsp;€</span>}</div>
+                <div className="text-blue-200">Op costs: <span className="text-red-200">−{expOp.toLocaleString()}&nbsp;€</span></div>
             </div>
             {hidden ? (
                 <div className="flex items-center justify-between rounded-lg px-2.5 py-1.5 bg-white/5 border border-white/10">
@@ -99,7 +99,7 @@ export function ExpectedRound({ params, fishDichte, harbor, coastal, deepSea }) 
             <div className={`flex items-center justify-between rounded-lg px-2.5 py-1.5 ${expNet >= 0 ? 'bg-green-500/15 border border-green-400/20' : 'bg-red-500/15 border border-red-400/20'}`}>
                 <span className="text-xs font-bold text-blue-100">Net income</span>
                 <span className={`font-bold text-base ${expNet >= 0 ? 'text-green-200' : 'text-red-200'}`}>
-                    {expNet >= 0 ? '+' : ''}{expNet.toLocaleString()}€
+                    {expNet >= 0 ? '+' : ''}{expNet.toLocaleString()}&nbsp;€
                 </span>
             </div>
             )}

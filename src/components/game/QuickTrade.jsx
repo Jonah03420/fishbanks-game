@@ -17,8 +17,8 @@ export default function QuickTrade({ activeTeam, draft, buyCount, sellCount, eme
                         disabled={activeTeam.fleet <= 1 || sellCount >= 2}
                         className="w-full bg-white/15 hover:bg-white/25 disabled:opacity-40 disabled:cursor-not-allowed font-medium py-1.5 px-2 max-sm:min-h-11 rounded-lg transition-colors text-xs text-white border border-white/10 mb-1.5"
                     >
-                        {sellCount >= 2 ? 'Used this round' : `Sell 1 Ship – receive ${distressSalePrice.toLocaleString()}€`}
-                        {activeTeam.fleet <= 1 && sellCount < 2 && <span className="block text-xs text-blue-200 mt-0.5">(min. 1 ship)</span>}
+                        {sellCount >= 2 ? 'Used this round' : `Sell 1 Ship – receive ${distressSalePrice.toLocaleString()}\u00a0€`}
+                        {activeTeam.fleet <= 1 && sellCount < 2 && <span className="block text-xs text-blue-200 mt-0.5">(min. 1&nbsp;ship)</span>}
                     </button>
                     <div className="text-xs text-orange-200">½ market price · max 2/round</div>
                 </div>
@@ -31,10 +31,10 @@ export default function QuickTrade({ activeTeam, draft, buyCount, sellCount, eme
                         disabled={buyCount >= 2}
                         className="w-full bg-white/15 hover:bg-white/25 disabled:opacity-40 disabled:cursor-not-allowed font-medium py-1.5 px-2 max-sm:min-h-11 rounded-lg transition-colors text-xs text-white border border-white/10 mb-1.5"
                     >
-                        {buyCount >= 2 ? 'Used this round' : `Buy 1 Ship – pay ${emergencyBuyPrice.toLocaleString()}€`}
+                        {buyCount >= 2 ? 'Used this round' : `Buy 1 Ship – pay ${emergencyBuyPrice.toLocaleString()}\u00a0€`}
                         {activeTeam.bankBalance < emergencyBuyPrice && buyCount < 2 && <span className="block text-xs text-orange-200 mt-0.5">(will go negative)</span>}
                     </button>
-                    {draft.buyConfirm && <div className="text-xs text-green-200 mb-1">+1 ship purchased for {emergencyBuyPrice.toLocaleString()}€</div>}
+                    {draft.buyConfirm && <div className="text-xs text-green-200 mb-1">+1 ship purchased for {emergencyBuyPrice.toLocaleString()}&nbsp;€</div>}
                     <div className="text-xs text-orange-200">1.5× market price · max 2/round</div>
                 </div>
             </div>

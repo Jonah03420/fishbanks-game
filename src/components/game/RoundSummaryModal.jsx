@@ -85,7 +85,7 @@ function RoundStatsStrip({ result }) {
     const tradedShips = (result.auctionEvents || []).filter(e => e.erfolg).length
         + (result.listingEvents || []).reduce((s, e) => s + (e.erfolg ? e.ships : 0), 0)
     const stats = [
-        { Icon: IconFishingRod, label: 'Total catch', value: result.stockHidden ? 'hidden' : `${(result.gesamtFang || 0).toLocaleString()} fish` },
+        { Icon: IconFishingRod, label: 'Total catch', value: result.stockHidden ? 'hidden' : `${(result.gesamtFang || 0).toLocaleString()}\u00a0fish` },
         { Icon: IconFish, label: 'Fish stock', value: result.stockHidden ? 'hidden' : Math.max(0, result.neuerFischbestand).toLocaleString(), delta: result.fischDelta },
         { Icon: IconShip, label: 'Ships delivered', value: totalDelivered > 0 ? `+${totalDelivered}` : '—' },
         { Icon: IconGavel, label: 'Ships traded', value: tradedShips > 0 ? tradedShips : '—' },
@@ -131,35 +131,35 @@ function TeamRoundSummary({ team, params, newShipPrice, isOwn = false }) {
             <div className="space-y-0.5 text-xs">
                 <div className="flex justify-between gap-2 text-blue-200">
                     <span>Balance at start of round</span>
-                    <span className="text-white">{s.startBalance.toLocaleString()}€</span>
+                    <span className="text-white">{s.startBalance.toLocaleString()}&nbsp;€</span>
                 </div>
                 {(s.auctionSaleIncome || 0) > 0 && (
                     <div className="flex justify-between gap-2 text-blue-200">
                         <span>Auction sale income</span>
-                        <span className="text-green-200">+{s.auctionSaleIncome.toLocaleString()}€</span>
+                        <span className="text-green-200">+{s.auctionSaleIncome.toLocaleString()}&nbsp;€</span>
                     </div>
                 )}
                 {(s.auctionBuyCost || 0) > 0 && (
                     <div className="flex justify-between gap-2 text-blue-200">
                         <span>Auction purchase cost</span>
-                        <span className="text-red-200">−{s.auctionBuyCost.toLocaleString()}€</span>
+                        <span className="text-red-200">−{s.auctionBuyCost.toLocaleString()}&nbsp;€</span>
                     </div>
                 )}
                 {(s.quickSellIncome || 0) > 0 && (
                     <div className="flex justify-between gap-2 text-blue-200">
                         <span>Quick sell (distress, ½ price)</span>
-                        <span className="text-green-200">+{s.quickSellIncome.toLocaleString()}€</span>
+                        <span className="text-green-200">+{s.quickSellIncome.toLocaleString()}&nbsp;€</span>
                     </div>
                 )}
                 {(s.quickBuyCost || 0) > 0 && (
                     <div className="flex justify-between gap-2 text-blue-200">
                         <span>Quick buy (emergency, 1.5× price)</span>
-                        <span className="text-red-200">−{s.quickBuyCost.toLocaleString()}€</span>
+                        <span className="text-red-200">−{s.quickBuyCost.toLocaleString()}&nbsp;€</span>
                     </div>
                 )}
                 <div className="flex justify-between gap-2 text-blue-200">
                     <span>Operating costs ({s.harborShips}H / {s.coastalShips}C / {s.deepSeaShips}D ships)</span>
-                    <span className="text-red-200">−{s.opCosts.toLocaleString()}€</span>
+                    <span className="text-red-200">−{s.opCosts.toLocaleString()}&nbsp;€</span>
                 </div>
                 {s.requestedAllocation && (
                     <div className="text-[11px] text-amber-300 pl-2">
@@ -167,22 +167,22 @@ function TeamRoundSummary({ team, params, newShipPrice, isOwn = false }) {
                     </div>
                 )}
                 <div className="flex justify-between gap-2 text-blue-200">
-                    <span>Fish caught: {s.fang} fish × {fishP}€/fish{s.catchFactor != null && s.catchFactor < 1 ? ` (limited by fish stock: ${Math.round(s.catchFactor * 100)}% of normal catch)` : ''}</span>
-                    <span className="text-green-200">+{s.fishRevenue.toLocaleString()}€</span>
+                    <span>Fish caught: {s.fang}&nbsp;fish × {fishP}&nbsp;€/fish{s.catchFactor != null && s.catchFactor < 1 ? ` (limited by fish stock: ${Math.round(s.catchFactor * 100)}% of normal catch)` : ''}</span>
+                    <span className="text-green-200">+{s.fishRevenue.toLocaleString()}&nbsp;€</span>
                 </div>
                 <div className="flex justify-between gap-2 text-blue-200">
-                    <span>Interest ({s.minBalance >= 0 ? `+${(intRate * 100).toFixed(0)}%` : '−5%'} on {s.minBalance.toLocaleString()}€ min balance)</span>
-                    <span className={s.zinsen >= 0 ? 'text-green-200' : 'text-red-200'}>{s.zinsen >= 0 ? '+' : ''}{s.zinsen.toLocaleString()}€</span>
+                    <span>Interest ({s.minBalance >= 0 ? `+${(intRate * 100).toFixed(0)}%` : '−5%'} on {s.minBalance.toLocaleString()}&nbsp;€ min balance)</span>
+                    <span className={s.zinsen >= 0 ? 'text-green-200' : 'text-red-200'}>{s.zinsen >= 0 ? '+' : ''}{s.zinsen.toLocaleString()}&nbsp;€</span>
                 </div>
                 {s.actualOrder > 0 && (
                     <div className="flex justify-between gap-2 text-blue-200">
-                        <span>Ship orders ({s.actualOrder} × {(s.newShipPrice ?? newShipPrice).toLocaleString()}€)</span>
-                        <span className="text-red-200">−{s.orderCost.toLocaleString()}€</span>
+                        <span>Ship orders ({s.actualOrder} × {(s.newShipPrice ?? newShipPrice).toLocaleString()}&nbsp;€)</span>
+                        <span className="text-red-200">−{s.orderCost.toLocaleString()}&nbsp;€</span>
                     </div>
                 )}
                 <div className="flex justify-between font-bold text-sm pt-1.5 border-t border-white/15 mt-1">
                     <span>Final balance</span>
-                    <span>{s.finalBalance.toLocaleString()}€</span>
+                    <span>{s.finalBalance.toLocaleString()}&nbsp;€</span>
                 </div>
             </div>
         </div>
@@ -197,10 +197,10 @@ function FisheryUpdate({ result }) {
             <div className="text-xs font-bold text-blue-200 uppercase tracking-wider mb-2 flex items-center gap-1.5"><IconFish className="w-3.5 h-3.5" />Fishery Update</div>
             <div className={`rounded-lg p-3 ${result.fischDelta < 0 ? 'bg-red-500/20 border border-red-400/30' : 'bg-green-500/15 border border-green-400/20'}`}>
                 <div className="grid grid-cols-2 gap-x-3 text-xs leading-relaxed mb-2">
-                    <div className="text-blue-200">Total catch: <span className="text-white font-bold">{(result.gesamtFang || 0).toLocaleString()} fish</span></div>
+                    <div className="text-blue-200">Total catch: <span className="text-white font-bold">{(result.gesamtFang || 0).toLocaleString()}&nbsp;fish</span></div>
                     <div className="text-blue-200">Weather factor: <span className="text-white font-bold">{result.wetterfaktor != null ? result.wetterfaktor.toFixed(2) : '—'}×</span></div>
-                    <div className="text-blue-200">Natural growth: <span className={naturalGrowth >= 0 ? 'text-green-200' : 'text-red-200'}>{naturalGrowth >= 0 ? '+' : ''}{naturalGrowth.toLocaleString()} fish</span></div>
-                    <div className="text-blue-200">Net stock change: <span className={result.fischDelta >= 0 ? 'text-green-200' : 'text-red-200'}>{result.fischDelta >= 0 ? '+' : ''}{result.fischDelta.toLocaleString()} fish</span></div>
+                    <div className="text-blue-200">Natural growth: <span className={naturalGrowth >= 0 ? 'text-green-200' : 'text-red-200'}>{naturalGrowth >= 0 ? '+' : ''}{naturalGrowth.toLocaleString()}&nbsp;fish</span></div>
+                    <div className="text-blue-200">Net stock change: <span className={result.fischDelta >= 0 ? 'text-green-200' : 'text-red-200'}>{result.fischDelta >= 0 ? '+' : ''}{result.fischDelta.toLocaleString()}&nbsp;fish</span></div>
                 </div>
                 <div className={`font-bold text-sm text-center ${result.fischDelta < 0 ? 'text-red-200' : 'text-green-200'}`}>
                     Fish stock: {Math.max(0, result.alterFischbestand).toLocaleString()} → {Math.max(0, result.neuerFischbestand).toLocaleString()}
@@ -226,7 +226,7 @@ function HiddenFisheryUpdate({ ownTeam }) {
                 </div>
                 <div className="text-blue-200 text-center">
                     {own
-                        ? <>Your catch per ship: <span className="text-white font-bold">{own.total.toFixed(1)} fish</span>
+                        ? <>Your catch per ship: <span className="text-white font-bold">{own.total.toFixed(1)}&nbsp;fish</span>
                             {' '}({own.coastal != null ? `coastal ${own.coastal.toFixed(1)}` : 'no coastal ships'} · {own.deep != null ? `deep sea ${own.deep.toFixed(1)}` : 'no deep-sea ships'}; max 15 / 25)</>
                         : 'Your ships stayed in the harbor: no signal of the fish stock this round.'}
                 </div>
@@ -244,7 +244,7 @@ function MarketActivityFeed({ result }) {
     }))
     ;(result.aiShipPurchases || []).forEach((p, i) => items.push({
         key: `aip-${i}`, Icon: IconRobot, color: 'text-blue-200', farbe: p.farbe,
-        text: `${p.name} purchased ${shipCount(p.count)} at auction (${p.price.toLocaleString()}€ each)`
+        text: `${p.name} purchased ${shipCount(p.count)} at auction (${p.price.toLocaleString()}\u00a0€ each)`
     }))
     ;(result.newPendingOffers || []).forEach((o, i) => items.push({
         key: `pend-${i}`, Icon: IconHourglass, color: 'text-yellow-200', farbe: o.sellerFarbe,
@@ -253,7 +253,7 @@ function MarketActivityFeed({ result }) {
     result.auctionEvents.forEach((ev, i) => items.push({
         key: `auc-${i}`, Icon: IconGavel, color: ev.erfolg ? 'text-yellow-200' : 'text-blue-200',
         text: ev.erfolg
-            ? `1 ship sold to ${ev.kaeufer} for ${ev.preis.toLocaleString()}€`
+            ? `1\u00a0ship sold to ${ev.kaeufer} for ${ev.preis.toLocaleString()}\u00a0€`
             : 'No bid received – ship not sold'
     }))
     ;(result.listingEvents || []).forEach((ev, i) => items.push({

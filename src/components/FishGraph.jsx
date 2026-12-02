@@ -38,7 +38,7 @@ function FishGraph({ verlauf, maxFisch, hidden = false }) {
             />
             <Tooltip
               contentStyle={{ backgroundColor: '#1e3a8a', border: 'none', borderRadius: '8px', fontSize: 11 }}
-              formatter={v => [`${v.toLocaleString()} fish`, 'Stock']}
+              formatter={v => [`${v.toLocaleString()}\u00a0fish`, 'Stock']}
             />
             <Line
               type="monotone"

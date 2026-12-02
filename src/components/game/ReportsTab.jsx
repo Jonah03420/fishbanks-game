@@ -110,38 +110,38 @@ function AnnualReport({ team, slot, verlauf }) {
                             <tr key={i} className={`border-b border-white/5 ${i % 2 !== 0 ? 'bg-white/5' : ''}`}>
                                 <td className="py-0.5 pr-2 text-blue-200">{r.isStart ? 'Start' : r.runde}</td>
                                 <td className="py-0.5 px-1 text-right">{r.isStart ? '—' : (r.fang || 0)}</td>
-                                <td className="py-0.5 px-1 text-right text-green-200">{r.isStart ? '—' : `+${(r.fishRevenue || 0).toLocaleString()}€`}</td>
+                                <td className="py-0.5 px-1 text-right text-green-200">{r.isStart ? '—' : `+${(r.fishRevenue || 0).toLocaleString()}\u00a0€`}</td>
                                 <td className="py-0.5 px-1 text-right">
                                     {r.isStart ? '—' : (() => {
                                         const net = marketNet(r)
                                         return net === 0 ? <span className="text-blue-200">—</span>
-                                            : <span className={net > 0 ? 'text-green-200' : 'text-red-200'}>{net > 0 ? '+' : ''}{net.toLocaleString()}€</span>
+                                            : <span className={net > 0 ? 'text-green-200' : 'text-red-200'}>{net > 0 ? '+' : ''}{net.toLocaleString()}&nbsp;€</span>
                                     })()}
                                 </td>
-                                <td className="py-0.5 px-1 text-right text-red-200">{r.isStart ? '—' : `−${(r.opCosts || 0).toLocaleString()}€`}</td>
+                                <td className="py-0.5 px-1 text-right text-red-200">{r.isStart ? '—' : `−${(r.opCosts || 0).toLocaleString()}\u00a0€`}</td>
                                 <td className="py-0.5 px-1 text-right">
                                     {r.isStart ? '—' : (
                                         <span className={(r.zinsen || 0) >= 0 ? 'text-green-200' : 'text-red-200'}>
-                                            {(r.zinsen || 0) >= 0 ? '+' : ''}{(r.zinsen || 0).toLocaleString()}€
+                                            {(r.zinsen || 0) >= 0 ? '+' : ''}{(r.zinsen || 0).toLocaleString()}&nbsp;€
                                         </span>
                                     )}
                                 </td>
                                 <td className="py-0.5 px-1 text-right text-red-200">
-                                    {r.isStart ? '—' : ((r.orderCost || 0) > 0 ? `−${(r.orderCost || 0).toLocaleString()}€` : '—')}
+                                    {r.isStart ? '—' : ((r.orderCost || 0) > 0 ? `−${(r.orderCost || 0).toLocaleString()}\u00a0€` : '—')}
                                 </td>
-                                <td className="py-0.5 pl-1 text-right font-bold">{(r.finalBalance ?? r.balance ?? 0).toLocaleString()}€</td>
+                                <td className="py-0.5 pl-1 text-right font-bold">{(r.finalBalance ?? r.balance ?? 0).toLocaleString()}&nbsp;€</td>
                             </tr>
                         ))}
                         {dataRows.length > 0 && (
                             <tr className="border-t border-white/20 font-bold text-blue-200 bg-white/5">
                                 <td className="py-1 pr-2">Total</td>
                                 <td className="py-1 px-1 text-right">{totCatch}</td>
-                                <td className="py-1 px-1 text-right text-green-200">+{totRev.toLocaleString()}€</td>
-                                <td className={`py-1 px-1 text-right ${totMarket >= 0 ? 'text-green-200' : 'text-red-200'}`}>{totMarket >= 0 ? '+' : ''}{totMarket.toLocaleString()}€</td>
-                                <td className="py-1 px-1 text-right text-red-200">−{totOp.toLocaleString()}€</td>
-                                <td className="py-1 px-1 text-right">{totInt >= 0 ? '+' : ''}{totInt.toLocaleString()}€</td>
-                                <td className="py-1 px-1 text-right text-red-200">−{totOrd.toLocaleString()}€</td>
-                                <td className="py-1 pl-1 text-right">{team.bankBalance.toLocaleString()}€</td>
+                                <td className="py-1 px-1 text-right text-green-200">+{totRev.toLocaleString()}&nbsp;€</td>
+                                <td className={`py-1 px-1 text-right ${totMarket >= 0 ? 'text-green-200' : 'text-red-200'}`}>{totMarket >= 0 ? '+' : ''}{totMarket.toLocaleString()}&nbsp;€</td>
+                                <td className="py-1 px-1 text-right text-red-200">−{totOp.toLocaleString()}&nbsp;€</td>
+                                <td className="py-1 px-1 text-right">{totInt >= 0 ? '+' : ''}{totInt.toLocaleString()}&nbsp;€</td>
+                                <td className="py-1 px-1 text-right text-red-200">−{totOrd.toLocaleString()}&nbsp;€</td>
+                                <td className="py-1 pl-1 text-right">{team.bankBalance.toLocaleString()}&nbsp;€</td>
                             </tr>
                         )}
                     </tbody>

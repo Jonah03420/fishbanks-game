@@ -61,7 +61,7 @@ function HiddenStockDebrief({ verlauf, teams, maxFisch }) {
                         <YAxis domain={[0, maxFisch]} stroke="rgba(255,255,255,0.5)" tickFormatter={v => v >= 1000 ? `${Math.round(v / 1000)}k` : v} tick={END_TICK} width={35} />
                         <Tooltip
                             contentStyle={{ backgroundColor: '#1e3a8a', border: 'none', borderRadius: '8px', fontSize: 11 }}
-                            formatter={(value, name) => [`${value.toLocaleString()} fish`, name]}
+                            formatter={(value, name) => [`${value.toLocaleString()}\u00a0fish`, name]}
                         />
                         <Line type="monotone" dataKey="real" stroke="#14b8a6" strokeWidth={2.5} name="Real stock" dot={false} />
                         {teams.map(team => (
@@ -181,7 +181,7 @@ function EndPage({ gameState, onRestart }) {
                         <p className="text-blue-100 text-xs mt-0.5">
                             {kollabiert
                                 ? 'Tragedy of the Commons'
-                                : `${Math.max(0, gameState.fischbestand).toLocaleString()} / ${maxFisch.toLocaleString()} fish`}
+                                : `${Math.max(0, gameState.fischbestand).toLocaleString()} / ${maxFisch.toLocaleString()}\u00a0fish`}
                         </p>
                         {endedEarly ? (
                             <p className="text-amber-300 text-xs">
@@ -206,8 +206,8 @@ function EndPage({ gameState, onRestart }) {
                     <div>
                         <div className="text-xs text-yellow-100 mb-0.5">Winner</div>
                         <div className="text-xl font-bold flex items-center gap-2"><TeamDot farbe={winner.farbe} />{winner.name}</div>
-                        <div className="text-yellow-100 text-sm font-bold">{winner.netWorth.toLocaleString()}€ Net Worth</div>
-                        <div className="text-yellow-100 text-xs">{winner.bankBalance.toLocaleString()}€ + {(winner.fleet * marketShipPrice).toLocaleString()}€ ({shipCount(winner.fleet)})</div>
+                        <div className="text-yellow-100 text-sm font-bold">{winner.netWorth.toLocaleString()}&nbsp;€ Net Worth</div>
+                        <div className="text-yellow-100 text-xs">{winner.bankBalance.toLocaleString()}&nbsp;€ + {(winner.fleet * marketShipPrice).toLocaleString()}&nbsp;€ ({shipCount(winner.fleet)})</div>
                     </div>
                 </div>
 
@@ -228,13 +228,13 @@ function EndPage({ gameState, onRestart }) {
                     <div className="grid grid-cols-2 gap-2 mt-2 text-xs text-blue-100">
                         <div className="bg-white/10 rounded-lg px-2 py-1.5">
                             <div className="text-white font-bold text-xs">Your Result</div>
-                            <div>{spielerTeam.netWorth.toLocaleString()}€ Net Worth</div>
+                            <div>{spielerTeam.netWorth.toLocaleString()}&nbsp;€ Net Worth</div>
                             <div>Rank {spielerRang} / {numTeams}</div>
                         </div>
                         <div className="bg-white/10 rounded-lg px-2 py-1.5">
-                            <div className="text-white font-bold text-xs" title={`Reference: each of the ${numTeams} teams fishes with 1 ship in the deep sea every round${endedEarly ? ` (${playedRounds} rounds played)` : ''}`}>Optimum (33%)</div>
-                            <div>{optimal.endFischbestand.toLocaleString()} fish</div>
-                            <div>{optimal.endGuthaben.toLocaleString()}€</div>
+                            <div className="text-white font-bold text-xs" title={`Reference: each of the ${numTeams} teams fishes with 1\u00a0ship in the deep sea every round${endedEarly ? ` (${playedRounds} rounds played)` : ''}`}>Optimum (33%)</div>
+                            <div>{optimal.endFischbestand.toLocaleString()}&nbsp;fish</div>
+                            <div>{optimal.endGuthaben.toLocaleString()}&nbsp;€</div>
                         </div>
                     </div>
                 </div>
@@ -257,8 +257,8 @@ function EndPage({ gameState, onRestart }) {
                                         {team.istKI && <span className="text-xs text-blue-100 flex items-center"><IconRobot className="w-3 h-3" /></span>}
                                     </div>
                                     <div className="text-right">
-                                        <div className="font-bold text-xs">{team.netWorth.toLocaleString()}€</div>
-                                        <div className="text-xs text-blue-100">{team.bankBalance.toLocaleString()}€ + {(team.fleet * marketShipPrice).toLocaleString()}€ ({shipCount(team.fleet)})</div>
+                                        <div className="font-bold text-xs">{team.netWorth.toLocaleString()}&nbsp;€</div>
+                                        <div className="text-xs text-blue-100">{team.bankBalance.toLocaleString()}&nbsp;€ + {(team.fleet * marketShipPrice).toLocaleString()}&nbsp;€ ({shipCount(team.fleet)})</div>
                                     </div>
                                 </div>
                             ))}
@@ -272,7 +272,7 @@ function EndPage({ gameState, onRestart }) {
                                 <div className="flex items-start gap-2 bg-red-500/10 rounded-lg p-2.5">
                                     <div>
                                         <div className="font-bold text-xs">Lowest Fish Stock</div>
-                                        <div className="text-blue-100 text-xs">Round {niedrigsterBestand.runde}: only {niedrigsterBestand.wert.toLocaleString()} fish</div>
+                                        <div className="text-blue-100 text-xs">Round {niedrigsterBestand.runde}: only {niedrigsterBestand.wert.toLocaleString()}&nbsp;fish</div>
                                     </div>
                                 </div>
                             )}
@@ -281,7 +281,7 @@ function EndPage({ gameState, onRestart }) {
                                     <div>
                                         <div className="font-bold text-xs">Fishery Collapsed</div>
                                         <div className="text-blue-100 text-xs">
-                                            Round {kollapsRunde}: stock fell below {kollapsGrenze.toLocaleString()} fish (1 % of capacity)
+                                            Round {kollapsRunde}: stock fell below {kollapsGrenze.toLocaleString()}&nbsp;fish (1 % of capacity)
                                             {!kollabiert && ` – recovered to ${Math.max(0, gameState.fischbestand).toLocaleString()} by the end`}
                                         </div>
                                     </div>
@@ -292,7 +292,7 @@ function EndPage({ gameState, onRestart }) {
                                     <div className="flex items-start gap-2 bg-orange-500/10 rounded-lg p-2.5">
                                         <div>
                                             <div className="font-bold text-xs">Largest Single Decline</div>
-                                            <div className="text-blue-100 text-xs">Round {groessterEinzelAbfall.runde}: −{groessterEinzelAbfall.delta.toLocaleString()} fish in one round</div>
+                                            <div className="text-blue-100 text-xs">Round {groessterEinzelAbfall.runde}: −{groessterEinzelAbfall.delta.toLocaleString()}&nbsp;fish in one round</div>
                                         </div>
                                     </div>
                                 ) : (
@@ -310,7 +310,7 @@ function EndPage({ gameState, onRestart }) {
                                         <div className="text-blue-100 text-xs flex items-center gap-1.5 flex-wrap">
                                             <span>Round {groessterGewinnVerlust.runde}:</span>
                                             <TeamDot farbe={groessterGewinnVerlust.farbe} />
-                                            <span>{groessterGewinnVerlust.team} {groessterGewinnVerlust.betrag >= 0 ? 'gained' : 'lost'} {Math.abs(groessterGewinnVerlust.betrag).toLocaleString()}€ in one round</span>
+                                            <span>{groessterGewinnVerlust.team} {groessterGewinnVerlust.betrag >= 0 ? 'gained' : 'lost'} {Math.abs(groessterGewinnVerlust.betrag).toLocaleString()}&nbsp;€ in one round</span>
                                         </div>
                                     </div>
                                 </div>
@@ -324,7 +324,7 @@ function EndPage({ gameState, onRestart }) {
                                                 // preis = price of the whole lot → average per ship = Σ preis / Σ ships
                                                 const ships = gameState.auctionHistory.reduce((n, e) => n + (e.ships || 1), 0)
                                                 const total = gameState.auctionHistory.reduce((n, e) => n + e.preis, 0)
-                                                return `${shipCount(ships)} at avg ${Math.round(total / ships).toLocaleString()}€/ship`
+                                                return `${shipCount(ships)} at avg ${Math.round(total / ships).toLocaleString()}\u00a0€/ship`
                                             })()}
                                         </div>
                                     </div>
@@ -334,7 +334,7 @@ function EndPage({ gameState, onRestart }) {
                                 <div>
                                     <div className="font-bold text-xs">Final Status</div>
                                     <div className="text-blue-100 text-xs">
-                                        {Math.max(0, gameState.fischbestand).toLocaleString()} fish – {kollabiert ? `collapsed (below ${kollapsGrenze} fish = 1 % of capacity)` : gameState.fischbestand >= maxFisch * 0.5 ? 'sustained' : 'low'}
+                                        {Math.max(0, gameState.fischbestand).toLocaleString()}&nbsp;fish – {kollabiert ? `collapsed (below ${kollapsGrenze}\u00a0fish = 1 % of capacity)` : gameState.fischbestand >= maxFisch * 0.5 ? 'sustained' : 'low'}
                                     </div>
                                 </div>
                             </div>
@@ -372,7 +372,7 @@ function EndPage({ gameState, onRestart }) {
                                     <YAxis yAxisId="right" orientation="right" stroke="rgba(255,255,255,0.3)" tickFormatter={v => `${Math.round(v / 1000)}k`} tick={END_TICK} width={38} />
                                     <Tooltip
                                         contentStyle={{ backgroundColor: '#1e3a8a', border: 'none', borderRadius: '8px', fontSize: 11 }}
-                                        formatter={(value, name) => name === 'Fish Stock' ? [`${value.toLocaleString()} fish`, name] : [`${value.toLocaleString()}€`, name]}
+                                        formatter={(value, name) => name === 'Fish Stock' ? [`${value.toLocaleString()}\u00a0fish`, name] : [`${value.toLocaleString()}\u00a0€`, name]}
                                     />
                                     <Legend wrapperStyle={{ fontSize: 11 }} formatter={legendText} />
                                     <Line yAxisId="left" type="monotone" dataKey="fischbestand" stroke="#14b8a6" strokeWidth={2} name="Fish Stock" dot={false} />
@@ -407,7 +407,7 @@ function EndPage({ gameState, onRestart }) {
                                     <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
                                     <XAxis dataKey="name" stroke="rgba(255,255,255,0.5)" tick={END_TICK} />
                                     <YAxis stroke="rgba(255,255,255,0.5)" tickFormatter={v => v >= 1000 ? `${Math.round(v / 1000)}k` : String(v)} tick={END_TICK} width={35} domain={[0, niceMax]} ticks={niceBarTicks} />
-                                    <Tooltip contentStyle={{ backgroundColor: '#1e3a8a', border: 'none', borderRadius: '8px', fontSize: 11 }} formatter={v => [`${v.toLocaleString()}€`, 'Net Worth']} />
+                                    <Tooltip contentStyle={{ backgroundColor: '#1e3a8a', border: 'none', borderRadius: '8px', fontSize: 11 }} formatter={v => [`${v.toLocaleString()}\u00a0€`, 'Net Worth']} />
                                     <Bar dataKey="Net Worth" radius={[3, 3, 0, 0]}>
                                         {netWorthDaten.map((entry, i) => (
                                             <Cell key={i} fill={teamHex(entry.farbe)} />

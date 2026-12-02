@@ -47,7 +47,7 @@ export function IncomeChart({ gameState, selectableSlots = null, selectedTeamFor
                     <YAxis tick={AXIS_TICK} tickFormatter={v => `${(v / 1000).toFixed(0)}k`} />
                     <Tooltip
                         contentStyle={TOOLTIP_STYLE}
-                        formatter={(value, name) => [`${value.toLocaleString()}€`, name]}
+                        formatter={(value, name) => [`${value.toLocaleString()}\u00a0€`, name]}
                         labelFormatter={roundLabel}
                     />
                     <Legend wrapperStyle={LEGEND_STYLE} formatter={legendText} />
@@ -85,7 +85,7 @@ export function FishPerShipChart({ gameState, slots = null }) {
                     <YAxis tick={AXIS_TICK} />
                     <Tooltip
                         contentStyle={TOOLTIP_STYLE}
-                        formatter={(value, name) => [`${value} fish/ship`, name]}
+                        formatter={(value, name) => [`${value}\u00a0fish/ship`, name]}
                         labelFormatter={roundLabel}
                     />
                     <Legend wrapperStyle={LEGEND_STYLE} formatter={legendText} />

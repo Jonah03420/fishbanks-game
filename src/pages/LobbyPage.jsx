@@ -485,7 +485,7 @@ export default function LobbyPage({ socket, connected, onStart, onBack, initialV
                     {[3000, 5000, 8000].map(n => (
                       <button key={n} onClick={() => changeSetting('startingBalance', n)}
                         className={`py-2 min-h-11 rounded-xl font-bold text-xs transition-colors ${s.startingBalance === n ? 'bg-green-700 text-white' : 'bg-white/10 hover:bg-white/20 text-blue-200'}`}>
-                        {(n / 1000).toLocaleString()}k€
+                        {(n / 1000).toLocaleString()}&nbsp;k€
                       </button>
                     ))}
                   </div>
@@ -530,7 +530,7 @@ export default function LobbyPage({ socket, connected, onStart, onBack, initialV
                     <div className="flex justify-between"><span className="text-blue-200">Rounds</span><span>{s.maxRounds}</span></div>
                     <div className="flex justify-between"><span className="text-blue-200">AI difficulty</span><span>{s.aiDifficulty === 'easy' ? 'Easy' : 'Hard'}</span></div>
                     <div className="flex justify-between"><span className="text-blue-200">Information</span><span>{infoModeLabel(s.infoMode)}</span></div>
-                    <div className="flex justify-between"><span className="text-blue-200">Starting balance</span><span>{s.startingBalance.toLocaleString()}€</span></div>
+                    <div className="flex justify-between"><span className="text-blue-200">Starting balance</span><span>{s.startingBalance.toLocaleString()}&nbsp;€</span></div>
                     <div className="flex justify-between"><span className="text-blue-200">Starting fleet</span><span>{shipCount(s.startingFleet)}</span></div>
                   </div>
                 </div>

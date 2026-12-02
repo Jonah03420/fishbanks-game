@@ -43,9 +43,9 @@ export default function FleetOverview({ teams, activeSlot, marketShipPrice }) {
                                 {isMe && <span className="shrink-0 text-[10px] font-bold text-cyan-200 bg-cyan-500/15 border border-cyan-400/30 px-1 py-0.5 rounded">You</span>}
                             </div>
                             <div className="text-center text-blue-200">{team.fleet}{(team.shipsInDelivery || 0) > 0 ? <span className="text-green-200"> +{team.shipsInDelivery}</span> : ''}</div>
-                            <div className="text-right text-yellow-300">{fleetValue.toLocaleString()}€</div>
-                            <div className="text-right text-blue-200">{team.bankBalance == null ? hiddenCell : `${team.bankBalance.toLocaleString()}€`}</div>
-                            <div className={`text-right font-bold ${isLeader ? 'text-yellow-200' : 'text-white'}`}>{team.netWorth == null ? hiddenCell : `${team.netWorth.toLocaleString()}€`}</div>
+                            <div className="text-right text-yellow-300">{fleetValue.toLocaleString()}&nbsp;€</div>
+                            <div className="text-right text-blue-200">{team.bankBalance == null ? hiddenCell : `${team.bankBalance.toLocaleString()}\u00a0€`}</div>
+                            <div className={`text-right font-bold ${isLeader ? 'text-yellow-200' : 'text-white'}`}>{team.netWorth == null ? hiddenCell : `${team.netWorth.toLocaleString()}\u00a0€`}</div>
                         </div>
                     )
                 })}

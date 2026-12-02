@@ -23,10 +23,10 @@ export default function MarketTab({
                     <div className="bg-white/5 rounded-lg p-2.5">
                         <div className="text-xs text-blue-200 mb-0.5">Current market price</div>
                         <div className="text-xl font-bold text-yellow-300 flex items-center gap-1.5">
-                            {marketShipPrice.toLocaleString()}€
+                            {marketShipPrice.toLocaleString()}&nbsp;€
                             {prevMarketPrice != null && prevMarketPrice !== marketShipPrice && (
                                 <span className={`text-xs font-bold ${marketShipPrice > prevMarketPrice ? 'text-green-200' : 'text-red-200'}`}>
-                                    {marketShipPrice > prevMarketPrice ? '↑' : '↓'} {Math.abs(marketShipPrice - prevMarketPrice).toLocaleString()}€
+                                    {marketShipPrice > prevMarketPrice ? '↑' : '↓'} {Math.abs(marketShipPrice - prevMarketPrice).toLocaleString()}&nbsp;€
                                 </span>
                             )}
                         </div>
@@ -34,8 +34,8 @@ export default function MarketTab({
                     </div>
                     <div className="bg-white/5 rounded-lg p-2.5">
                         <div className="text-xs text-blue-200 mb-0.5">New ship (shipyard)</div>
-                        <div className="text-xl font-bold text-blue-200">{newShipPrice.toLocaleString()}€</div>
-                        <div className="text-xs text-blue-200 mt-0.5">{newShipPrice.toLocaleString()}€ each · arrives next round</div>
+                        <div className="text-xl font-bold text-blue-200">{newShipPrice.toLocaleString()}&nbsp;€</div>
+                        <div className="text-xs text-blue-200 mt-0.5">{newShipPrice.toLocaleString()}&nbsp;€ each · arrives next round</div>
                     </div>
                 </div>
                 {activeTeam && (

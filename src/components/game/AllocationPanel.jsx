@@ -14,9 +14,9 @@ export default function AllocationPanel({ draft, fleetSize }) {
                 </span>
             </div>
             {[
-                { label: 'Harbor',   icon: <IconHarbor />,   hint: '50€/ship · no catch',    val: currentHarbor,  set: setCurrentHarbor },
-                { label: 'Coastal',  icon: <IconCoastal />,  hint: '150€/ship · max 15/ship', val: currentCoastal, set: setCurrentCoastal },
-                { label: 'Deep Sea', icon: <IconDeepSea />,  hint: '250€/ship · max 25/ship', val: currentDeepSea, set: setCurrentDeepSea },
+                { label: 'Harbor',   icon: <IconHarbor />,   hint: '50\u00a0€/ship · no catch',    val: currentHarbor,  set: setCurrentHarbor },
+                { label: 'Coastal',  icon: <IconCoastal />,  hint: '150\u00a0€/ship · max 15/ship', val: currentCoastal, set: setCurrentCoastal },
+                { label: 'Deep Sea', icon: <IconDeepSea />,  hint: '250\u00a0€/ship · max 25/ship', val: currentDeepSea, set: setCurrentDeepSea },
             ].map(({ label, icon, hint, val, set }) => (
                 <div key={label} className="flex flex-wrap items-center gap-1.5 max-sm:gap-y-0.5 mb-1 max-sm:mb-2 last:mb-0">
                     <div className="flex items-center gap-1 w-[72px] text-blue-200">

@@ -14,10 +14,10 @@ export function PriceHistoryChart({ verlauf }) {
                 <LineChart data={priceData} margin={CHART_MARGIN}>
                     <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} />
                     <XAxis dataKey="runde" tick={AXIS_TICK} />
-                    <YAxis tick={AXIS_TICK} domain={['auto', 'auto']} tickFormatter={v => `${v}€`} />
+                    <YAxis tick={AXIS_TICK} domain={['auto', 'auto']} tickFormatter={v => `${v}\u00a0€`} />
                     <Tooltip
                         contentStyle={TOOLTIP_STYLE}
-                        formatter={v => [`${v.toLocaleString()}€`, 'Market Price']}
+                        formatter={v => [`${v.toLocaleString()}\u00a0€`, 'Market Price']}
                         labelFormatter={roundLabel}
                     />
                     <Line type="monotone" dataKey="Price" stroke="#f59e0b" strokeWidth={2} dot={false} />
@@ -41,10 +41,10 @@ export function FleetValueChart({ teams, marketShipPrice }) {
                 <BarChart data={fleetValueData} margin={CHART_MARGIN}>
                     <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} />
                     <XAxis dataKey="name" tick={AXIS_TICK} interval={0} angle={-20} textAnchor="end" height={40} />
-                    <YAxis tick={AXIS_TICK} tickFormatter={v => `${v.toLocaleString()}€`} />
+                    <YAxis tick={AXIS_TICK} tickFormatter={v => `${v.toLocaleString()}\u00a0€`} />
                     <Tooltip
                         contentStyle={TOOLTIP_STYLE}
-                        formatter={v => [`${v.toLocaleString()}€`, 'Fleet Value']}
+                        formatter={v => [`${v.toLocaleString()}\u00a0€`, 'Fleet Value']}
                     />
                     <Bar dataKey="value" radius={[4, 4, 0, 0]}>
                         {fleetValueData.map((entry, i) => (

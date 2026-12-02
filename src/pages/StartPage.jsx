@@ -146,11 +146,11 @@ function StartPage({ connected, onCreateGame, onJoinGame, onOpenAdmin }) {
         <div className="grid grid-cols-3 max-w-lg mt-3 rounded-xl overflow-hidden border border-white/10 bg-white/[0.04] text-xs text-blue-200">
           {[
             { value: shipCount(GAME_CONFIG.initialBoote),                                          label: 'Starting fleet' },
-            { value: `${GAME_CONFIG.startGuthaben.toLocaleString()}€`,                            label: 'Starting balance' },
+            { value: `${GAME_CONFIG.startGuthaben.toLocaleString()}\u00a0€`,                            label: 'Starting balance' },
             { value: `${GAME_CONFIG.startFischbestand.toLocaleString()} / ${GAME_CONFIG.maxFischbestand.toLocaleString()}`, label: 'Fish stock (start/max)' },
-            { value: `${GAME_CONFIG.fischPreis}€ / fish`,                                         label: 'Fish price' },
-            { value: `${GAME_CONFIG.bootKosten}€`,                                                label: 'New ship' },
-            { value: `${GAME_CONFIG.auctionPreis}€`,                                              label: 'Auction price' },
+            { value: `${GAME_CONFIG.fischPreis}\u00a0€ / fish`,                                         label: 'Fish price' },
+            { value: `${GAME_CONFIG.bootKosten}\u00a0€`,                                                label: 'New ship' },
+            { value: `${GAME_CONFIG.auctionPreis}\u00a0€`,                                              label: 'Auction price' },
           ].map((s, i) => (
             <div key={i} className={`px-2 sm:px-3 py-2.5 text-center ${i % 3 < 2 ? 'border-r border-white/10' : ''} ${i < 3 ? 'border-b border-white/10' : ''}`}>
               <div className="font-bold text-white text-sm leading-tight">{s.value}</div>

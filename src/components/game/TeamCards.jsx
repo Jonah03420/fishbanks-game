@@ -4,7 +4,7 @@ import TeamDot from '../TeamDot'
 
 // Shows a euro amount, or "hidden" when the server withheld it (null:
 // another team's balance / net worth in the 'Original' information mode)
-const euroOrHidden = v => v == null ? <span className="text-blue-200">hidden</span> : `${v.toLocaleString()}€`
+const euroOrHidden = v => v == null ? <span className="text-blue-200">hidden</span> : `${v.toLocaleString()}\u00a0€`
 
 // Team cards (Dashboard tab): 2 per row on phones, 3 on tablets, one row on
 // desktop; auto-rows-fr gives every card the same height.
@@ -60,7 +60,7 @@ export default function TeamCards({ teams, activeSlot, marketShipPrice, runde })
                             </div>
                             <div className="flex flex-wrap justify-between gap-x-1">
                                 <span className="text-blue-200">Fleet</span>
-                                <span className="text-yellow-300 ml-auto">{team.fleet} × {marketShipPrice.toLocaleString()}€ = {fleetVal.toLocaleString()}€</span>
+                                <span className="text-yellow-300 ml-auto">{team.fleet} × {marketShipPrice.toLocaleString()}&nbsp;€ = {fleetVal.toLocaleString()}&nbsp;€</span>
                             </div>
                             <div className="border-t border-white/20" />
                             <div className="flex flex-wrap justify-between gap-x-1 font-bold">
@@ -73,9 +73,9 @@ export default function TeamCards({ teams, activeSlot, marketShipPrice, runde })
                         )}
                         {rs && (
                             <div className="text-xs border-t border-white/10 pt-0.5 mt-0.5 text-blue-200">
-                                Rnd {runde - 1}: {rs.fang} fish ·{' '}
+                                Rnd {runde - 1}: {rs.fang}&nbsp;fish ·{' '}
                                 <span className={lastNetIncome >= 0 ? 'text-green-200' : 'text-red-200'}>
-                                    {lastNetIncome >= 0 ? '+' : ''}{lastNetIncome.toLocaleString()}€
+                                    {lastNetIncome >= 0 ? '+' : ''}{lastNetIncome.toLocaleString()}&nbsp;€
                                 </span>
                             </div>
                         )}
