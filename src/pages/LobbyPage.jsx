@@ -376,12 +376,12 @@ export default function LobbyPage({ socket, connected, onStart, onBack, initialV
         <Card>
           {/* Left — room code + players */}
           <div className="flex-1 min-w-0 flex flex-col justify-center px-5 sm:px-10 lg:px-12 py-6 sm:py-8 lg:py-12 bg-white/[0.03]">
-            <div className="mb-8">
+            <div className="mb-6 lg:mb-8">
               <p className="text-blue-400 text-xs font-bold uppercase tracking-wider mb-3">
                 {isHost ? 'Room code — share with participants' : 'You joined — Room code'}
               </p>
-              <div className="bg-white/10 border border-white/20 rounded-2xl px-10 py-5 inline-block mb-2">
-                <div className="text-6xl font-bold tracking-widest font-mono">{room.code}</div>
+              <div className="bg-white/10 border border-white/20 rounded-2xl px-6 sm:px-10 py-4 sm:py-5 inline-block mb-2">
+                <div className="text-5xl sm:text-6xl font-bold tracking-widest font-mono">{room.code}</div>
               </div>
               <p className="text-blue-400 text-xs mt-2">Share this code with other players</p>
             </div>
@@ -394,7 +394,7 @@ export default function LobbyPage({ socket, connected, onStart, onBack, initialV
           </div>
 
           {/* Right — settings or waiting */}
-          <div className="w-[420px] flex flex-col px-10 py-10 bg-blue-950/50 border-l border-white/10 gap-4 justify-center">
+          <div className="w-full lg:w-[420px] lg:flex-none flex flex-col px-5 sm:px-10 py-6 sm:py-8 lg:py-10 bg-blue-950/50 border-t lg:border-t-0 lg:border-l border-white/10 gap-4 justify-center">
             <div className="flex items-start justify-between gap-2 mb-2">
               <div>
                 <h2 className="text-2xl font-bold">
@@ -419,7 +419,7 @@ export default function LobbyPage({ socket, connected, onStart, onBack, initialV
                       return (
                         <button key={n} onClick={() => changeSetting('numTeams', n)} disabled={disabled}
                           title={disabled ? 'Slot taken by a player' : `${n} teams (free slots are played by AI)`}
-                          className={`py-3 rounded-xl font-bold text-sm transition-colors disabled:opacity-30 disabled:cursor-not-allowed ${s.numTeams === n ? 'bg-green-500 text-white' : 'bg-white/10 hover:bg-white/20 text-blue-200'}`}>
+                          className={`py-3 min-h-11 rounded-xl font-bold text-sm transition-colors disabled:opacity-30 disabled:cursor-not-allowed ${s.numTeams === n ? 'bg-green-500 text-white' : 'bg-white/10 hover:bg-white/20 text-blue-200'}`}>
                           {n}
                         </button>
                       )
@@ -457,7 +457,7 @@ export default function LobbyPage({ socket, connected, onStart, onBack, initialV
                   <div className="grid grid-cols-2 gap-2">
                     {INFO_MODE_OPTIONS.map(([val, lbl, hint]) => (
                       <button key={val} onClick={() => changeSetting('infoMode', val)} title={hint}
-                        className={`py-2 rounded-xl font-bold text-xs transition-colors ${
+                        className={`py-2 min-h-11 rounded-xl font-bold text-xs transition-colors ${
                           (s.infoMode ?? 'full') === val
                             ? val === 'full' ? 'bg-green-500 text-white' : 'bg-amber-500 text-white'
                             : 'bg-white/10 hover:bg-white/20 text-blue-200'
@@ -472,7 +472,7 @@ export default function LobbyPage({ socket, connected, onStart, onBack, initialV
                   <div className="grid grid-cols-3 gap-2">
                     {[3000, 5000, 8000].map(n => (
                       <button key={n} onClick={() => changeSetting('startingBalance', n)}
-                        className={`py-2 rounded-xl font-bold text-xs transition-colors ${s.startingBalance === n ? 'bg-green-500 text-white' : 'bg-white/10 hover:bg-white/20 text-blue-200'}`}>
+                        className={`py-2 min-h-11 rounded-xl font-bold text-xs transition-colors ${s.startingBalance === n ? 'bg-green-500 text-white' : 'bg-white/10 hover:bg-white/20 text-blue-200'}`}>
                         {(n / 1000).toLocaleString()}k€
                       </button>
                     ))}
@@ -483,14 +483,14 @@ export default function LobbyPage({ socket, connected, onStart, onBack, initialV
                   <div className="grid grid-cols-3 gap-2">
                     {[2, 3, 5].map(n => (
                       <button key={n} onClick={() => changeSetting('startingFleet', n)}
-                        className={`py-2 rounded-xl font-bold text-sm transition-colors ${s.startingFleet === n ? 'bg-green-500 text-white' : 'bg-white/10 hover:bg-white/20 text-blue-200'}`}>
+                        className={`py-2 min-h-11 rounded-xl font-bold text-sm transition-colors ${s.startingFleet === n ? 'bg-green-500 text-white' : 'bg-white/10 hover:bg-white/20 text-blue-200'}`}>
                         {shipCount(n)}
                       </button>
                     ))}
                   </div>
                 </div>
                 <button onClick={() => setAdminOpen(true)} title="Opens the Instructor Settings; saving applies them to this room"
-                  className="text-blue-500 hover:text-blue-300 text-xs transition-colors text-left flex items-center gap-1.5">
+                  className="text-blue-500 hover:text-blue-300 text-xs transition-colors text-left flex items-center gap-1.5 min-h-11 self-start">
                   <IconGear />
                   Instructor Settings
                 </button>
@@ -500,7 +500,7 @@ export default function LobbyPage({ socket, connected, onStart, onBack, initialV
                     <span>Start Game</span>
                     <IconArrowRight className="w-5 h-5 text-green-200" />
                   </button>
-                  <button onClick={doLeave} className="w-full text-blue-400 hover:text-white text-sm transition-colors py-2">
+                  <button onClick={doLeave} className="w-full text-blue-400 hover:text-white text-sm transition-colors py-2 min-h-11">
                     ← Leave Room
                   </button>
                 </div>
@@ -523,7 +523,7 @@ export default function LobbyPage({ socket, connected, onStart, onBack, initialV
                   </div>
                 </div>
                 <div className="mt-auto">
-                  <button onClick={doLeave} className="w-full text-blue-400 hover:text-white text-sm transition-colors py-2">
+                  <button onClick={doLeave} className="w-full text-blue-400 hover:text-white text-sm transition-colors py-2 min-h-11">
                     ← Leave Room
                   </button>
                 </div>
