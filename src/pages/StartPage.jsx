@@ -1,4 +1,5 @@
 import { GAME_CONFIG } from '../game/fishLogic'
+import { shipCount } from '../game/listingFormat'
 import { IconGear, IconArrowRight } from '../components/icons'
 
 function FishLogo({ className }) {
@@ -133,7 +134,7 @@ function StartPage({ connected, onCreateGame, onJoinGame, onOpenAdmin }) {
         {/* Stats — unified strip with internal dividers */}
         <div className="grid grid-cols-3 max-w-lg mt-3 rounded-xl overflow-hidden border border-white/10 bg-white/[0.04] text-xs text-blue-300">
           {[
-            { value: `${GAME_CONFIG.initialBoote} ships`,                                          label: 'Starting fleet' },
+            { value: shipCount(GAME_CONFIG.initialBoote),                                          label: 'Starting fleet' },
             { value: `${GAME_CONFIG.startGuthaben.toLocaleString()}€`,                            label: 'Starting balance' },
             { value: `${GAME_CONFIG.startFischbestand.toLocaleString()} / ${GAME_CONFIG.maxFischbestand.toLocaleString()}`, label: 'Fish stock (start/max)' },
             { value: `${GAME_CONFIG.fischPreis}€ / fish`,                                         label: 'Fish price' },

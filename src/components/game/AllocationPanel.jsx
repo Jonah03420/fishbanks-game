@@ -1,4 +1,5 @@
 import { IconCoastal, IconDeepSea, IconHarbor } from '../icons'
+import { shipCount } from '../../game/listingFormat'
 
 // Zone allocator: distribute the fleet over harbor / coastal / deep sea.
 // State lives in useDecisionDraft.
@@ -7,7 +8,7 @@ export default function AllocationPanel({ draft, fleetSize }) {
     return (
         <div className="bg-white/5 rounded-lg p-2.5">
             <div className="flex justify-between items-center mb-1.5">
-                <span className="text-xs font-bold text-blue-200">Deploy {fleetSize} ships:</span>
+                <span className="text-xs font-bold text-blue-200">Deploy {shipCount(fleetSize)}:</span>
                 <span className={`text-xs font-bold ${allAllocated ? 'text-green-300' : 'text-yellow-300'}`}>
                     {totalAllocated} / {fleetSize}
                 </span>

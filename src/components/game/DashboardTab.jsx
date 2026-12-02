@@ -3,6 +3,7 @@ import FishStockPanel from './FishStockPanel'
 import AllocationPanel from './AllocationPanel'
 import { ZoneStats, ExpectedRound } from './ZoneStats'
 import OrderPanel from './OrderPanel'
+import { shipCount } from '../../game/listingFormat'
 
 // Tab 1: team cards, fish stock and the decision panel (allocation, order, submit)
 export default function DashboardTab({
@@ -38,7 +39,7 @@ export default function DashboardTab({
 
                     {(activeTeam.shipsInDelivery || 0) > 0 && (
                         <div className="bg-green-500/15 border border-green-400/30 rounded-lg px-2.5 py-1 text-xs text-green-200">
-                            {activeTeam.shipsInDelivery} ship{activeTeam.shipsInDelivery !== 1 ? 's' : ''} arriving this round from last round's order
+                            {shipCount(activeTeam.shipsInDelivery)} arriving this round from last round's order
                         </div>
                     )}
 
@@ -73,7 +74,7 @@ export default function DashboardTab({
                     disabled={!draft.allAllocated}
                     className="flex-none w-full bg-green-500 hover:bg-green-400 disabled:opacity-50 disabled:cursor-not-allowed font-bold py-2.5 rounded-xl text-sm transition-colors"
                 >
-                    {draft.allAllocated ? `Confirm Round ${gameState.runde}` : `Allocate all ${fleetSize} ships first`}
+                    {draft.allAllocated ? `Confirm Round ${gameState.runde}` : `Allocate all ${shipCount(fleetSize)} first`}
                 </button>
             )}
         </div>

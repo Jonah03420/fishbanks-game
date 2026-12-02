@@ -1,12 +1,18 @@
-// Display helpers for auction listings. A listing's price (asking price, bid,
-// sale price) is always the price of the WHOLE lot; for lots of several ships
-// the per-ship price is shown as well.
+// Display helpers for ship counts and auction listings. A listing's price
+// (asking price, bid, sale price) is always the price of the WHOLE lot; for
+// lots of several ships the per-ship price is shown as well.
 
 const eur = n => `${Math.round(Number(n) || 0).toLocaleString()} €`
 
+// "0 ships", "1 ship", "2 ships" (with adjective: "1 new ship") — for every
+// ship count shown in the UI
+export function shipCount(n, adjective = '') {
+    return `${n} ${adjective ? `${adjective} ` : ''}${n === 1 ? 'ship' : 'ships'}`
+}
+
+// Size of an auction lot (at least 1 ship)
 export function shipsLabel(ships) {
-    const n = Math.max(1, ships || 1)
-    return `${n} ship${n !== 1 ? 's' : ''}`
+    return shipCount(Math.max(1, ships || 1))
 }
 
 // "600 €" for one ship, "600 € total · 200 €/ship" for a lot

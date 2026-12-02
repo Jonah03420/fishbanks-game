@@ -1,4 +1,4 @@
-import { lotPrice } from '../../game/listingFormat'
+import { shipsLabel, lotPrice } from '../../game/listingFormat'
 
 // Auction history: every sold listing, newest first
 export default function AuctionHistory({ auctionHistory }) {
@@ -13,7 +13,7 @@ export default function AuctionHistory({ auctionHistory }) {
                         <div key={i} className="flex justify-between text-xs bg-white/5 rounded px-2.5 py-1">
                             <span className="text-blue-300">Round {ev.runde}</span>
                             <span className="text-white">
-                                {ev.ships || 1} ship{(ev.ships || 1) !== 1 ? 's' : ''}
+                                {shipsLabel(ev.ships)}
                                 {ev.sellerName ? ` (${ev.sellerName})` : ''} → {ev.kaeufer}
                             </span>
                             <span className="text-yellow-300">{lotPrice(ev.ships, ev.preis)}</span>

@@ -3,6 +3,7 @@ import QuickTrade from './QuickTrade'
 import FleetOverview from './FleetOverview'
 import { PriceHistoryChart, FleetValueChart } from './MarketCharts'
 import AuctionHistory from './AuctionHistory'
+import { shipCount } from '../../game/listingFormat'
 
 // Tab 3: ship market (prices, auction, quick trade), fleet overview, charts, auction history
 export default function MarketTab({
@@ -57,9 +58,9 @@ export default function MarketTab({
                         />
 
                         <div className="text-xs text-blue-400 space-y-0.5">
-                            <div>Max order this round: <span className="text-white font-medium">{Math.ceil(activeTeam.fleet / 2)} ships</span> (½ of your fleet of {activeTeam.fleet})</div>
+                            <div>Max order this round: <span className="text-white font-medium">{shipCount(Math.ceil(activeTeam.fleet / 2))}</span> (½ of your fleet of {activeTeam.fleet})</div>
                             {(activeTeam.shipsInDelivery || 0) > 0 && (
-                                <div className="text-green-400">{activeTeam.shipsInDelivery} ship{activeTeam.shipsInDelivery !== 1 ? 's' : ''} from your order arriving this round</div>
+                                <div className="text-green-400">{shipCount(activeTeam.shipsInDelivery)} from your order arriving this round</div>
                             )}
                         </div>
                     </>

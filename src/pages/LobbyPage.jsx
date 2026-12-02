@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { IconGear, IconArrowRight } from '../components/icons'
 import { saveSession, clearSession } from '../game/session'
+import { shipCount } from '../game/listingFormat'
 
 const COLOR_HEX = {
   red: '#ef4444', yellow: '#eab308', green: '#22c55e',
@@ -436,7 +437,7 @@ export default function LobbyPage({ socket, connected, onStart, onBack, initialV
                     {[2, 3, 5].map(n => (
                       <button key={n} onClick={() => changeSetting('startingFleet', n)}
                         className={`py-2 rounded-xl font-bold text-sm transition-colors ${s.startingFleet === n ? 'bg-green-500 text-white' : 'bg-white/10 hover:bg-white/20 text-blue-200'}`}>
-                        {n} ships
+                        {shipCount(n)}
                       </button>
                     ))}
                   </div>
@@ -471,7 +472,7 @@ export default function LobbyPage({ socket, connected, onStart, onBack, initialV
                     <div className="flex justify-between"><span className="text-blue-400">Rounds</span><span>{s.maxRounds}</span></div>
                     <div className="flex justify-between"><span className="text-blue-400">AI difficulty</span><span>{s.aiDifficulty === 'easy' ? 'Easy' : 'Hard'}</span></div>
                     <div className="flex justify-between"><span className="text-blue-400">Starting balance</span><span>{s.startingBalance.toLocaleString()}€</span></div>
-                    <div className="flex justify-between"><span className="text-blue-400">Starting fleet</span><span>{s.startingFleet} ships</span></div>
+                    <div className="flex justify-between"><span className="text-blue-400">Starting fleet</span><span>{shipCount(s.startingFleet)}</span></div>
                   </div>
                 </div>
                 <div className="mt-auto">

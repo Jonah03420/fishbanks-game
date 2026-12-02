@@ -1,5 +1,5 @@
 import { GAME_CONFIG } from '../../game/fishLogic'
-import { shipsLabel, lotPrice } from '../../game/listingFormat'
+import { shipCount, shipsLabel, lotPrice } from '../../game/listingFormat'
 import {
     IconClipboard, IconFish, IconFishingRod, IconGavel, IconHourglass,
     IconNewspaper, IconRobot, IconShip,
@@ -100,9 +100,9 @@ function TeamRoundSummary({ team, params, newShipPrice }) {
                 <span className="font-bold text-sm flex items-center gap-1.5"><TeamDot farbe={team.farbe} />{team.name}</span>
                 {team.istKI && <span className="text-xs text-blue-400 flex items-center gap-1"><IconRobot className="w-3 h-3" />AI</span>}
                 {s.deliveredShips > 0 ? (
-                    <span className="text-xs text-green-400 ml-auto">+{s.deliveredShips} new ship{s.deliveredShips !== 1 ? 's' : ''} delivered, ready next round</span>
+                    <span className="text-xs text-green-400 ml-auto">+{shipCount(s.deliveredShips, 'new')} delivered, ready next round</span>
                 ) : team.shipsInDelivery > 0 && (
-                    <span className="text-xs text-green-400 ml-auto">+{team.shipsInDelivery} ship{team.shipsInDelivery !== 1 ? 's' : ''} arriving next round</span>
+                    <span className="text-xs text-green-400 ml-auto">+{shipCount(team.shipsInDelivery)} arriving next round</span>
                 )}
             </div>
             <div className="space-y-0.5 text-xs">
@@ -140,7 +140,7 @@ function TeamRoundSummary({ team, params, newShipPrice }) {
                 </div>
                 {s.requestedAllocation && (
                     <div className="text-[11px] text-amber-300 pl-2">
-                        Allocation corrected to your fleet of {s.deployedShips} ship{s.deployedShips !== 1 ? 's' : ''} (submitted {s.requestedAllocation.harbor}H / {s.requestedAllocation.coastal}C / {s.requestedAllocation.deep}D; unassigned ships stay in the harbor)
+                        Allocation corrected to your fleet of {shipCount(s.deployedShips)} (submitted {s.requestedAllocation.harbor}H / {s.requestedAllocation.coastal}C / {s.requestedAllocation.deep}D; unassigned ships stay in the harbor)
                     </div>
                 )}
                 <div className="flex justify-between text-blue-200">
@@ -192,15 +192,15 @@ function MarketActivityFeed({ result }) {
     const items = []
     result.roundDeliveries.forEach((d, i) => items.push({
         key: `del-${i}`, Icon: IconShip, color: 'text-green-200', farbe: d.farbe,
-        text: `${d.name}: +${d.count} ship${d.count !== 1 ? 's' : ''} delivered`
+        text: `${d.name}: +${shipCount(d.count)} delivered`
     }))
     ;(result.aiShipPurchases || []).forEach((p, i) => items.push({
         key: `aip-${i}`, Icon: IconRobot, color: 'text-blue-200', farbe: p.farbe,
-        text: `${p.name} purchased ${p.count} ship${p.count !== 1 ? 's' : ''} at auction (${p.price.toLocaleString()}€ each)`
+        text: `${p.name} purchased ${shipCount(p.count)} at auction (${p.price.toLocaleString()}€ each)`
     }))
     ;(result.newPendingOffers || []).forEach((o, i) => items.push({
         key: `pend-${i}`, Icon: IconHourglass, color: 'text-yellow-200', farbe: o.sellerFarbe,
-        text: `${o.sellerName} offered ${o.count} ship${o.count !== 1 ? 's' : ''} at auction — bid in the Market tab next round`
+        text: `${o.sellerName} offered ${shipCount(o.count)} at auction — bid in the Market tab next round`
     }))
     result.auctionEvents.forEach((ev, i) => items.push({
         key: `auc-${i}`, Icon: IconGavel, color: ev.erfolg ? 'text-yellow-200' : 'text-blue-400',
@@ -212,7 +212,7 @@ function MarketActivityFeed({ result }) {
         key: `list-${i}`, Icon: IconClipboard, color: ev.erfolg ? 'text-indigo-200' : 'text-blue-400',
         text: ev.erfolg
             ? `${shipsLabel(ev.ships)} from ${ev.sellerName} sold to ${ev.kaeufer} for ${lotPrice(ev.ships, ev.preis)}`
-            : `${ev.ships} ship${ev.ships !== 1 ? 's' : ''} from ${ev.sellerName} – no qualifying bid, returned to seller`
+            : `${shipCount(ev.ships)} from ${ev.sellerName} – no qualifying bid, returned to seller`
     }))
 
     return (

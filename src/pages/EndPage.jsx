@@ -5,6 +5,7 @@ import { nwKey, rsKey } from '../game/rules'
 import { rankOf } from '../game/ranking'
 import { IconMedal, IconRobot, IconTrophy } from '../components/icons'
 import TeamDot from '../components/TeamDot'
+import { shipCount } from '../game/listingFormat'
 
 // Reference scenario ("conservative play"): every team sends 1 of its ships to
 // the deep sea each round. Scales with the number of teams in the game.
@@ -134,7 +135,7 @@ function EndPage({ gameState, onRestart }) {
                         <div className="text-xs text-yellow-200 mb-0.5">Winner</div>
                         <div className="text-xl font-bold flex items-center gap-2"><TeamDot farbe={winner.farbe} />{winner.name}</div>
                         <div className="text-yellow-200 text-sm font-bold">{winner.netWorth.toLocaleString()}€ Net Worth</div>
-                        <div className="text-yellow-300 text-xs">{winner.bankBalance.toLocaleString()}€ + {(winner.fleet * marketShipPrice).toLocaleString()}€ ({winner.fleet} ships)</div>
+                        <div className="text-yellow-300 text-xs">{winner.bankBalance.toLocaleString()}€ + {(winner.fleet * marketShipPrice).toLocaleString()}€ ({shipCount(winner.fleet)})</div>
                     </div>
                 </div>
 
@@ -185,7 +186,7 @@ function EndPage({ gameState, onRestart }) {
                                     </div>
                                     <div className="text-right">
                                         <div className="font-bold text-xs">{team.netWorth.toLocaleString()}€</div>
-                                        <div className="text-xs text-blue-300">{team.bankBalance.toLocaleString()}€ + {(team.fleet * marketShipPrice).toLocaleString()}€ ({team.fleet} ships)</div>
+                                        <div className="text-xs text-blue-300">{team.bankBalance.toLocaleString()}€ + {(team.fleet * marketShipPrice).toLocaleString()}€ ({shipCount(team.fleet)})</div>
                                     </div>
                                 </div>
                             ))}
@@ -251,7 +252,7 @@ function EndPage({ gameState, onRestart }) {
                                                 // preis = price of the whole lot → average per ship = Σ preis / Σ ships
                                                 const ships = gameState.auctionHistory.reduce((n, e) => n + (e.ships || 1), 0)
                                                 const total = gameState.auctionHistory.reduce((n, e) => n + e.preis, 0)
-                                                return `${ships} ship${ships !== 1 ? 's' : ''} at avg ${Math.round(total / ships).toLocaleString()}€/ship`
+                                                return `${shipCount(ships)} at avg ${Math.round(total / ships).toLocaleString()}€/ship`
                                             })()}
                                         </div>
                                     </div>

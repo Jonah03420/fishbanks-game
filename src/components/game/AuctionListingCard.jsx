@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { serverNow } from '../../game/serverClock'
-import { shipsLabel, lotPrice } from '../../game/listingFormat'
+import { shipCount, shipsLabel, lotPrice } from '../../game/listingFormat'
 import { IconAlertTriangle, IconCheck, IconTrophy } from '../icons'
 import TeamDot from '../TeamDot'
 
@@ -64,7 +64,7 @@ export default function AuctionListingCard({ listing, mySlotIndex, myBalance, so
             <div className="flex items-start justify-between mb-1.5">
                 <div>
                     <div className="text-xs font-bold text-white">
-                        {listing.sellerFarbe} {listing.sellerName} — {listing.ships} ship{listing.ships !== 1 ? 's' : ''}
+                        {listing.sellerFarbe} {listing.sellerName} — {shipCount(listing.ships)}
                     </div>
                     <div className="text-xs text-blue-300">asking {lotPrice(listing.ships, listing.askingPrice)}</div>
                 </div>

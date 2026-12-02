@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { getAdminSettings, saveAdminSettings, resetAdminSettings, ADMIN_DEFAULTS } from '../game/adminSettings'
 import { IconGear } from '../components/icons'
 import { teamHex } from '../game/teamColors'
+import { shipCount } from '../game/listingFormat'
 
 const TEAM_FARBEN = ['🔴', '🟡', '🟢', '🔵']
 
@@ -148,8 +149,8 @@ export default function AdminPage({ onBack }) {
                   onChange={v => set('numTeams', v)}
                 />
               </Row>
-              <Row label="Starting fleet" hint={`Default: ${ADMIN_DEFAULTS.startBoote} ships/team`}>
-                <NumInput value={settings.startBoote} onChange={v => set('startBoote', v)} min={1} max={10} suffix="ships" />
+              <Row label="Starting fleet" hint={`Default: ${shipCount(ADMIN_DEFAULTS.startBoote)}/team`}>
+                <NumInput value={settings.startBoote} onChange={v => set('startBoote', v)} min={1} max={10} suffix={settings.startBoote === 1 ? 'ship' : 'ships'} />
               </Row>
               <Row label="Number of rounds" hint="Game length">
                 <BtnGroup
