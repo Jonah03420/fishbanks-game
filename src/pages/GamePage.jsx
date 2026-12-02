@@ -11,6 +11,7 @@ import ReportsTab from '../components/game/ReportsTab'
 import MarketTab from '../components/game/MarketTab'
 import ConfirmDialog from '../components/game/ConfirmDialog'
 import ConnectionAlert from '../components/ConnectionAlert'
+import { Tabs, TabsContent } from '@/components/ui/tabs'
 
 // Game screen (thin shell): holds the screen state, derives the display values
 // from the server state and wires the tabs together. The sections live in
@@ -165,11 +166,13 @@ function GamePage({ gameState, setGameState, socket, connected = true, mySlotInd
                 maxRunden={maxRunden}
             />
 
-            <TabBar activeTab={activeTab} onTabChange={setActiveTab} />
+            {/* shadcn Tabs: only the active panel is mounted (as before) */}
+            <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col gap-0">
+            <TabBar />
 
             {/* Tab content (max 1440 px, centered) */}
             <div className="flex-1 w-full max-w-[1440px] mx-auto">
-                {activeTab === 'dashboard' && (
+                <TabsContent value="dashboard" className="text-base">
                     <DashboardTab
                         gameState={gameState}
                         activeSlot={activeSlot}
@@ -189,9 +192,9 @@ function GamePage({ gameState, setGameState, socket, connected = true, mySlotInd
                         totalPlayers={totalPlayers}
                         onSubmit={handleSubmit}
                     />
-                )}
+                </TabsContent>
 
-                {activeTab === 'reports' && (
+                <TabsContent value="reports" className="text-base">
                     <ReportsTab
                         gameState={gameState}
                         activeSlot={activeSlot}
@@ -200,9 +203,9 @@ function GamePage({ gameState, setGameState, socket, connected = true, mySlotInd
                         selectedTeamForIncome={selectedTeamForIncome}
                         onSelectTeam={setSelectedTeamForIncome}
                     />
-                )}
+                </TabsContent>
 
-                {activeTab === 'market' && (
+                <TabsContent value="market" className="text-base">
                     <MarketTab
                         gameState={gameState}
                         activeSlot={activeSlot}
@@ -220,8 +223,9 @@ function GamePage({ gameState, setGameState, socket, connected = true, mySlotInd
                         draft={draft}
                         listingDraft={{ newListingPrice, setNewListingPrice, newListingCount, setNewListingCount }}
                     />
-                )}
+                </TabsContent>
             </div>
+            </Tabs>
         </div>
     )
 }

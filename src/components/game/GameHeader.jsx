@@ -1,4 +1,6 @@
 import TeamDot from '../TeamDot'
+import { Button } from '@/components/ui/button'
+import { TabsList, TabsTrigger } from '@/components/ui/tabs'
 
 const GAME_TABS = [
     { id: 'dashboard', label: 'Dashboard' },
@@ -6,7 +8,7 @@ const GAME_TABS = [
     { id: 'market',    label: 'Market' },
 ]
 
-const headerButton = 'max-sm:min-h-11 text-xs border px-3 py-1 rounded-full whitespace-nowrap'
+const headerButton = 'h-7 max-sm:h-11 text-xs px-3 rounded-full whitespace-nowrap font-normal'
 
 // Top bar: my team, submitted counter, dev button, leave / end (host) buttons, round counter
 export function GameHeader({ activeTeam, submittedCount, totalPlayers, devTools, onFastForward, onLeave, onEndGame, runde, maxRunden }) {
@@ -31,35 +33,38 @@ export function GameHeader({ activeTeam, submittedCount, totalPlayers, devTools,
             <div className="ml-auto flex flex-wrap items-center justify-end gap-2 sm:gap-3">
                 {/* Dev tools: only when the server runs with DEV_TOOLS=1 (never in production) */}
                 {devTools && (
-                    <button
+                    <Button
+                        variant="outline"
                         onClick={onFastForward}
                         title="AI plays all remaining rounds for every team (host only, DEV_TOOLS=1)"
-                        className={`${headerButton} bg-gray-800 hover:bg-gray-700 border-white/10 text-gray-300`}
+                        className={`${headerButton} bg-gray-800! hover:bg-gray-700! border-white/10 text-gray-300`}
                     >
                         DEV: fast-forward
-                    </button>
+                    </Button>
                 )}
                 {onLeave && (
-                    <button
+                    <Button
+                        variant="outline"
                         onClick={onLeave}
                         title="Leave the game; the AI takes over your team"
-                        className={`${headerButton} bg-white/5 hover:bg-white/15 border-white/20 text-blue-100`}
+                        className={`${headerButton} bg-white/5! hover:bg-white/15! border-white/20 text-blue-100 hover:text-white`}
                     >
                         Leave game
-                    </button>
+                    </Button>
                 )}
                 {onEndGame && (
-                    <button
+                    <Button
+                        variant="outline"
                         onClick={onEndGame}
                         title="End the game for everyone after the last completed round (host only)"
-                        className={`${headerButton} bg-red-600/20 hover:bg-red-600/40 border-red-400/40 text-red-100`}
+                        className={`${headerButton} bg-red-600/20! hover:bg-red-600/40! border-red-400/40 text-red-100 hover:text-white`}
                     >
                         End game
-                    </button>
+                    </Button>
                 )}
                 <div className="text-right">
-                    <div className="text-xs text-blue-200 leading-none">Round</div>
-                    <div className="text-xl font-bold leading-tight">{runde} / {maxRunden}</div>
+                    <div className="text-label leading-none">Round</div>
+                    <div className="text-stat-sm leading-tight">{runde} / {maxRunden}</div>
                 </div>
             </div>
         </div>
@@ -67,24 +72,22 @@ export function GameHeader({ activeTeam, submittedCount, totalPlayers, devTools,
     )
 }
 
-export function TabBar({ activeTab, onTabChange }) {
+// Tab list (shadcn Tabs, role="tab"); the Tabs root and the panels are in
+// GamePage.jsx. Same labels and order as before.
+export function TabBar() {
     return (
         <div className="flex-none border-b border-white/10 bg-blue-950/40">
-        <div className="w-full max-w-[1440px] mx-auto flex">
+        <TabsList variant="line" className="w-full max-w-[1440px] mx-auto h-auto! p-0 gap-0 justify-start rounded-none">
             {GAME_TABS.map(tab => (
-                <button
+                <TabsTrigger
                     key={tab.id}
-                    onClick={() => onTabChange(tab.id)}
-                    className={`flex-1 sm:flex-none px-5 py-2 max-sm:min-h-11 text-sm font-medium transition-colors border-b-2 ${
-                        activeTab === tab.id
-                            ? 'border-cyan-400 text-white'
-                            : 'border-transparent text-blue-200 hover:text-white'
-                    }`}
+                    value={tab.id}
+                    className="flex-1 sm:flex-none h-auto px-5 py-2 max-sm:min-h-11 rounded-none border-0 text-sm font-medium text-blue-200! hover:text-white! data-active:text-white! after:bottom-0! after:h-0.5 after:bg-cyan-400!"
                 >
                     {tab.label}
-                </button>
+                </TabsTrigger>
             ))}
-        </div>
+        </TabsList>
         </div>
     )
 }
