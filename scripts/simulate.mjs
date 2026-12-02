@@ -3,7 +3,11 @@
 // AI teams are played by the server itself; scripted "human" clients either use
 // the same AI functions from src/game/fishLogic.js or a fixed strategy.
 //
-// usage: node scripts/simulate.mjs <repoDir> [runsPerScenario]   e.g. node scripts/simulate.mjs . 20
+// usage: node scripts/simulate.mjs <repoDir> [runsPerScenario] [all|default|hidden]
+//   e.g. node scripts/simulate.mjs . 20
+// The third argument picks the scenarios: 'default' = the full-information
+// scenarios only (golden test), 'hidden' = the 'Original (hidden stock)'
+// scenarios only (step 3c), 'all' (default) = both.
 // Output: markdown tables (per-round sample runs, summary, invariant violations) on stdout.
 import { spawn } from 'node:child_process'
 import { createRequire } from 'node:module'
@@ -12,6 +16,7 @@ import path from 'node:path'
 
 const REPO = path.resolve(process.argv[2] || '.')
 const RUNS = parseInt(process.argv[3] || '20')
+const GROUP = process.argv[4] || 'all'
 const require = createRequire(path.join(REPO, 'package.json'))
 const { io } = require('socket.io-client')
 const FL = await import(pathToFileURL(path.join(REPO, 'src/game/fishLogic.js')).href)
@@ -20,6 +25,10 @@ const { kiDecisionEasy, kiDecisionHard, berechneFischbestand, berechneFischbesta
 // recompute the server's results with the same rule functions. Older code
 // without rules.js: those checks are skipped.
 const R = await import(pathToFileURL(path.join(REPO, 'src/game/rules.js')).href).catch(() => null)
+// AI information (src/game/aiView.js, since step 3c): scripted easy/hard teams
+// decide like the server AI, on their own view. Older code: the view as is.
+const AV = await import(pathToFileURL(path.join(REPO, 'src/game/aiView.js')).href).catch(() => null)
+const ownInfo = (gs, slot) => AV ? AV.withOwnEstimates(gs, slot) : gs
 // Collapse = stock below this fraction of capacity (GAME_CONFIG.kollapsSchwelle, since step 3a-2b)
 const KOLLAPS = FL.GAME_CONFIG.kollapsSchwelle ?? 0.01
 
@@ -45,9 +54,11 @@ const connect = () => new Promise((res, rej) => {
 // ── strategies for scripted clients ───────────────────────────────────────────
 // Mimic the server's view: AI decisions on the server run AFTER delivery.
 const afterDelivery = t => ({ ...t, fleet: t.fleet + (t.shipsInDelivery || 0), shipsInDelivery: 0 })
+// gs: the game state this team received (its own view); with hidden stock the
+// AI strategies use the team's own estimate (ownInfo), as the server AI does.
 const STRATS = {
-  easy: (t, gs) => kiDecisionEasy(afterDelivery(t), gs, gs.params),
-  hard: (t, gs) => kiDecisionHard(afterDelivery(t), gs, gs.params),
+  easy: (t, gs, slot) => kiDecisionEasy(afterDelivery(t), ownInfo(gs, slot), gs.params),
+  hard: (t, gs, slot) => kiDecisionHard(afterDelivery(t), ownInfo(gs, slot), gs.params),
   greedy: t => ({ harborShips: 0, coastalShips: 0, deepSeaShips: t.fleet + (t.shipsInDelivery || 0), shipsToBuy: 0, shipsToSell: 0, newShipOrders: 0 }),
   // greedy + maximum expansion every round (overcapitalisation)
   greedyExpand: t => { const f = t.fleet + (t.shipsInDelivery || 0); return { harborShips: 0, coastalShips: 0, deepSeaShips: f, shipsToBuy: 0, shipsToSell: 0, newShipOrders: Math.ceil(f / 2) } },
@@ -59,17 +70,20 @@ const STRATS = {
 
 // ── one game ──────────────────────────────────────────────────────────────────
 // humans: array of strategy names for scripted clients (slot 0 = host)
-async function playGame({ humans, aiDifficulty, numTeams = 6, maxRounds = 20 }) {
+// infoMode: 'hidden' for the 'Original (hidden stock)' scenarios (else the default)
+async function playGame({ humans, aiDifficulty, numTeams = 6, maxRounds = 20, infoMode }) {
   const socks = []
   const host = await connect(); socks.push(host)
-  host.emit('create-room', { playerName: 'P0', settings: { numTeams, maxRounds, aiDifficulty } })
+  const settings = infoMode ? { numTeams, maxRounds, aiDifficulty, infoMode } : { numTeams, maxRounds, aiDifficulty }
+  host.emit('create-room', { playerName: 'P0', settings })
   const { roomCode } = await wait(host, 'room-created')
   for (let i = 1; i < humans.length; i++) {
     const s = await connect(); socks.push(s)
     s.emit('join-room', { playerName: 'P' + i, roomCode }); await wait(s, 'room-joined')
   }
   const slotOf = new Map()
-  const started = socks.map(s => wait(s, 'game-started').then(d => slotOf.set(s, d.slotIndex)))
+  const firstView = new Map() // hidden stock: every team decides on its own view
+  const started = socks.map(s => wait(s, 'game-started').then(d => { slotOf.set(s, d.slotIndex); firstView.set(s, d.gameState) }))
   host.emit('start-game', { roomCode })
   const first = await wait(host, 'game-started'); await Promise.all(started)
 
@@ -79,12 +93,13 @@ async function playGame({ humans, aiDifficulty, numTeams = 6, maxRounds = 20 }) 
   let roundErr = null
   host.on('round-error', e => { roundErr = e })
 
-  const submitAll = gs => {
-    for (const s of socks) {
-      const slot = slotOf.get(s); const strat = humans[slot]
-      s.emit('submit-decision', { roomCode, decision: STRATS[strat](gs.teams[slot], gs) })
-    }
+  const submitOne = (s, gs) => {
+    const slot = slotOf.get(s); const strat = humans[slot]
+    s.emit('submit-decision', { roomCode, decision: STRATS[strat](gs.teams[slot], gs, slot) })
   }
+  // Full information: every view is the same, all decide on the host's copy
+  // (unchanged since before step 3c). Hidden stock: each on its own view.
+  const submitAll = gs => { for (const s of socks) submitOne(s, gs) }
   const snap = gs => {
     const v = gs.verlauf[gs.verlauf.length - 1]
     // fishExact: internal decimal stock (servers since step 3a-2; undefined before)
@@ -95,12 +110,48 @@ async function playGame({ humans, aiDifficulty, numTeams = 6, maxRounds = 20 }) 
       teams: gs.teams.map(t => ({ name: t.name, ai: t.istKI ? t.aiDifficulty : humans[gs.teams.indexOf(t)], fleet: t.fleet, del: t.shipsInDelivery, bank: t.bankBalance, nw: t.netWorth, rs: R ? v[R.rsKey(gs.teams.indexOf(t))] : v[`${t.name}_rs`], buys: t.instantBuyCount })),
       params: gs.params, maxRunden: gs.maxRunden }
   }
-  host.on('round-complete', d => { rounds.push(snap(d.gameState)); submitAll(d.gameState) })
-  submitAll(first.gameState)
+  if (infoMode === 'hidden') {
+    host.on('round-complete', d => { rounds.push(snap(d.gameState)) })
+    for (const s of socks) s.on('round-complete', d => submitOne(s, d.gameState))
+    for (const s of socks) submitOne(s, firstView.get(s))
+  } else {
+    host.on('round-complete', d => { rounds.push(snap(d.gameState)); submitAll(d.gameState) })
+    submitAll(first.gameState)
+  }
   await Promise.race([done, new Promise((_, rej) => setTimeout(() => rej(new Error('game timeout ' + JSON.stringify(roundErr))), 30000))])
   rounds.push(snap(ended))
+  if (infoMode === 'hidden') fillHidden(rounds, ended)
   socks.forEach(s => s.disconnect())
   return { rounds, final: ended, roundErr, initialPrice: first.gameState.marketShipPrice }
+}
+
+// Hidden-stock games: during the game the host only saw its own view (no
+// stock, total catch, weather, other teams' money: null). The end state is
+// complete (teamView reveals everything at the end), so the tables and
+// checks take those values from its history. The decimal stock is not in the
+// history: it is recomputed round by round from the start; the check then
+// compares the last value with the server's final fischbestandExakt.
+function fillHidden(rounds, ended) {
+  const P = ended.params
+  let exact = P.startingFishStock
+  rounds.forEach((r, k) => {
+    const v = ended.verlauf[r.runde - 1]
+    const next = ended.verlauf[r.runde]
+    const last = k === rounds.length - 1
+    r.fishBefore = v.fischbestand
+    r.catch = v.gesamtFang
+    r.weather = v.wetterfaktor
+    r.fishAfter = next ? next.fischbestand : ended.fischbestand
+    exact = berechneFischbestandExakt(exact, r.catch, P)
+    if (!last) r.fishExact = exact
+    r.params = P
+    r.teams.forEach((t, i) => {
+      t.rs = v[R.rsKey(i)]
+      if (t.bank == null) t.bank = t.rs.finalBalance
+      // net worth in the history is before the AI listings took ships out
+      if (t.nw == null) t.nw = v[R.nwKey(i)] - (r.listedShips[i] || 0) * r.price
+    })
+  })
 }
 
 // ── invariant checks ──────────────────────────────────────────────────────────
@@ -180,7 +231,10 @@ const SCENARIOS = [
   { key: 'greedy-expand', desc: 'greedy + max new orders every round (overcapitalisation)', humans: Array(6).fill('greedyExpand'), aiDifficulty: 'easy' },
   { key: 'cheat-phantom', desc: 'manipulated client: slot 0 sends deepSeaShips=50 (fleet 3), 5 easy AI', humans: ['cheatPhantom'], aiDifficulty: 'easy' },
   { key: 'cheat-idle', desc: 'manipulated client: slot 0 allocates 0 ships, 5 easy AI', humans: ['cheatIdle'], aiDifficulty: 'easy' },
-]
+  // 'Original (hidden stock)' information mode (step 3c): teams and AI only know their own catch per ship
+  { key: 'all-hard-hidden', desc: 'hidden stock: all hard AI (5 server AI + 1 scripted hard), deciding on their own catch per ship', humans: ['hard'], aiDifficulty: 'hard', infoMode: 'hidden' },
+  { key: 'mixed-hidden', desc: 'hidden stock: 3 server easy AI + 3 scripted hard AI, deciding on their own catch per ship', humans: ['hard', 'hard', 'hard'], aiDifficulty: 'easy', infoMode: 'hidden' },
+].filter(sc => GROUP === 'all' || (GROUP === 'hidden') === (sc.infoMode === 'hidden'))
 
 const avg = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : NaN
 const summary = []

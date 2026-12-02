@@ -117,14 +117,25 @@ npm run test:checks    # nur scripts/checks/*.mjs (startet jeweils einen echten 
 - `tests/rules.test.js` — Unit-Tests der Kernregeln (Fischwachstum, Fang je
   Zone, Fangobergrenze, Zuteilungsprüfung, Zinsen, Bestelllimit,
   Auslieferung, Marktpreis, Kollapsschwelle).
+- `tests/visibility.test.js` / `tests/aiView.test.js` — Informationsmodus:
+  im Modus „Original (hidden stock)" erreicht kein verdeckter Wert ein Team,
+  im Modus „Full information" alles; KI entscheidet auf derselben
+  Information wie ein menschliches Team.
+- `tests/settings.test.js` — Instructor Settings → Raumeinstellungen,
+  serverseitige Prüfung.
 - `tests/golden.test.js` — die geseedete Simulation muss exakt
-  `tests/golden/sim-seeded-2runs.md` ergeben. Nur nach einer bewusst
-  freigegebenen Regeländerung neu erzeugen: `npm run test:golden:update`.
+  `tests/golden/sim-seeded-2runs.md` (Standardeinstellungen) bzw.
+  `tests/golden/sim-seeded-2runs-hidden.md` (verdeckter Bestand) ergeben.
+  Nur nach einer bewusst freigegebenen Regeländerung neu erzeugen:
+  `npm run test:golden:update`.
 - `scripts/checks/` — Socket-Level-Checks (Stabilität, Rejoin, Auktion,
-  Dev-Tools) gegen den echten Server (`server.js`).
+  Dev-Tools, Einstellungen, Sichtbarkeit) gegen den echten Server (`server.js`).
 
 Geseedete Gesamtsimulation (Tabellen für die Arbeit):
 `NODE_OPTIONS=--import=./scripts/seed-random.mjs node scripts/simulate.mjs . 20`
+(optional drittes Argument `default` | `hidden` | `all`: nur die Szenarien
+mit voller Information, nur die mit verdecktem Bestand — `all-hard-hidden`,
+`mixed-hidden` — oder beide; Standard `all`)
 
 ---
 
