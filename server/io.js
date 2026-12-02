@@ -31,13 +31,16 @@ export function emitGameState(room, event) {
   emitToEachTeam(room, event, slotIndex => ({ gameState: teamView(room.gameState, slotIndex) }))
 }
 
-// Live auction state (listings + teams), each team its own view
+// Live auction state (listings, teams, auction history), each team its own view.
+// The history is included so a sale appears in it immediately, not only
+// with the next round-complete.
 export function emitListings(room) {
   emitToEachTeam(room, 'listings-updated', slotIndex => {
     const view = teamView(room.gameState, slotIndex)
     return {
       listings: view.auctionListings || [],
       teams: view.teams,
+      auctionHistory: view.auctionHistory || [],
       serverNow: Date.now(),
     }
   })

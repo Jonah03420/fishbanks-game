@@ -49,7 +49,7 @@ export function useGameSocket({ socket, mySlotIndex, setGameState, initialFischb
             alert(`Round error: ${message}`)
         }
 
-        function onListingsUpdated({ listings, teams, serverNow: sNow }) {
+        function onListingsUpdated({ listings, teams, auctionHistory, serverNow: sNow }) {
             syncServerClock(sNow)
             // Toast notifications — wrapped in try-catch so any error here never
             // blocks the state update below.
@@ -68,7 +68,11 @@ export function useGameSocket({ socket, mySlotIndex, setGameState, initialFischb
             }
 
             const mergedTeams = withPendingQuickTrades(teams, pendingAdjustRef.current)
-            setGameState(prev => ({ ...prev, auctionListings: listings, teams: mergedTeams }))
+            setGameState(prev => ({
+                ...prev, auctionListings: listings, teams: mergedTeams,
+                // Sales show up in the Auction History right away (older servers: kept)
+                ...(Array.isArray(auctionHistory) ? { auctionHistory } : {}),
+            }))
         }
 
         socket.on('decision-received', onDecisionReceived)

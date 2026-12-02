@@ -79,6 +79,9 @@ function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, init
             ...newState,
             auctionListings: prev.auctionListings?.length ? prev.auctionListings : (newState.auctionListings || []),
             teams: prev.auctionListings?.length ? prev.teams : newState.teams,
+            // ...and sales made meanwhile (the history only grows within a game)
+            auctionHistory: (prev.auctionHistory?.length ?? 0) > (newState.auctionHistory?.length ?? 0)
+                ? prev.auctionHistory : newState.auctionHistory,
         }))
         setRundenErgebnis(null)
         draft.resetForNewRound(myTeamInNew ? myTeamInNew.fleet : 0)

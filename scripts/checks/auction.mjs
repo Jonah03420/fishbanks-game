@@ -110,6 +110,24 @@ async function act(code, p, ev, listingId, amount) {
   s.sock.disconnect(); a.sock.disconnect()
 }
 
+// 7. A sale is in the auction history right away (same update that reports it sold)
+{
+  const { code, players: [s, a, b] } = await game(3)
+  const { listing } = await list(code, s, 2, 500)
+  await act(code, a, 'place-bid', listing.id, 640)
+  const soldUpdate = new Promise(r => {
+    const h = d => { if (d.listings.find(l => l.id === listing.id)?.status === 'sold') { b.sock.off('listings-updated', h); r(d) } }
+    b.sock.on('listings-updated', h)
+    setTimeout(() => r(null), 2000)
+  })
+  b.sock.emit('pass-listing', { roomCode: code, listingId: listing.id })
+  const d = await soldUpdate
+  const last = d?.auctionHistory?.at(-1)
+  check('7a listings-updated carries the auction history', Array.isArray(d?.auctionHistory), d && Object.keys(d).join(','))
+  check('7b the sale is in it immediately', last?.kaeufer === 'Guest1' && last.preis === 640 && last.ships === 2 && last.runde === 1, JSON.stringify(last))
+  for (const p of [s, a, b]) p.sock.disconnect()
+}
+
 // 6. Leftover: AI values a multi-ship listing per ship
 {
   const FL = await import(pathToFileURL(path.join(REPO, 'src/game/fishLogic.js')).href)
