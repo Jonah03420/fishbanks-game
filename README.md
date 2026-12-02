@@ -188,7 +188,7 @@ fishbanks-game/
 │   └── checks/                    # Socket-Level-Checks (npm run test:checks)
 ├── tests/                         # Vitest-Tests (npm run test:unit)
 ├── index.html                     # Vite-Einstiegspunkt
-├── vite.config.js                 # Vite-Konfiguration (React + Tailwind Plugin)
+├── vite.config.js                 # Vite-Konfiguration (React + Tailwind Plugin, eigener Charts-Chunk)
 ├── render.yaml                    # Deployment-Konfiguration (Render.com)
 └── package.json
 ```

@@ -1,12 +1,22 @@
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react'
 import StartPage from './pages/StartPage'
 import LobbyPage from './pages/LobbyPage'
-import GamePage from './pages/GamePage'
-import EndPage from './pages/EndPage'
-import AdminPage from './pages/AdminPage'
 import { useSocket } from './hooks/useSocket'
 import { rejoinCandidates, clearSession, forgetRoom } from './game/session'
 import { syncServerClock } from './game/serverClock'
+
+// Loaded on demand (code splitting): the start and lobby screens don't need
+// the game screens or the charts library (own 'charts' chunk, vite.config.js).
+const loadGamePage = () => import('./pages/GamePage')
+const GamePage = lazy(loadGamePage)
+const EndPage = lazy(() => import('./pages/EndPage'))
+const AdminPage = lazy(() => import('./pages/AdminPage'))
+
+const pageFallback = (
+    <div className="w-full h-full bg-gradient-to-br from-blue-800 to-blue-950 text-blue-200 flex items-center justify-center text-sm">
+        Loading…
+    </div>
+)
 
 function App() {
   const { socket, connected } = useSocket()
@@ -25,6 +35,8 @@ function App() {
   const shownPhase = phase === 'game' && gameState?.phase === 'ende' ? 'ended' : phase
   const phaseRef = useRef(shownPhase)
   useEffect(() => { phaseRef.current = shownPhase }, [shownPhase])
+  // In the lobby, fetch the game screen in the background so the game starts without a delay
+  useEffect(() => { if (shownPhase === 'lobby') loadGamePage() }, [shownPhase])
 
   // Stable callbacks (LobbyPage subscribes its socket listeners with them)
   const handleGameStart = useCallback((serverGS, slotIndex, rCode) => {
@@ -141,7 +153,11 @@ function App() {
   )
 
   if (shownPhase === 'admin') {
-    return <AdminPage onBack={() => setPhase(adminReturnPhase)} />
+    return (
+      <Suspense fallback={pageFallback}>
+        <AdminPage onBack={() => setPhase(adminReturnPhase)} />
+      </Suspense>
+    )
   }
 
   return (
@@ -165,6 +181,7 @@ function App() {
           onOpenAdmin={handleOpenAdmin}
         />
       )}
+      <Suspense fallback={pageFallback}>
       {shownPhase === 'game' && gameState && (
         <GamePage
           key={gameKey}
@@ -179,6 +196,7 @@ function App() {
       {shownPhase === 'ended' && gameState && (
         <EndPage gameState={gameState} onRestart={handleRestart} />
       )}
+      </Suspense>
     </div>
   )
 }
