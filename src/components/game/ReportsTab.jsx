@@ -14,7 +14,8 @@ export default function ReportsTab({ gameState, activeSlot, showOtherCatches, ma
     const visibleSlots = gameState.teams.map((_, slot) => slot)
         .filter(slot => stockHidden ? slot === activeSlot : (showOtherCatches || !gameState.teams[slot].istKI))
     return (
-        <div className="p-3 flex gap-3">
+        // One column on phones and tablets, two on desktop
+        <div className="p-2 sm:p-3 flex flex-col lg:flex-row gap-3">
 
             {/* Left column: Annual Report */}
             <div className="flex-1 flex flex-col gap-3 min-w-0">
@@ -29,12 +30,12 @@ export default function ReportsTab({ gameState, activeSlot, showOtherCatches, ma
             </div>
 
             {/* Right column: Graph + Fishery Data */}
-            <div className="w-[32%] flex-none flex flex-col gap-3">
+            <div className="w-full lg:w-[32%] lg:flex-none flex flex-col gap-3 min-w-0">
 
                 <h3 className="text-xs font-medium text-blue-400 uppercase tracking-wide mb-1">Fishery Report</h3>
 
                 {/* FishGraph — component has its own bg-white/10 rounded-xl */}
-                <div style={{ height: 300 }}>
+                <div className="h-60 sm:h-[300px]">
                     <FishGraph verlauf={gameState.verlauf} maxFisch={maxFisch} hidden={stockHidden} />
                 </div>
 
@@ -91,7 +92,7 @@ function AnnualReport({ team, slot, verlauf }) {
                 )}
             </div>
             <div className="overflow-x-auto">
-                <table className="w-full text-xs border-collapse">
+                <table className="w-full text-xs border-collapse whitespace-nowrap">
                     <thead>
                         <tr className="text-blue-400 border-b border-white/10">
                             <th className="text-left py-1 pr-2 font-medium">Rnd</th>
@@ -161,7 +162,8 @@ function FisheryDataTable({ gameState, hidden }) {
             ) : gameState.verlauf.length === 0 ? (
                 <p className="text-sm text-blue-400">No data yet – complete the first round.</p>
             ) : (
-                <table className="w-full text-sm border-collapse">
+                <div className="overflow-x-auto">
+                <table className="w-full text-sm border-collapse whitespace-nowrap">
                     <thead>
                         <tr className="text-blue-400 border-b border-white/10">
                             <th className="text-left py-1.5 pr-3 font-medium">Rnd</th>
@@ -195,6 +197,7 @@ function FisheryDataTable({ gameState, hidden }) {
                         })}
                     </tbody>
                 </table>
+                </div>
             )}
         </div>
     )

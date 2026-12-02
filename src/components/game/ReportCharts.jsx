@@ -21,14 +21,14 @@ export function IncomeChart({ gameState, selectableSlots = null, selectedTeamFor
     })
     return (
         <div className="bg-white/10 rounded-xl p-3">
-            <div className="flex justify-between items-center mb-2">
+            <div className="flex flex-wrap justify-between items-center gap-2 mb-2">
                 <h3 className="font-bold text-sm">Income & Expenses per Year</h3>
-                <div className="flex gap-1">
+                <div className="flex flex-wrap gap-1">
                     {gameState.teams.map((t, slot) => (selectableSlots && !selectableSlots.includes(slot)) ? null : (
                         <button
                             key={slot}
                             onClick={() => onSelectTeam(slot)}
-                            className={`flex items-center gap-1 text-xs px-2 py-1 rounded transition-colors ${
+                            className={`flex items-center gap-1 text-xs px-2 py-1 max-sm:min-h-11 rounded transition-colors ${
                                 selectedTeamForIncome === slot
                                     ? 'bg-white/20 text-white'
                                     : 'bg-white/5 text-blue-300 hover:bg-white/15'
