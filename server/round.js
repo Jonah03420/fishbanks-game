@@ -5,7 +5,7 @@
 // Runde einstellen, nächste Runde bzw. Spielende senden.
 import { processRoundState, advanceRound } from '../src/game/rules.js'
 import { clearListingTimer, clearAIEvalTimer, createAIListings, scheduleAIBidEvaluation } from './auction.js'
-import { emitToRoom } from './io.js'
+import { emitToRoom, emitGameState } from './io.js'
 
 export function processRound(room) {
   const gs = room.gameState
@@ -37,10 +37,10 @@ export function processRound(room) {
 
   if (isOver) {
     room.phase = 'ended'
-    emitToRoom(room.code, 'game-ended', { gameState: gs })
+    emitGameState(room, 'game-ended')
     console.log(`Game ended in room ${room.code} (round ${gs.runde}, fish: ${gs.fischbestand})`)
   } else {
-    emitToRoom(room.code, 'round-complete', { gameState: gs })
+    emitGameState(room, 'round-complete')
     console.log(`Round ${gs.runde - 1} complete in room ${room.code}, fish: ${gs.fischbestand}`)
   }
 }

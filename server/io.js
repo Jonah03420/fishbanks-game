@@ -1,22 +1,51 @@
 // The Socket.io server instance and the emits that several modules share.
+//
+// Game data (game state, listings, teams) is never broadcast to the whole
+// room: it is sent to each connected human team separately, after passing
+// through teamView() (src/game/visibility.js). Events without game data
+// (submitted counter, round errors) are broadcast.
+import { teamView } from '../src/game/visibility.js'
+import { sanitizeRoom } from './rooms.js'
+
 let io = null
 
 export function setIo(instance) { io = instance }
 export function getIo() { return io }
 
-// Broadcast to every socket in the room
+// Broadcast to every socket in the room (events WITHOUT game data only)
 export function emitToRoom(code, event, payload) {
   io.to(code).emit(event, payload)
 }
 
-// Live auction state (listings + teams) for everyone in the room
+// Sends payloadFor(slotIndex) to the socket of every connected human team
+export function emitToEachTeam(room, event, payloadFor) {
+  for (const slot of room.slots) {
+    if (slot.isAI || !slot.socketId) continue
+    const socket = io.sockets.sockets.get(slot.socketId)
+    if (socket) socket.emit(event, payloadFor(slot.slotIndex))
+  }
+}
+
+// round-complete / game-ended: each team gets its view of the game state
+export function emitGameState(room, event) {
+  emitToEachTeam(room, event, slotIndex => ({ gameState: teamView(room.gameState, slotIndex) }))
+}
+
+// Live auction state (listings + teams), each team its own view
 export function emitListings(room) {
-  const gs = room.gameState
-  io.to(room.code).emit('listings-updated', {
-    listings: gs.auctionListings || [],
-    teams: gs.teams,
-    serverNow: Date.now(),
+  emitToEachTeam(room, 'listings-updated', slotIndex => {
+    const view = teamView(room.gameState, slotIndex)
+    return {
+      listings: view.auctionListings || [],
+      teams: view.teams,
+      serverNow: Date.now(),
+    }
   })
+}
+
+// Lobby / room info (contains the game state once a game is running)
+export function emitRoomUpdated(room) {
+  emitToEachTeam(room, 'room-updated', slotIndex => ({ room: sanitizeRoom(room, slotIndex) }))
 }
 
 // Broadcasts how many connected human teams have submitted this round.

@@ -156,6 +156,7 @@ fishbanks-game/
 │   │   │                          #   Fang, Fangobergrenze, Zinsen, Bestellungen, Marktpreis …
 │   │   ├── fishLogic.js           #   Spielparameter (GAME_CONFIG), Fischbestandsmodell,
 │   │   │                          #   Zuteilungsprüfung, KI-Entscheidungslogik (easy/hard)
+│   │   ├── visibility.js          #   teamView(): was ein Team vom Spiel sieht (derzeit alles)
 │   │   ├── ranking.js             #   Rang nach Net Worth (Gleichstand = gleicher Rang)
 │   │   ├── session.js             #   Sitzungs-Token für Rejoin
 │   │   ├── serverClock.js         #   Serveruhr für Auktions-Countdowns
@@ -262,10 +263,13 @@ fishbanks-game/
   - **Informationsasymmetrie-Schalter** (`showFishStock`,
     `showOtherCatches` in `src/game/adminSettings.js` /
     `src/pages/AdminPage.jsx`): Die Logik zum Verbergen des Fischbestands
-    bzw. der Ergebnisse anderer Teams ist in `GamePage.jsx` bereits
-    implementiert und auswertbar, wird aber beim Erstellen eines Raums
-    (`LobbyPage.jsx`) nicht an den Server übergeben und ist daher über die
-    Oberfläche nicht erreichbar.
+    bzw. der Ergebnisse anderer Teams ist in der Spielseite
+    (`src/components/game/`) bereits implementiert und auswertbar, wird aber
+    beim Erstellen eines Raums (`LobbyPage.jsx`) nicht an den Server
+    übergeben und ist daher über die Oberfläche nicht erreichbar. Alles, was
+    ein Team vom Spiel zu sehen bekommt, läuft serverseitig durch eine
+    einzige Funktion, `teamView()` in `src/game/visibility.js` (derzeit:
+    alles sichtbar).
   - **Erweiterte Instructor-Konfiguration** (`AdminPage.jsx`): Speichert
     Einstellungen aktuell nur lokal im Browser (`localStorage`) und ist
     nicht mit der tatsächlichen Raumerstellung verknüpft.

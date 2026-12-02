@@ -8,7 +8,8 @@ import {
   validateSettings, NUMERIC_SETTINGS,
 } from '../validation.js'
 import { asObject, safeOn } from '../safety.js'
-import { getIo, emitToRoom } from '../io.js'
+import { teamView } from '../../src/game/visibility.js'
+import { getIo, emitRoomUpdated } from '../io.js'
 import { initGameState } from '../gameState.js'
 import { handleLeave, releaseOtherSlots, rejoinSlot } from '../session.js'
 
@@ -55,7 +56,7 @@ export function registerLobbyHandlers(socket) {
       roomCode,
       slotIndex: 0,
       sessionToken: room.slots[0].sessionToken,
-      room: sanitizeRoom(room)
+      room: sanitizeRoom(room, 0)
     })
 
     console.log(`Room ${roomCode} created by ${room.slots[0].name}`)
@@ -115,10 +116,10 @@ export function registerLobbyHandlers(socket) {
     socket.emit('room-joined', {
       slotIndex: aiSlot.slotIndex,
       sessionToken: aiSlot.sessionToken,
-      room: sanitizeRoom(room)
+      room: sanitizeRoom(room, aiSlot.slotIndex)
     })
 
-    emitToRoom(code, 'room-updated', { room: sanitizeRoom(room) })
+    emitRoomUpdated(room)
 
     console.log(`${aiSlot.name} joined room ${code} as slot ${aiSlot.slotIndex}`)
   })
@@ -179,7 +180,7 @@ export function registerLobbyHandlers(socket) {
     }
 
     room.lastActivity = Date.now()
-    emitToRoom(code, 'room-updated', { room: sanitizeRoom(room) })
+    emitRoomUpdated(room)
   })
 
   // ── start-game ───────────────────────────────────────────────────────────────
@@ -207,7 +208,7 @@ export function registerLobbyHandlers(socket) {
     for (const slot of room.slots) {
       if (!slot.isAI && slot.socketId) {
         const s = getIo().sockets.sockets.get(slot.socketId)
-        if (s) s.emit('game-started', { gameState: room.gameState, slotIndex: slot.slotIndex })
+        if (s) s.emit('game-started', { gameState: teamView(room.gameState, slot.slotIndex), slotIndex: slot.slotIndex })
       }
     }
     console.log(`Game started in room ${code} with ${room.slots.length} teams`)

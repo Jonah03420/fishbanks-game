@@ -1,6 +1,7 @@
 // In-memory room store: creation, slots, client view of a room, cleanup.
 // There is no database: a server restart ends every running game.
 import { GAME_CONFIG } from '../src/game/fishLogic.js'
+import { teamView } from '../src/game/visibility.js'
 import {
   AI_NAMES, SLOT_COLORS, CLEANUP_INTERVAL_MS, LOBBY_IDLE_MS, GAME_IDLE_MS, MAX_IDLE_MS,
 } from './config.js'
@@ -81,12 +82,14 @@ export function buildSlots(numTeams, hostSocketId, hostName, aiDifficulty) {
 
 // Remove socketId and internal server fields before sending to clients
 // (the host is exposed as hostSlotIndex instead of its socket id, so clients can
-// follow a host handover).
-export function sanitizeRoom(room) {
+// follow a host handover). slotIndex: the team that receives it (a running
+// game's state is that team's view, see src/game/visibility.js).
+export function sanitizeRoom(room, slotIndex) {
   const host = room.host
   const hostSlot = host ? room.slots.find(s => s.socketId === host) : undefined
   return {
     ...room,
+    gameState: room.gameState ? teamView(room.gameState, slotIndex) : room.gameState,
     pendingDecisions: undefined, // internal
     host: undefined,             // socket id, not sent
     hostSlotIndex: hostSlot ? hostSlot.slotIndex : null,
