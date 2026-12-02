@@ -65,6 +65,30 @@ describe('EndPage', () => {
     expect(ranks.filter(r => r > 3)).not.toContain(4) // here: ties → 1, 1, 3, 3, 5, 6
     expect(html).toMatch(/Rank (<!-- -->)?\d(<!-- -->)? \/ (<!-- -->)?6/)
   })
+
+  // Host ended the game early (server/round.js endGameEarly)
+  const endEarly = (gs, completedRounds) => ({ ...gs, runde: completedRounds, phase: 'ende', endedEarly: { completedRounds, maxRounds: gs.maxRunden }, playerIndex: 0 })
+  const optimumOf = html => html.match(/Optimum \(33%\)<\/div><div>(.*?)<\/div><div>(.*?)<\/div>/)?.slice(1)
+
+  it('shows an early end and uses only the rounds played for the reference scenario', () => {
+    const gs = playRounds(3)
+    const html = renderToString(<EndPage gameState={endEarly(gs, 3)} onRestart={() => {}} />)
+    expect(html).toContain('Ended early after round 3 of 20')
+    expect(html).not.toContain('rounds played</p>')
+    expect(html).toContain('Fish Stock &amp; Net Worth')
+    const full = renderToString(<EndPage gameState={{ ...gs, phase: 'ende', playerIndex: 0 }} onRestart={() => {}} />)
+    expect(optimumOf(html)).toBeTruthy()
+    expect(optimumOf(html)).not.toEqual(optimumOf(full)) // 3 reference rounds, not 20
+  })
+
+  it('does not crash with 0 completed rounds and shows a message instead of charts', () => {
+    const gs = playRounds(0)
+    const html = renderToString(<EndPage gameState={endEarly(gs, 0)} onRestart={() => {}} />)
+    expect(html).toContain('Ended early before round 1 of 20 was completed')
+    expect(html).toContain('No round was completed')
+    expect(html).not.toContain('Net Worth Comparison')
+    expect(html).not.toContain('NaN')
+  })
 })
 
 // 'Original (hidden stock)' information mode: the screens get the team's view

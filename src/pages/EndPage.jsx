@@ -102,6 +102,11 @@ function EndPage({ gameState, onRestart }) {
         return null
     })()
     const maxRunden = gameState.maxRunden || GAME_CONFIG.maxRunden
+    // Host ended the game early (server/round.js endGameEarly): everything below
+    // uses only the rounds actually played
+    const endedEarly = gameState.endedEarly ?? null
+    const playedRounds = endedEarly ? endedEarly.completedRounds : maxRunden
+    const noRoundsPlayed = gameState.verlauf.length === 0
     const marketShipPrice = gameState.marketShipPrice || GAME_CONFIG.auctionPreis
 
     const netWorthDaten = teams.map(team => ({
@@ -119,7 +124,7 @@ function EndPage({ gameState, onRestart }) {
     const numTeams = teams.length
     const sustainabilityScore = Math.round((Math.max(0, gameState.fischbestand) / maxFisch) * 100)
 
-    const optimal = berechneOptimalesErgebnis(maxRunden, gameState.params?.startingFishStock ?? GAME_CONFIG.startFischbestand, gameState.params, numTeams)
+    const optimal = berechneOptimalesErgebnis(playedRounds, gameState.params?.startingFishStock ?? GAME_CONFIG.startFischbestand, gameState.params, numTeams)
 
     const maxNW = Math.max(...teams.map(t => t.netWorth), 0)
     const niceStep = maxNW <= 5000 ? 1000 : maxNW <= 15000 ? 3000 : maxNW <= 50000 ? 10000 : 15000
@@ -174,7 +179,15 @@ function EndPage({ gameState, onRestart }) {
                                 ? 'Tragedy of the Commons'
                                 : `${Math.max(0, gameState.fischbestand).toLocaleString()} / ${maxFisch.toLocaleString()} fish`}
                         </p>
-                        <p className="text-blue-300 text-xs">{gameState.verlauf.length} rounds played</p>
+                        {endedEarly ? (
+                            <p className="text-amber-300 text-xs">
+                                {endedEarly.completedRounds > 0
+                                    ? `Ended early after round ${endedEarly.completedRounds} of ${endedEarly.maxRounds ?? maxRunden}`
+                                    : `Ended early before round 1 of ${endedEarly.maxRounds ?? maxRunden} was completed`}
+                            </p>
+                        ) : (
+                            <p className="text-blue-300 text-xs">{gameState.verlauf.length} rounds played</p>
+                        )}
                         {stockWasHidden && (
                             <p className="text-amber-300 text-xs mt-0.5">Original mode: the stock was hidden – now revealed</p>
                         )}
@@ -215,7 +228,7 @@ function EndPage({ gameState, onRestart }) {
                             <div>Rank {spielerRang} / {numTeams}</div>
                         </div>
                         <div className="bg-white/10 rounded-lg px-2 py-1.5">
-                            <div className="text-white font-bold text-xs" title={`Reference: each of the ${numTeams} teams fishes with 1 ship in the deep sea every round`}>Optimum (33%)</div>
+                            <div className="text-white font-bold text-xs" title={`Reference: each of the ${numTeams} teams fishes with 1 ship in the deep sea every round${endedEarly ? ` (${playedRounds} rounds played)` : ''}`}>Optimum (33%)</div>
                             <div>{optimal.endFischbestand.toLocaleString()} fish</div>
                             <div>{optimal.endGuthaben.toLocaleString()}€</div>
                         </div>
@@ -325,7 +338,15 @@ function EndPage({ gameState, onRestart }) {
                     </div>
                 </div>
 
-                {/* Column 2: Charts */}
+                {/* Column 2: Charts (none if the game ended before the first round was completed) */}
+                {noRoundsPlayed ? (
+                <div className="flex flex-col gap-3 min-h-0">
+                    <div className="flex-1 bg-white/10 rounded-xl p-4">
+                        <h2 className="font-bold text-sm mb-1">Fish Stock &amp; Net Worth</h2>
+                        <p className="text-blue-300 text-xs">No round was completed, so there is no history to show.</p>
+                    </div>
+                </div>
+                ) : (
                 <div className="flex flex-col gap-3 min-h-0">
 
                     <div className="flex-1 min-h-80 bg-white/10 rounded-xl p-4 flex flex-col">
@@ -394,6 +415,7 @@ function EndPage({ gameState, onRestart }) {
                     </div>
                     )}
                 </div>
+                )}
 
                 {/* Column 3: Learning + Restart (full width on tablets) */}
                 <div className="flex flex-col gap-3 min-h-0 sm:col-span-2 lg:col-span-1">
