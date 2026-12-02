@@ -1,0 +1,212 @@
+// Responsive layout check in a real browser (headless Chromium via Playwright).
+// Plays through every screen and checks, at 390 / 768 / 1366 / 1920 px:
+//   - no horizontal overflow (document scrollWidth <= window.innerWidth)
+//   - on the phone width: visible buttons are at least 44 px high (touch targets)
+//   - game dashboard: all team cards have the same height
+// Starts server.js (dev mode, DEV_TOOLS=1 for the fast-forward to the end
+// screen) and the Vite dev server. Not part of `npm test` (needs a browser).
+//
+// usage:  node scripts/layout-check.mjs [--shots <dir>] [--mode full|hidden|all]
+// needs:  npm i --no-save playwright && npx playwright install chromium
+/* global window, document, getComputedStyle -- page.evaluate() callbacks run in the browser */
+import path from 'node:path'
+import { mkdirSync } from 'node:fs'
+import { spawn } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
+
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const args = process.argv.slice(2)
+const argVal = name => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : null }
+const SHOTS = argVal('--shots')
+const MODES = (argVal('--mode') || 'all') === 'all' ? ['full', 'hidden'] : [argVal('--mode')]
+const WIDTHS = [390, 768, 1366, 1920]
+const HEIGHTS = { 390: 844, 768: 1024, 1366: 768, 1920: 1080 }
+const PHONE = 390
+const MIN_TOUCH = 44
+
+// Backend (server.js, dev mode so DEV_TOOLS works) + Vite dev server pointing at it
+function spawnUntil(args, env, readyText) {
+  const proc = spawn(process.execPath, args, { cwd: REPO, env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'] })
+  return new Promise((res, rej) => {
+    const t = setTimeout(() => rej(new Error(`start timeout: ${args.join(' ')}`)), 20000)
+    proc.stdout.on('data', d => { if (String(d).includes(readyText)) { clearTimeout(t); res(proc) } })
+    proc.on('exit', c => rej(new Error(`exited ${c}: ${args.join(' ')}`)))
+  })
+}
+async function startApp() {
+  const port = 44000 + Math.floor(Math.random() * 500)
+  const vitePort = port + 500
+  const backend = await spawnUntil(['server.js'], { PORT: String(port), NODE_ENV: 'development', DEV_TOOLS: '1', CORS_ORIGIN: `http://localhost:${vitePort}` }, 'running on port')
+  let vite
+  try {
+    vite = await spawnUntil(['node_modules/vite/bin/vite.js', '--port', String(vitePort), '--strictPort', '--bypass-lock'], { VITE_BACKEND_URL: `http://localhost:${port}` }, 'Local')
+  } catch (e) { backend.kill(); throw e }
+  return { url: `http://localhost:${vitePort}`, stop: () => { vite.kill(); backend.kill() } }
+}
+
+let chromium
+try {
+  ({ chromium } = await import('playwright'))
+} catch {
+  console.error('Playwright is not installed: npm i --no-save playwright && npx playwright install chromium')
+  process.exit(2)
+}
+
+const failures = []
+let checks = 0
+function fail(screen, width, msg) { failures.push(`${screen} @${width}px: ${msg}`) }
+
+// Measures the current screen at every width
+async function measure(page, screen, { touch = true, extra } = {}) {
+  for (const w of WIDTHS) {
+    await page.setViewportSize({ width: w, height: HEIGHTS[w] })
+    await page.waitForTimeout(250) // charts (ResponsiveContainer) re-measure
+    checks++
+    const r = await page.evaluate(({ phone, minTouch }) => {
+      const vw = window.innerWidth
+      const doc = document.documentElement
+      const out = { scrollWidth: doc.scrollWidth, vw, offenders: [], small: [] }
+      if (doc.scrollWidth > vw) {
+        // the outermost elements that stick out on the right
+        for (const el of document.querySelectorAll('body *')) {
+          const b = el.getBoundingClientRect()
+          if (b.width === 0 || b.right <= vw + 1) continue
+          let p = el.parentElement, clipped = false
+          while (p && p !== document.body) {
+            const cs = getComputedStyle(p)
+            if (cs.overflowX !== 'visible' || cs.position === 'fixed') { clipped = true; break }
+            if (p.getBoundingClientRect().right > vw + 1) { clipped = true; break } // parent already counted
+            p = p.parentElement
+          }
+          if (!clipped) out.offenders.push(`${el.tagName.toLowerCase()}.${String(el.className).slice(0, 80)} right=${Math.round(b.right)}`)
+          if (out.offenders.length >= 5) break
+        }
+      }
+      if (vw === phone) {
+        for (const el of document.querySelectorAll('button, input, select, [role="tab"]')) {
+          const b = el.getBoundingClientRect()
+          const cs = getComputedStyle(el)
+          if (b.width === 0 || cs.visibility === 'hidden' || el.closest('[aria-hidden="true"]')) continue
+          if (el.type === 'hidden') continue
+          if (b.height < minTouch - 0.5 || b.width < minTouch - 0.5) {
+            out.small.push(`${el.tagName.toLowerCase()} "${(el.innerText || el.placeholder || el.getAttribute('aria-label') || '').trim().slice(0, 30)}" ${Math.round(b.width)}×${Math.round(b.height)}`)
+          }
+        }
+      }
+      return out
+    }, { phone: PHONE, minTouch: MIN_TOUCH })
+    if (r.scrollWidth > r.vw) fail(screen, w, `horizontal overflow ${r.scrollWidth} > ${r.vw}\n      ${r.offenders.join('\n      ')}`)
+    if (touch && r.small.length) fail(screen, w, `touch targets < ${MIN_TOUCH}px:\n      ${r.small.join('\n      ')}`)
+    if (extra) {
+      const msg = await extra(page, w)
+      if (msg) fail(screen, w, msg)
+    }
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${screen}-${w}.png`), fullPage: true })
+  }
+  console.log(`checked  ${screen}`)
+}
+
+async function equalTeamCards(page) {
+  const hs = await page.$$eval('[data-team-card]', els => els.map(e => Math.round(e.getBoundingClientRect().height)))
+  if (hs.length === 0) return 'no team cards found'
+  return new Set(hs).size > 1 ? `team cards differ in height: ${hs.join(', ')}` : null
+}
+
+const clickText = (page, text) => page.getByRole('button', { name: text, exact: false }).first().click()
+
+async function allocateAndConfirm(page) {
+  // every ship to the harbor, then confirm
+  const plus = page.getByRole('button', { name: 'More ships to Harbor' })
+  while (await plus.isEnabled()) await plus.click()
+  await page.getByRole('button', { name: /^Confirm Round/ }).click()
+}
+
+const server = await startApp()
+let browser
+try {
+  browser = await chromium.launch()
+  if (SHOTS) mkdirSync(SHOTS, { recursive: true })
+  for (const mode of MODES) {
+    const sfx = mode === 'hidden' ? '-hidden' : ''
+    const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 } })
+    const page = await ctx.newPage()
+    page.on('pageerror', e => fail('page', 0, `JS error: ${e.message}`))
+    await page.goto(server.url)
+    await page.getByText('Server online').waitFor()
+
+    if (mode === 'full') {
+      await measure(page, 'start')
+      await clickText(page, 'Join Game')
+      await measure(page, 'join')
+      await clickText(page, '← Back')
+      await clickText(page, 'Instructor Settings')
+      await page.getByText('Save & Return').waitFor()
+      await measure(page, 'admin')
+      await clickText(page, 'Save & Return')
+    }
+    await clickText(page, 'Create Game')
+    if (mode === 'full') await measure(page, 'create')
+    await page.getByRole('button', { name: 'Create Room' }).click()
+    await page.getByText('Game Settings').first().waitFor()
+    if (mode === 'hidden') await clickText(page, 'Original (hidden stock)')
+    await page.getByRole('button', { name: '6', exact: true }).click()
+    await page.waitForTimeout(200)
+
+    // a second player in the waiting room (guest view)
+    const code = (await page.locator('.font-mono').first().innerText()).trim()
+    const gctx = await browser.newContext({ viewport: { width: 1366, height: 768 } })
+    const guest = await gctx.newPage()
+    await guest.goto(server.url)
+    await guest.getByText('Server online').waitFor()
+    await clickText(guest, 'Join Game')
+    await guest.getByPlaceholder('ABCD').fill(code)
+    await guest.getByRole('button', { name: 'Join Room' }).click()
+    await guest.getByText('Waiting for host to start…').waitFor()
+    await page.waitForTimeout(200)
+    await measure(page, `lobby-host${sfx}`)
+    if (mode === 'full') {
+      await measure(guest, 'lobby-guest')
+      await clickText(page, 'Instructor Settings')
+      await page.getByText('Save & Return').waitFor()
+      await measure(page, 'lobby-admin')
+      await page.getByText('Save & Return').click()
+    }
+    await clickText(guest, '← Leave Room')
+    await gctx.close()
+
+    await page.getByRole('button', { name: 'Start Game' }).click()
+    await page.getByRole('button', { name: /^Allocate all|^Confirm Round/ }).waitFor()
+    await measure(page, `game-dashboard-r1${sfx}`, { extra: equalTeamCards })
+    await allocateAndConfirm(page)
+    await page.getByRole('button', { name: /Continue to Round 2/ }).waitFor()
+    await measure(page, `round-summary${sfx}`)
+    await clickText(page, 'Continue to Round 2')
+    // a few more rounds so the tables and charts have data
+    for (let r = 2; r <= 3; r++) {
+      await page.getByRole('button', { name: /^Allocate all|^Confirm Round/ }).waitFor()
+      await allocateAndConfirm(page)
+      await page.getByRole('button', { name: new RegExp(`Continue to Round ${r + 1}`) }).click()
+    }
+    await page.getByRole('button', { name: /^Allocate all|^Confirm Round/ }).waitFor()
+    await measure(page, `game-dashboard${sfx}`, { extra: equalTeamCards })
+    await page.getByRole('button', { name: 'Reports', exact: true }).click()
+    await measure(page, `reports${sfx}`)
+    await page.getByRole('button', { name: 'Market', exact: true }).click()
+    await measure(page, `market${sfx}`)
+    await page.getByRole('button', { name: 'Dashboard', exact: true }).click()
+    await clickText(page, 'DEV: fast-forward')
+    await page.getByRole('button', { name: 'Play Again' }).waitFor({ timeout: 20000 })
+    await measure(page, `end${sfx}`)
+    await ctx.close()
+  }
+} finally {
+  await browser?.close()
+  server.stop()
+}
+
+console.log(`\n${checks} screen/width combinations checked`)
+if (failures.length) {
+  console.log(`\n${failures.length} problem(s):\n- ${failures.join('\n- ')}`)
+  process.exit(1)
+}
+console.log('no overflow, touch targets OK, team cards equal height')
