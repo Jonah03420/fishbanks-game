@@ -41,6 +41,20 @@ describe('GamePage', () => {
     expect(html).toContain('(You)')
     expect(html).not.toContain('DEV: fast-forward') // dev tools only with gameState.devTools
   })
+  it('exposes the fish stock as a progressbar (value, min, max, label)', () => {
+    const gs = playRounds(3)
+    const html = renderToString(
+      <GamePage gameState={{ ...gs, playerIndex: 0 }} setGameState={() => {}} socket={fakeSocket} mySlotIndex={0} roomCode="ABCD" />
+    )
+    const stock = Math.round(gs.fischbestand), max = gs.params?.maxFishPopulation ?? 6000
+    const bar = html.match(/<div[^>]*aria-label="Fish stock [^"]*"[^>]*>/)?.[0]
+    expect(bar).toBeTruthy()
+    expect(bar).toContain('role="progressbar"')
+    expect(bar).toContain(`aria-valuenow="${stock}"`)
+    expect(bar).toContain('aria-valuemin="0"')
+    expect(bar).toContain(`aria-valuemax="${max}"`)
+    expect(bar).toContain(`aria-label="Fish stock ${stock.toLocaleString()} of ${max.toLocaleString()}"`)
+  })
   it('shows the dev button only when the server enables dev tools', () => {
     const gs = playRounds(1)
     const html = renderToString(
