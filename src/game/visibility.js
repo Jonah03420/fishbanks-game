@@ -20,7 +20,7 @@
 // shows "hidden" for them. Once the game is over (phase 'ende') every team
 // sees the complete state again, for the debriefing on the end screen.
 
-import { nwKey, rsKey } from './keys.js'
+import { nwKey, rsKey } from './constants.js'
 
 export const INFO_MODES = ['full', 'hidden']
 

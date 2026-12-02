@@ -2,6 +2,7 @@
 // The settlement rule itself (who pays whom) is settleListing in src/game/rules.js.
 import { berechneNetWorth, kiAuctionBidDecision, kiListingDecision } from '../src/game/fishLogic.js'
 import { settleListing } from '../src/game/rules.js'
+import { aiView } from '../src/game/aiView.js'
 import { AUCTION_TIMER_MS, AI_BID_CAP_PER_LISTING } from './config.js'
 import { rooms } from './rooms.js'
 import { emitListings } from './io.js'
@@ -94,7 +95,9 @@ function evaluateAIBids(room, roomCode, listingId) {
   let bestBid = -1
   gs.teams.forEach((team, idx) => {
     if (idx === listing.sellerSlot || idx === listing.topBidderSlot || !team.istKI) return
-    const bid = kiAuctionBidDecision(team, listing, gs, gs.params)
+    // Same information as a human team (src/game/aiView.js)
+    const view = aiView(gs, idx)
+    const bid = kiAuctionBidDecision(view.teams[idx], listing, view, gs.params)
     if (bid != null && bid > bestBid) { bestBid = bid; bestSlot = idx }
   })
 
@@ -114,7 +117,8 @@ export function createAIListings(room) {
   const newListings = []
   gs.teams.forEach((team, idx) => {
     if (!team.istKI) return
-    const decision = kiListingDecision(team, gs, gs.params)
+    const view = aiView(gs, idx)
+    const decision = kiListingDecision(view.teams[idx], view, gs.params)
     if (!decision) return
     const count = Math.min(decision.ships, Math.max(0, team.fleet - 1))
     if (count <= 0) return

@@ -31,14 +31,15 @@ import {
   korrigiereZonenzuteilung,
 } from './fishLogic.js'
 
-import { nwKey, rsKey } from './keys.js'
+import { nwKey, rsKey, MAX_CATCH_PER_SHIP } from './constants.js'
+import { aiView } from './aiView.js'
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-// History keys nw_<slot> / rs_<slot> (defined in keys.js, re-exported here)
-export { nwKey, rsKey }
+// History keys nw_<slot> / rs_<slot> and the max catch per ship (defined in
+// constants.js, re-exported here)
+export { nwKey, rsKey, MAX_CATCH_PER_SHIP }
 
-export const MAX_CATCH_PER_SHIP = { coastal: 15, deep: 25 } // fish per ship and round at density 1
 export const NEGATIVE_INTEREST_RATE = 0.05                  // penalty if the minimum balance < 0
 export const INSTANT_TRADE_LIMIT = 2                         // emergency buys AND distress sales per round
 export const MARKET_PRICE_MIN = 150
@@ -164,12 +165,15 @@ export function processRoundState(gs, decisions) {
   const wetterfaktor = erzeugeMarktereignis()
   let totalCatch = 0
 
-  // AI decisions (on the same fleet the human teams allocated)
+  // AI decisions (on the same fleet the human teams allocated). Each AI team
+  // decides on the same information as a human team (aiView.js): in 'full'
+  // mode that is gs itself, with hidden stock its own catch-per-ship estimate.
   for (let i = 0; i < gs.teams.length; i++) {
     const team = gs.teams[i]
     if (!team.istKI) continue
     const fn = team.aiDifficulty === 'hard' ? kiDecisionHard : kiDecisionEasy
-    decisions[i] = fn(team, gs, params)
+    const view = aiView(gs, i)
+    decisions[i] = fn(view.teams[i], view, params)
   }
 
   // Reset per-round instant buy/sell counts

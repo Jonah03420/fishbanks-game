@@ -158,7 +158,8 @@ fishbanks-game/
 │   │   │                          #   Zuteilungsprüfung, KI-Entscheidungslogik (easy/hard)
 │   │   ├── visibility.js          #   teamView(): was ein Team vom Spiel sieht (Informationsmodus)
 │   │   ├── stockSignal.js         #   Signal im verdeckten Modus: eigener Fang pro Schiff
-│   │   ├── keys.js                #   Schlüssel nw_<slot> / rs_<slot> im Verlauf
+│   │   ├── aiView.js              #   Informationsstand der KI (= teamView + eigene Schätzung)
+│   │   ├── constants.js           #   Verlaufsschlüssel nw_/rs_<slot>, max. Fang pro Schiff
 │   │   ├── ranking.js             #   Rang nach Net Worth (Gleichstand = gleicher Rang)
 │   │   ├── session.js             #   Sitzungs-Token für Rejoin
 │   │   ├── serverClock.js         #   Serveruhr für Auktions-Countdowns

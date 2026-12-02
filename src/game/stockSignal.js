@@ -2,7 +2,7 @@
 // per ship in past rounds (src/game/visibility.js). Used by the game screen
 // (hints), the end screen (true stock vs. what teams could see) and the AI
 // (src/game/aiView.js), so all three read the signal the same way.
-import { MAX_CATCH_PER_SHIP } from './rules.js'
+import { MAX_CATCH_PER_SHIP } from './constants.js'
 
 // Catch per fishing ship of one round summary, per zone and in total.
 // null for a zone without ships; null overall if no ship went fishing.
