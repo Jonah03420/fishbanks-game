@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { berechneNetWorth } from '../game/fishLogic'
 import { syncServerClock } from '../game/serverClock'
 import { lotLabel } from '../game/listingFormat'
+import { showAuctionToast } from '../components/game/auctionToast'
 
 // Socket events of a running game (GamePage): submitted counter, round result
 // popup, game end, round errors and live auction updates (+ toasts).
@@ -14,11 +15,6 @@ export function useGameSocket({ socket, mySlotIndex, setGameState, initialFischb
     const [submittedCount, setSubmittedCount] = useState(0)
     const [totalPlayers, setTotalPlayers] = useState(0)
     const prevFischRef = useRef(initialFischbestand)
-    const [auctionToasts, setAuctionToasts] = useState([])
-    function dismissToast(id) {
-        setAuctionToasts(t => t.map(x => x.id === id ? { ...x, exiting: true } : x))
-        setTimeout(() => setAuctionToasts(t => t.filter(x => x.id !== id)), 200)
-    }
     const prevListingsRef = useRef([])
 
     useEffect(() => {
@@ -55,12 +51,8 @@ export function useGameSocket({ socket, mySlotIndex, setGameState, initialFischb
             // blocks the state update below.
             try {
                 const toasts = listingToasts(prevListingsRef.current, listings, mySlotIndex)
-                if (toasts.length > 0) {
-                    setAuctionToasts(t => [...t, ...toasts])
-                    toasts.forEach(toast => {
-                        setTimeout(() => dismissToast(toast.id), 5000)
-                    })
-                }
+                // Sonner (AuctionToasts.jsx): shown for 5 s, same ids and texts
+                toasts.forEach(showAuctionToast)
             } catch (e) {
                 console.warn('Auction toast error (non-fatal):', e)
             } finally {
@@ -93,7 +85,6 @@ export function useGameSocket({ socket, mySlotIndex, setGameState, initialFischb
     return {
         rundenErgebnis, setRundenErgebnis, prevFischRef,
         waitingForServer, setWaitingForServer, submittedCount, totalPlayers,
-        auctionToasts, dismissToast,
     }
 }
 

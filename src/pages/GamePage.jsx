@@ -60,7 +60,6 @@ function GamePage({ gameState, setGameState, socket, connected = true, mySlotInd
     const {
         rundenErgebnis, setRundenErgebnis, prevFischRef,
         waitingForServer, setWaitingForServer, submittedCount, totalPlayers,
-        auctionToasts, dismissToast,
     } = useGameSocket({
         socket, mySlotIndex, setGameState,
         initialFischbestand: gameState.fischbestand,
@@ -112,7 +111,7 @@ function GamePage({ gameState, setGameState, socket, connected = true, mySlotInd
             <div className="absolute top-0 left-1/4 w-[500px] h-[500px] bg-cyan-400/[0.07] rounded-full blur-3xl pointer-events-none" />
             <div className="absolute bottom-1/3 right-1/4 w-80 h-80 bg-blue-300/[0.06] rounded-full blur-2xl pointer-events-none" />
 
-            <AuctionToasts auctionToasts={auctionToasts} dismissToast={dismissToast} />
+            <AuctionToasts />
 
             {rundenErgebnis && (
                 <RoundSummaryModal
