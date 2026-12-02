@@ -46,7 +46,7 @@ function HiddenStockDebrief({ verlauf, teams, maxFisch }) {
         return row
     })
     return (
-        <div className="h-44 bg-white/10 rounded-xl p-4 flex flex-col">
+        <div className="h-60 bg-white/10 rounded-xl p-4 flex flex-col">
             <h2 className="flex-none font-bold text-sm">This Was the Real Stock</h2>
             <p className="flex-none text-blue-300 text-xs mb-1">Solid: real fish stock. Dashed: what each team could infer from its own catch per ship (unknown weather ±10 %).</p>
             <div className="flex-1 min-h-0">
@@ -156,10 +156,12 @@ function EndPage({ gameState, onRestart }) {
     const scoreBarColor = sustainabilityScore > 60 ? '#22c55e' : sustainabilityScore > 40 ? '#f59e0b' : sustainabilityScore > 20 ? '#f97316' : '#ef4444'
 
     return (
-        <div className="w-full h-full bg-blue-900 text-white flex flex-col overflow-hidden p-4 gap-3">
+        // Phones: one column; tablets: two; desktop: three (max 1440 px, centered)
+        <div className="w-full min-h-dvh bg-blue-900 text-white p-2 sm:p-4">
+        <div className="w-full max-w-[1440px] mx-auto flex flex-col gap-3">
 
             {/* Top strip: title · winner · score */}
-            <div className="flex-none grid grid-cols-3 gap-3">
+            <div className="flex-none grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
 
                 {/* Title */}
                 <div className="bg-white/10 rounded-xl px-5 py-3 flex items-center gap-4">
@@ -193,7 +195,7 @@ function EndPage({ gameState, onRestart }) {
                 </div>
 
                 {/* Sustainability score */}
-                <div className={`${scoreBg} rounded-xl px-5 py-3`}>
+                <div className={`${scoreBg} rounded-xl px-5 py-3 sm:col-span-2 lg:col-span-1`}>
                     <div className="flex items-center gap-3">
                         <div className={`text-4xl font-bold shrink-0 ${scoreColor}`}>{sustainabilityScore}</div>
                         <div className="flex-1 min-w-0">
@@ -222,7 +224,7 @@ function EndPage({ gameState, onRestart }) {
             </div>
 
             {/* Main 3-column section */}
-            <div className="flex-1 min-h-0 grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
 
                 {/* Column 1: Leaderboard + Key Moments */}
                 <div className="flex flex-col gap-3 min-h-0">
@@ -231,8 +233,8 @@ function EndPage({ gameState, onRestart }) {
                         <h2 className="font-bold mb-3 text-sm">Leaderboard</h2>
                         <div className="space-y-2">
                             {sortedTeams.map(team => ({ team, rank: rankOf(team, teams) })).map(({ team, rank }) => (
-                                <div key={team.slot} className="flex justify-between items-center bg-white/10 rounded-lg px-3 py-2 text-sm">
-                                    <div className="flex items-center gap-2">
+                                <div key={team.slot} className="flex justify-between items-center gap-2 bg-white/10 rounded-lg px-3 py-2 text-sm">
+                                    <div className="flex items-center gap-2 min-w-0">
                                         {rank <= 3 ? <IconMedal tier={rank} className="w-4 h-4" /> : <span className="text-xs text-blue-400 w-4 text-center">{rank}.</span>}
                                         <span className="flex items-center gap-1.5"><TeamDot farbe={team.farbe} />{team.name}</span>
                                         {team.istKI && <span className="text-xs text-blue-400 flex items-center"><IconRobot className="w-3 h-3" /></span>}
@@ -246,7 +248,7 @@ function EndPage({ gameState, onRestart }) {
                         </div>
                     </div>
 
-                    <div className="flex-1 min-h-0 bg-white/10 rounded-xl p-4 overflow-hidden">
+                    <div className="flex-1 bg-white/10 rounded-xl p-4">
                         <h2 className="font-bold mb-3 text-sm">Key Moments</h2>
                         <div className="space-y-2">
                             {niedrigsterBestand.runde > 0 && (
@@ -326,7 +328,7 @@ function EndPage({ gameState, onRestart }) {
                 {/* Column 2: Charts */}
                 <div className="flex flex-col gap-3 min-h-0">
 
-                    <div className="flex-1 min-h-0 bg-white/10 rounded-xl p-4 flex flex-col">
+                    <div className="flex-1 min-h-80 bg-white/10 rounded-xl p-4 flex flex-col">
                         <h2 className="flex-none font-bold text-sm mb-1">Fish Stock &amp; Net Worth</h2>
                         <p className="flex-none text-blue-300 text-xs mb-2">History over all rounds</p>
                         <div className="flex-1 min-h-0">
@@ -393,12 +395,12 @@ function EndPage({ gameState, onRestart }) {
                     )}
                 </div>
 
-                {/* Column 3: Learning + Restart */}
-                <div className="flex flex-col gap-3 min-h-0">
+                {/* Column 3: Learning + Restart (full width on tablets) */}
+                <div className="flex flex-col gap-3 min-h-0 sm:col-span-2 lg:col-span-1">
 
-                    <div className="flex-1 min-h-0 bg-white/10 rounded-xl p-4 overflow-hidden flex flex-col">
+                    <div className="flex-1 bg-white/10 rounded-xl p-4 flex flex-col">
                         <h2 className="flex-none font-bold text-sm mb-3">Learning Reflection</h2>
-                        <div className="flex-1 min-h-0 space-y-2 overflow-hidden">
+                        <div className="flex-1 space-y-2">
                             {kollabiert && (
                                 <div className="bg-red-500/20 rounded-xl p-3">
                                     <div className="font-bold text-sm mb-1">Tragedy of the Commons</div>
@@ -452,6 +454,7 @@ function EndPage({ gameState, onRestart }) {
                     </div>
                 </div>
             </div>
+        </div>
         </div>
     )
 }
