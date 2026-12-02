@@ -21,6 +21,9 @@ export function processRound(room) {
 
   // Pure round rules (src/game/rules.js); AI decisions are added to pendingDecisions
   const { isOver } = processRoundState(gs, room.pendingDecisions)
+  // State after this completed round, before the next decision phase starts
+  // (AI listings below already belong to it); see endGameEarly
+  if (!isOver) snapshotRoundStart(room)
 
   // AI teams put surplus ships up on the marketplace for the upcoming decision phase
   // (skip when the game just ended — there's no further phase to bid in)
@@ -56,4 +59,51 @@ export function processRoundOrReport(room, context = '') {
     room.pendingDecisions = {}
     emitToRoom(room.code, 'round-error', { message: 'Server error processing round. Please resubmit.' })
   }
+}
+
+// ─── Early end (host only) ────────────────────────────────────────────────────
+// What the decision phase can change in the game state: fleets, balances and
+// net worth (listings take ships off the seller, settled listings move money
+// and ships) and the auction history. Kept on the room, never sent to clients.
+export function snapshotRoundStart(room) {
+  const gs = room.gameState
+  room.roundStart = {
+    teams: gs.teams.map(t => ({ fleet: t.fleet, bankBalance: t.bankBalance, netWorth: t.netWorth })),
+    auctionHistoryLength: (gs.auctionHistory || []).length,
+  }
+}
+
+// The host ends the game for everyone after the last COMPLETED round: the
+// round in progress is discarded (submitted decisions dropped, open listings
+// back to their sellers, sales made in this round undone) and everyone gets
+// the end state. Who-controls-the-team flags (istKI etc.) are kept as they are.
+export function endGameEarly(room) {
+  const gs = room.gameState
+  for (const listing of (gs.auctionListings || [])) {
+    clearListingTimer(room.code, listing.id)
+    clearAIEvalTimer(room.code, listing.id)
+  }
+  const snap = room.roundStart
+  if (snap) {
+    gs.teams.forEach((team, i) => {
+      const t = snap.teams[i]
+      if (!t) return
+      team.fleet = t.fleet
+      team.bankBalance = t.bankBalance
+      team.netWorth = t.netWorth
+    })
+    if (gs.auctionHistory) gs.auctionHistory.length = snap.auctionHistoryLength
+  }
+  gs.auctionListings = []
+  gs.listingEvents = []
+
+  const completedRounds = gs.verlauf.length
+  gs.runde = completedRounds // at the end, runde = last completed round (as after a full game)
+  gs.endedEarly = { completedRounds, maxRounds: gs.maxRunden }
+  gs.phase = 'ende'
+  room.phase = 'ended'
+  room.pendingDecisions = {}
+  room.lastActivity = Date.now()
+  emitGameState(room, 'game-ended')
+  console.log(`Game ended early by the host in room ${room.code} after round ${completedRounds} of ${gs.maxRunden}`)
 }

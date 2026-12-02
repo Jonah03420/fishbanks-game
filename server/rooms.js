@@ -87,15 +87,14 @@ export function buildSlots(numTeams, hostSocketId, hostName, aiDifficulty) {
 // follow a host handover). slotIndex: the team that receives it (a running
 // game's state is that team's view, see src/game/visibility.js).
 export function sanitizeRoom(room, slotIndex) {
-  const host = room.host
-  const hostSlot = host ? room.slots.find(s => s.socketId === host) : undefined
   return {
     ...room,
     settings: settingsView(room.settings),
     gameState: room.gameState ? teamView(room.gameState, slotIndex) : room.gameState,
     pendingDecisions: undefined, // internal
+    roundStart: undefined,       // internal (server/round.js)
     host: undefined,             // socket id, not sent
-    hostSlotIndex: hostSlot ? hostSlot.slotIndex : null,
+    hostSlotIndex: hostSlotIndexOf(room),
     slots: room.slots.map(slot => ({
       ...slot,
       socketId: undefined,
@@ -103,6 +102,13 @@ export function sanitizeRoom(room, slotIndex) {
       disconnectedName: undefined,
     }))
   }
+}
+
+// Slot index of the current host, or null (no host, e.g. a paused game)
+export function hostSlotIndexOf(room) {
+  const host = room.host
+  const hostSlot = host ? room.slots.find(s => s.socketId === host) : undefined
+  return hostSlot ? hostSlot.slotIndex : null
 }
 
 export function hasHumanPlayers(room) {

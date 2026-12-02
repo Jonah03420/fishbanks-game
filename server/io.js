@@ -5,7 +5,7 @@
 // through teamView() (src/game/visibility.js). Events without game data
 // (submitted counter, round errors) are broadcast.
 import { teamView } from '../src/game/visibility.js'
-import { sanitizeRoom } from './rooms.js'
+import { sanitizeRoom, hostSlotIndexOf } from './rooms.js'
 
 let io = null
 
@@ -57,4 +57,10 @@ export function emitDecisionStatus(room, slotIndex = null) {
   const submittedCount = humans.filter(s => room.pendingDecisions[s.slotIndex] !== undefined).length
   io.to(room.code).emit('decision-received', { slotIndex, submitted: submittedCount, total: humans.length })
   return { submittedCount, total: humans.length }
+}
+
+// Broadcasts which slot is host during a running game (the game screen shows
+// the "End game" button only to the host). No game data.
+export function emitHostStatus(room) {
+  io.to(room.code).emit('host-changed', { hostSlotIndex: hostSlotIndexOf(room) })
 }

@@ -15,9 +15,9 @@ import ConfirmDialog from '../components/game/ConfirmDialog'
 // from the server state and wires the tabs together. The sections live in
 // src/components/game/, the socket events in src/hooks/useGameSocket.js and
 // the decision being prepared in src/hooks/useDecisionDraft.js.
-function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, initialWaitingForServer = false, onLeaveGame }) {
+function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, initialWaitingForServer = false, onLeaveGame, isHost = false, onEndGame }) {
     const [activeTab, setActiveTab] = useState('dashboard')
-    // Open confirmation dialog: null | 'leave'
+    // Open confirmation dialog: null | 'leave' | 'end'
     const [confirmAction, setConfirmAction] = useState(null)
     // Teams are identified by slot index (never by name)
     const [selectedTeamForIncome, setSelectedTeamForIncome] = useState(() => {
@@ -131,6 +131,15 @@ function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, init
                     onCancel={() => setConfirmAction(null)}
                 />
             )}
+            {confirmAction === 'end' && (
+                <ConfirmDialog
+                    message="End the game for everyone now? The results of the rounds played so far will be shown."
+                    confirmLabel="End game"
+                    danger
+                    onConfirm={() => { setConfirmAction(null); onEndGame() }}
+                    onCancel={() => setConfirmAction(null)}
+                />
+            )}
 
             <GameHeader
                 activeTeam={activeTeam}
@@ -139,6 +148,7 @@ function GamePage({ gameState, setGameState, socket, mySlotIndex, roomCode, init
                 devTools={gameState.devTools}
                 onFastForward={() => socket.emit('dev-fast-forward', { roomCode })}
                 onLeave={onLeaveGame ? () => setConfirmAction('leave') : undefined}
+                onEndGame={isHost && onEndGame ? () => setConfirmAction('end') : undefined}
                 runde={gameState.runde}
                 maxRunden={maxRunden}
             />

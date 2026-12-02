@@ -1,4 +1,4 @@
-// Game events: submit-decision, dev-fast-forward (DEV_TOOLS=1 only).
+// Game events: submit-decision, end-game (host only), dev-fast-forward (DEV_TOOLS=1 only).
 import { kiDecisionEasy, kiDecisionHard } from '../../src/game/fishLogic.js'
 import { aiRoundDecision } from '../../src/game/aiView.js'
 import { DEV_TOOLS } from '../config.js'
@@ -6,7 +6,7 @@ import { rooms, humanSlots } from '../rooms.js'
 import { normalizeRoomCode, sanitizeDecision } from '../validation.js'
 import { safeOn } from '../safety.js'
 import { emitToRoom } from '../io.js'
-import { processRound, processRoundOrReport } from '../round.js'
+import { processRound, processRoundOrReport, endGameEarly } from '../round.js'
 import { playerInGame } from './common.js'
 
 export function registerGameHandlers(socket) {
@@ -45,6 +45,20 @@ export function registerGameHandlers(socket) {
     if (submittedCount === humans.length) {
       processRoundOrReport(room)
     }
+  })
+
+  // ── end-game (host only) ─────────────────────────────────────────────────────
+  // Ends the game for everyone after the last completed round (endGameEarly).
+  safeOn(socket, 'end-game', ({ roomCode }) => {
+    const p = playerInGame(socket, roomCode)
+    if (!p) return
+    const { code, room } = p
+    if (room.host !== socket.id) {
+      socket.emit('error', { code: 'NOT_HOST', message: 'Only the host can end the game.' })
+      return
+    }
+    console.log(`Host ends the game in room ${code} during round ${room.gameState.runde}`)
+    endGameEarly(room)
   })
 
   // ── dev-fast-forward (DEV_TOOLS=1 only) ─────────────────────────────────────

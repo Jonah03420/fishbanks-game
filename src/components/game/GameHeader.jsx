@@ -8,8 +8,8 @@ const GAME_TABS = [
 
 const headerButton = 'max-sm:min-h-11 text-xs border px-3 py-1 rounded-full whitespace-nowrap'
 
-// Top bar: my team, submitted counter, dev button, leave button, round counter
-export function GameHeader({ activeTeam, submittedCount, totalPlayers, devTools, onFastForward, onLeave, runde, maxRunden }) {
+// Top bar: my team, submitted counter, dev button, leave / end (host) buttons, round counter
+export function GameHeader({ activeTeam, submittedCount, totalPlayers, devTools, onFastForward, onLeave, onEndGame, runde, maxRunden }) {
     return (
         <div className="flex-none border-b border-white/10">
         <div className="relative w-full max-w-[1440px] mx-auto flex flex-wrap justify-between items-center gap-x-3 gap-y-1 px-3 sm:px-4 py-2">
@@ -46,6 +46,15 @@ export function GameHeader({ activeTeam, submittedCount, totalPlayers, devTools,
                         className={`${headerButton} bg-white/5 hover:bg-white/15 border-white/20 text-blue-100`}
                     >
                         Leave game
+                    </button>
+                )}
+                {onEndGame && (
+                    <button
+                        onClick={onEndGame}
+                        title="End the game for everyone after the last completed round (host only)"
+                        className={`${headerButton} bg-red-600/20 hover:bg-red-600/40 border-red-400/40 text-red-100`}
+                    >
+                        End game
                     </button>
                 )}
                 <div className="text-right">

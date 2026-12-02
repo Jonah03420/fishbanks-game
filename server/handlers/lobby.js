@@ -1,7 +1,7 @@
 // Lobby events: create / join / leave a room, settings, start, rejoin, disconnect.
 import { randomUUID } from 'node:crypto'
 import {
-  rooms, generateRoomCode, createDefaultSettings, buildSlots, makeAISlot, sanitizeRoom,
+  rooms, generateRoomCode, createDefaultSettings, buildSlots, makeAISlot, sanitizeRoom, hostSlotIndexOf,
 } from '../rooms.js'
 import {
   normalizeRoomCode, validatePlayerName, uniqueTeamName, validateRoomCode,
@@ -13,6 +13,7 @@ import { NUMERIC_LIMITS } from '../../src/game/settingsLimits.js'
 import { getIo, emitRoomUpdated } from '../io.js'
 import { initGameState } from '../gameState.js'
 import { handleLeave, releaseOtherSlots, rejoinSlot } from '../session.js'
+import { snapshotRoundStart } from '../round.js'
 
 export function registerLobbyHandlers(socket) {
   // ── create-room ────────────────────────────────────────────────────────────
@@ -199,6 +200,7 @@ export function registerLobbyHandlers(socket) {
     }
 
     room.gameState = initGameState(room)
+    snapshotRoundStart(room)
     room.phase = 'game'
     room.pendingDecisions = {}
     room.lastActivity = Date.now()
@@ -208,7 +210,7 @@ export function registerLobbyHandlers(socket) {
     for (const slot of room.slots) {
       if (!slot.isAI && slot.socketId) {
         const s = getIo().sockets.sockets.get(slot.socketId)
-        if (s) s.emit('game-started', { gameState: teamView(room.gameState, slot.slotIndex), slotIndex: slot.slotIndex })
+        if (s) s.emit('game-started', { gameState: teamView(room.gameState, slot.slotIndex), slotIndex: slot.slotIndex, hostSlotIndex: hostSlotIndexOf(room) })
       }
     }
     console.log(`Game started in room ${code} with ${room.slots.length} teams`)

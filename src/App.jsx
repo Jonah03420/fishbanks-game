@@ -26,6 +26,8 @@ function App() {
   const [adminReturnPhase, setAdminReturnPhase] = useState('start')
   const [mySlotIndex, setMySlotIndex] = useState(null)
   const [roomCode, setRoomCode] = useState(null)
+  // Slot of the current host in a running game (shows "End game" to the host)
+  const [hostSlotIndex, setHostSlotIndex] = useState(null)
   // Rejoin after a lost connection (see src/game/session.js)
   const [gameKey, setGameKey] = useState(0)            // remounts GamePage after a rejoin
   const [rejoinWaiting, setRejoinWaiting] = useState(false)
@@ -39,8 +41,9 @@ function App() {
   useEffect(() => { if (shownPhase === 'lobby') loadGamePage() }, [shownPhase])
 
   // Stable callbacks (LobbyPage subscribes its socket listeners with them)
-  const handleGameStart = useCallback((serverGS, slotIndex, rCode) => {
+  const handleGameStart = useCallback((serverGS, slotIndex, rCode, hostSlot) => {
     setMySlotIndex(slotIndex)
+    setHostSlotIndex(hostSlot)
     setRoomCode(rCode)
     setGameState({ ...serverGS, playerIndex: slotIndex })
     setPhase('game')
@@ -64,8 +67,15 @@ function App() {
     setGameState(null)
     setMySlotIndex(null)
     setRoomCode(null)
+    setHostSlotIndex(null)
     setRejoinWaiting(false)
     setPhase('start')
+  }
+
+  // "End game" (host, confirmed): the server ends the game for everyone and
+  // sends the end state (game-ended), which opens the end dashboard.
+  function handleEndGame() {
+    if (socket && roomCode) socket.emit('end-game', { roomCode })
   }
 
   function handleOpenAdmin() {
@@ -98,11 +108,18 @@ function App() {
       setPhase('ended')
     }
 
+    function onHostChanged({ hostSlotIndex: slot }) {
+      if (!roomCode) return
+      setHostSlotIndex(slot ?? null)
+    }
+
     socket.on('round-complete', onRoundComplete)
     socket.on('game-ended', onGameEnded)
+    socket.on('host-changed', onHostChanged)
     return () => {
       socket.off('round-complete', onRoundComplete)
       socket.off('game-ended', onGameEnded)
+      socket.off('host-changed', onHostChanged)
     }
   }, [socket, roomCode])
 
@@ -115,9 +132,10 @@ function App() {
       triedOwnToken = sessions.find(x => x.takeover)?.token ?? null
       if (sessions.length > 0) socket.emit('rejoin-room', { sessions })
     }
-    function onRejoined({ roomCode: code, slotIndex, gameState: gs, alreadySubmitted, serverNow: sNow }) {
+    function onRejoined({ roomCode: code, slotIndex, gameState: gs, alreadySubmitted, serverNow: sNow, hostSlotIndex: hostSlot }) {
       syncServerClock(sNow)
       setMySlotIndex(slotIndex)
+      setHostSlotIndex(hostSlot ?? null)
       setRoomCode(code)
       setGameState({ ...gs, playerIndex: slotIndex })
       setRejoinWaiting(!!alreadySubmitted)
@@ -204,6 +222,8 @@ function App() {
           mySlotIndex={mySlotIndex}
           roomCode={roomCode}
           onLeaveGame={handleLeaveGame}
+          isHost={mySlotIndex != null && hostSlotIndex === mySlotIndex}
+          onEndGame={handleEndGame}
         />
       )}
       {shownPhase === 'ended' && gameState && (

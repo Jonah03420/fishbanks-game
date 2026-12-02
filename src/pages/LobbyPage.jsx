@@ -134,8 +134,8 @@ export default function LobbyPage({ socket, connected, onStart, onBack, initialV
     function onKicked() {
       setRoom(null); setMySlotIndex(null); onBack()
     }
-    function onGameStarted({ gameState: gs, slotIndex: si }) {
-      onStart(gs, si ?? mySlotIndex, room?.code)
+    function onGameStarted({ gameState: gs, slotIndex: si, hostSlotIndex }) {
+      onStart(gs, si ?? mySlotIndex, room?.code, hostSlotIndex ?? null)
     }
 
     socket.on('room-created', onRoomCreated)

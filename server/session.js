@@ -1,7 +1,7 @@
 // Leaving, disconnecting and rejoining a room.
 import { teamView } from '../src/game/visibility.js'
-import { rooms, aiSlotName, humanSlots } from './rooms.js'
-import { getIo, emitRoomUpdated, emitListings, emitDecisionStatus } from './io.js'
+import { rooms, aiSlotName, humanSlots, hostSlotIndexOf } from './rooms.js'
+import { getIo, emitRoomUpdated, emitListings, emitDecisionStatus, emitHostStatus } from './io.js'
 import { processRoundOrReport } from './round.js'
 import { normalizeRoomCode } from './validation.js'
 
@@ -53,7 +53,9 @@ export function rejoinSlot(socket, room, slot) {
     gameState: teamView(room.gameState, slot.slotIndex),
     alreadySubmitted,
     serverNow: Date.now(),
+    hostSlotIndex: hostSlotIndexOf(room),
   })
+  if (!hostConnected) emitHostStatus(room)
   emitDecisionStatus(room, alreadySubmitted ? slot.slotIndex : null)
   emitListings(room)
   console.log(`${slot.name} rejoined room ${code} as slot ${slot.slotIndex}${alreadySubmitted ? ' (decision kept)' : ''}`)
@@ -117,6 +119,7 @@ export function handleLeave(socket, roomCode, voluntary = false) {
     const nextHuman = room.slots.find(s => !s.isAI && s.socketId)
     if (nextHuman) {
       room.host = nextHuman.socketId
+      if (inActiveGame) emitHostStatus(room)
     } else {
       rooms.delete(code)
       return
