@@ -10,15 +10,13 @@ import { randomUUID } from 'node:crypto'
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 import {
   GAME_CONFIG,
-  berechneFischbestandExakt,
-  erzeugeMarktereignis,
   berechneNetWorth,
   kiDecisionEasy,
   kiDecisionHard,
   kiAuctionBidDecision,
   kiListingDecision,
-  korrigiereZonenzuteilung,
 } from './src/game/fishLogic.js'
+import { processRoundState, advanceRound, settleListing } from './src/game/rules.js'
 
 const PORT = process.env.PORT || 3002
 // Developer tools (dev-fast-forward). Only with DEV_TOOLS=1 and never in
@@ -182,36 +180,7 @@ function resolveListing(roomCode, listingId) {
 
   clearListingTimer(roomCode, listingId)
   clearAIEvalTimer(roomCode, listingId)
-  listing.timerEndsAt = null
-
-  const seller = gs.teams[listing.sellerSlot]
-  const buyer = listing.topBidderSlot != null ? gs.teams[listing.topBidderSlot] : null
-  const qualifying = buyer != null
-    && listing.topBid != null
-    && listing.topBid >= listing.askingPrice
-
-  if (!gs.listingEvents) gs.listingEvents = []
-
-  if (qualifying) {
-    seller.bankBalance += listing.topBid
-    buyer.fleet += listing.ships
-    buyer.bankBalance -= listing.topBid
-    seller.netWorth = berechneNetWorth(seller.bankBalance, seller.fleet, gs.marketShipPrice)
-    buyer.netWorth  = berechneNetWorth(buyer.bankBalance,  buyer.fleet,  gs.marketShipPrice)
-    listing.status = 'sold'
-    listing.resolution = { buyerName: buyer.name, price: listing.topBid }
-    gs.listingEvents.push({ erfolg: true, sellerName: seller?.name || '?', kaeufer: buyer.name, preis: listing.topBid, ships: listing.ships })
-    if (!gs.auctionHistory) gs.auctionHistory = []
-    gs.auctionHistory.push({ runde: gs.runde, sellerName: seller?.name || '?', kaeufer: buyer.name, preis: listing.topBid, ships: listing.ships })
-  } else {
-    if (seller) {
-      seller.fleet += listing.ships
-      seller.netWorth = berechneNetWorth(seller.bankBalance, seller.fleet, gs.marketShipPrice)
-    }
-    listing.status = 'returned'
-    listing.resolution = null
-    gs.listingEvents.push({ erfolg: false, sellerName: seller?.name || '?', ships: listing.ships })
-  }
+  settleListing(gs, listing)
 
   room.lastActivity = Date.now()
   emitListings(room)
@@ -484,320 +453,25 @@ function initGameState(room) {
 
 // ─── Round Processing ─────────────────────────────────────────────────────────
 // Autoritative, serverseitige Rundenverarbeitung — vgl. Abschnitt 4.3 der
-// Arbeit. Läuft in fester, numerierter Abfolge (Client-seitige Kopien, z. B.
-// simuliereRunde() in GamePage.jsx, sind reine Dev-Fallbacks und müssen bei
-// Änderungen hier manuell nachgezogen werden):
-//   1. Offene Auktionen/Listings der Vorrunde abschließen (auktionsähnlicher
-//      Marktplatz, siehe Codeabschnitt vor Step 2 unten)
-//   2. KI-Entscheidungen                                                (Step 2)
-//   3. Je Team: Soforthandel (Emergency Buy/Distress Sale), Prüfung der
-//      Zonenzuteilung gegen die Flotte, Rohfang                    (Step 3–4a)
-//   4. Fangobergrenze: Gesamtfang ≤ Fischbestand (proportional)   (Step 5a)
-//   5. Je Team: Betriebskosten, Fangerlös (mit Verfolgung des Mindest-
-//      kontostands), Zinsen auf den niedrigsten Kontostand, Neubestellungen
-//      prüfen (Limit, Bausperre letzte Runde) und abbuchen          (Step 4b–7)
-//   6. Fischbestand fortschreiben (logistisches Wachstum, dezimal) (Step 8)
-//   7. Marktpreis fortschreiben                                         (Step 9)
-//   8. Bestellte Schiffe dieser Runde ausliefern                       (Step 9b)
-//   9. Net Worth aller Teams neu berechnen                            (Step 10)
-//   Danach: Rundensnapshot in verlauf sichern (Step 11) und Spielende
-//   (nur nach der letzten Runde) → 'game-ended' bzw. 'round-complete' (Step 12).
+// Arbeit. Die eigentlichen Regeln (feste Schrittfolge, siehe Kopfkommentar)
+// liegen seiteneffektfrei in src/game/rules.js (processRoundState). Hier nur
+// der Server-Rahmen: Auktions-Timer stoppen, KI-Angebote für die nächste
+// Runde einstellen, nächste Runde bzw. Spielende senden.
 
 function processRound(room) {
   const gs = room.gameState
-  const { params } = gs
   if (!room.pendingDecisions) room.pendingDecisions = {}
 
-  // Record pre-auction balances so per-team auction income/expense can be tracked
-  const preAuctionBalances = gs.teams.map(t => t.bankBalance)
-
-  // Settle any listings still open when round fires — honor qualifying bids
-  if (!gs.listingEvents) gs.listingEvents = []
+  // Listings still open are settled inside processRoundState; stop their timers first
   for (const listing of (gs.auctionListings || [])) {
     if (listing.status === 'open') {
       clearListingTimer(room.code, listing.id)
       clearAIEvalTimer(room.code, listing.id)
-      listing.timerEndsAt = null
-
-      const seller = gs.teams[listing.sellerSlot]
-      const buyer  = listing.topBidderSlot != null ? gs.teams[listing.topBidderSlot] : null
-      const qualifying = buyer != null
-        && listing.topBid != null
-        && listing.topBid >= listing.askingPrice
-
-      if (qualifying) {
-        seller.bankBalance += listing.topBid
-        buyer.fleet += listing.ships
-        buyer.bankBalance -= listing.topBid
-        seller.netWorth = berechneNetWorth(seller.bankBalance, seller.fleet, gs.marketShipPrice)
-        buyer.netWorth  = berechneNetWorth(buyer.bankBalance,  buyer.fleet,  gs.marketShipPrice)
-        listing.status = 'sold'
-        listing.resolution = { buyerName: buyer.name, price: listing.topBid }
-        gs.listingEvents.push({ erfolg: true, sellerName: seller?.name || '?', kaeufer: buyer.name, preis: listing.topBid, ships: listing.ships })
-        if (!gs.auctionHistory) gs.auctionHistory = []
-        gs.auctionHistory.push({ runde: gs.runde, sellerName: seller?.name || '?', kaeufer: buyer.name, preis: listing.topBid, ships: listing.ships })
-      } else {
-        if (seller) {
-          seller.fleet += listing.ships
-          seller.netWorth = berechneNetWorth(seller.bankBalance, seller.fleet, gs.marketShipPrice)
-        }
-        listing.status = 'returned'
-        listing.resolution = null
-        gs.listingEvents.push({ erfolg: false, sellerName: seller?.name || '?', ships: listing.ships })
-      }
-    }
-  }
-  gs.auctionListings = [] // fresh slate for the next round
-
-  // Per-team auction deltas (positive = income from selling, stored by index)
-  const teamAuctionIncome = gs.teams.map((t, i) => Math.max(0,  t.bankBalance - preAuctionBalances[i]))
-  const teamAuctionSpent  = gs.teams.map((t, i) => Math.max(0, preAuctionBalances[i] - t.bankBalance))
-
-  const wetterfaktor = erzeugeMarktereignis()
-  let totalCatch = 0
-
-  // (Ship delivery now happens at the END of processRound, see Step 9b, so the
-  // fleet at decision time already contains every delivered ship.)
-
-  // Step 2: AI decisions (on the same fleet the human teams allocated)
-  for (let i = 0; i < gs.teams.length; i++) {
-    const team = gs.teams[i]
-    if (!team.istKI) continue
-    const fn = team.aiDifficulty === 'hard' ? kiDecisionHard : kiDecisionEasy
-    room.pendingDecisions[i] = fn(team, gs, params)
-  }
-
-  // Reset per-round instant buy/sell counts
-  for (const team of gs.teams) {
-    team.instantBuyCount  = 0
-    team.instantSellCount = 0
-  }
-
-  // Steps 3–7: Per-team processing
-  const aiShipPurchases = []
-  // Fish stock is kept as a decimal internally (fischbestandExakt);
-  // gs.fischbestand is only the rounded display value.
-  const fischbestandVor = gs.fischbestandExakt ?? gs.fischbestand
-  const plans = [] // per team: trades + allocation + raw catch (pass 1)
-
-  for (let i = 0; i < gs.teams.length; i++) {
-    const team = gs.teams[i]
-    const dec  = room.pendingDecisions[i]
-    if (!dec) continue
-
-    // Step 3: Emergency Buy / Distress Sale — vgl. Abschnitt 4.2 der Arbeit.
-    // Sofortiger, garantierter Kauf/Verkauf außerhalb der verhandelten
-    // Auktion: Emergency Buy zu einem Aufpreis von 50% auf den aktuellen
-    // Marktpreis, Distress Sale zu einem Abschlag von 50%. Transaktionslimit:
-    // max. 2 Käufe UND max. 2 Verkäufe pro Team und Runde (instantBuyCount /
-    // instantSellCount, unten pro Runde zurückgesetzt).
-    const emergencyBuyPrice  = Math.round(gs.marketShipPrice * 1.5 / 10) * 10
-    const distressSalePrice  = Math.round(gs.marketShipPrice * 0.5 / 10) * 10
-    if (!team.instantBuyCount)  team.instantBuyCount  = 0
-    if (!team.instantSellCount) team.instantSellCount = 0
-    const toBuy  = Math.min(Math.max(0, dec.shipsToBuy  ?? 0), Math.max(0, 2 - team.instantBuyCount))
-    const toSell = Math.min(Math.min(Math.max(0, dec.shipsToSell ?? 0), team.fleet), Math.max(0, 2 - team.instantSellCount))
-    const quickBuyCost    = toBuy  * emergencyBuyPrice
-    const quickSellIncome = toSell * distressSalePrice
-    team.fleet  += toBuy - toSell
-    team.auctionPurchases = toBuy
-    team.bankBalance -= quickBuyCost
-    team.bankBalance += quickSellIncome
-    team.instantBuyCount  += toBuy
-    team.instantSellCount += toSell
-
-    if (team.istKI && toBuy > 0) {
-      aiShipPurchases.push({ name: team.name, farbe: team.farbe, count: toBuy, price: emergencyBuyPrice })
-    }
-
-    // startBalance = balance after auction, before op costs (matches client roundSummary)
-    const startBalance = team.bankBalance
-
-    // Step 4a: Zone allocation check — harbor + coastal + deep must equal the
-    // fleet (after emergency trades). Unallocated ships go to the harbor; an
-    // over-allocation is cut from deep sea first, then coastal.
-    const requested = {
-      harbor:  Math.max(0, dec.harborShips  ?? 0),
-      coastal: Math.max(0, dec.coastalShips ?? 0),
-      deep:    Math.max(0, dec.deepSeaShips ?? 0),
-    }
-    const alloc   = korrigiereZonenzuteilung(requested.harbor, requested.coastal, requested.deep, team.fleet)
-
-    // Raw (unrounded) catch from the pre-round stock; capped below once all
-    // teams are known.
-    const sqrtDensity = Math.sqrt(Math.max(0, fischbestandVor) / params.maxFishPopulation)
-    plans[i] = {
-      team, dec, startBalance, requested, alloc, quickBuyCost, quickSellIncome,
-      coastalRaw: alloc.coastal * 15 * sqrtDensity * wetterfaktor,
-      deepRaw:    alloc.deep    * 25 * sqrtDensity * wetterfaktor,
     }
   }
 
-  // Step 5a: Catch cap — the total catch of a round can never exceed the fish
-  // stock. Normally each zone catch is rounded; if the rounded total would
-  // exceed the stock, every team's catch is scaled down proportionally
-  // (factor = stock / raw total, rounded down so the sum stays ≤ stock).
-  const activePlans  = plans.filter(Boolean)
-  const roundedTotal = activePlans.reduce((sum, pl) => sum + Math.round(pl.coastalRaw) + Math.round(pl.deepRaw), 0)
-  const rawTotal     = activePlans.reduce((sum, pl) => sum + pl.coastalRaw + pl.deepRaw, 0)
-  const catchFactor  = roundedTotal > fischbestandVor && rawTotal > 0 ? Math.max(0, fischbestandVor) / rawTotal : 1
-  const zoneCatch    = raw => catchFactor < 1 ? Math.floor(raw * catchFactor) : Math.round(raw)
-
-  for (let i = 0; i < gs.teams.length; i++) {
-    const pl = plans[i]
-    if (!pl) continue
-    const { team, dec, startBalance, requested, alloc, quickBuyCost, quickSellIncome } = pl
-    let balance    = startBalance
-    let minBalance = balance
-    const harbor  = alloc.harbor
-    const coastal = alloc.coastal
-    const deep    = alloc.deep
-
-    // Step 4b: Operating costs per zone
-    const opCosts = harbor  * params.harborCost
-                  + coastal * params.coastalCost
-                  + deep    * params.deepSeaCost
-    balance   -= opCosts
-    minBalance = Math.min(minBalance, balance)
-
-    // Step 5b: Fish catch (capped, see 5a) + revenue
-    const coastalCatch = zoneCatch(pl.coastalRaw)
-    const deepCatch    = zoneCatch(pl.deepRaw)
-    const teamCatch    = coastalCatch + deepCatch
-    const fishRevenue  = Math.round(teamCatch * params.fishPrice)
-    balance           += fishRevenue
-    totalCatch        += teamCatch
-
-    team.letzterFang      = teamCatch
-    team.harborShips      = harbor
-    team.coastalShips     = coastal
-    team.deepSeaShips     = deep
-    team.ausgesandteBoote = coastal + deep
-
-    // Step 6: Interest on minimum balance — +2% reward if positive, −5% penalty if negative
-    const effectiveRate = minBalance >= 0 ? params.interestRate : 0.05
-    const zinsen    = Math.round(minBalance * effectiveRate)
-    balance        += zinsen
-    team.letzteZinsen = zinsen
-
-    // Step 7: New ship orders — payment immediate, delivery at the end of this round (Step 9b)
-    const maxOrder     = gs.runde >= gs.maxRunden ? 0 : Math.ceil(team.fleet / 2)
-    const actualOrders = Math.min(Math.max(0, dec.newShipOrders ?? 0), maxOrder)
-    const orderCost    = actualOrders * params.newShipPrice
-    balance           -= orderCost
-    team.shipsInDelivery = actualOrders
-    team.bankBalance     = balance
-
-    // Attach roundSummary for the round result modal
-    team.roundSummary = {
-      startBalance,
-      auctionSaleIncome: teamAuctionIncome[i] ?? 0,
-      auctionBuyCost:    teamAuctionSpent[i]  ?? 0,
-      quickBuyCost,
-      quickSellIncome,
-      opCosts,
-      deployedShips: team.fleet,
-      harborShips: harbor,
-      coastalShips: coastal,
-      deepSeaShips: deep,
-      // Only set when the submitted allocation didn't match the fleet (shown in the round summary)
-      requestedAllocation: alloc.adjusted ? requested : null,
-      coastalFang: coastalCatch,
-      deepSeaFang: deepCatch,
-      fang: teamCatch,
-      // < 1 when the catch cap applied this round (same factor for every team)
-      catchFactor,
-      wetterfaktor,
-      fishRevenue,
-      minBalance,
-      zinsen,
-      actualOrder: actualOrders,
-      orderCost,
-      newShipPrice: params.newShipPrice,
-      finalBalance: balance,
-    }
-  }
-
-  // Step 8: Update fish stock — logistic growth after total catch removed
-  gs.fischbestandExakt = berechneFischbestandExakt(fischbestandVor, totalCatch, params)
-  gs.fischbestand      = Math.round(gs.fischbestandExakt)
-
-  // Step 9: Marktpreis-Fortschreibung — vgl. Abschnitt 4.2 der Arbeit. Gab es
-  // in dieser Runde erfolgreiche Auktionsverkäufe, bewegt sich der Marktpreis
-  // gewichtet (40/60) in Richtung des durchschnittlich erzielten
-  // Auktionspreises pro Schiff (Σ Zuschlagspreise / Σ verkaufte Schiffe).
-  // Ohne Verkäufe richtet er sich stattdessen nach Angebot/Nachfrage anhand
-  // der Gesamtflottengröße aller Teams (> 3,75 · Teamzahl Schiffe → −5%,
-  // < 2,25 · Teamzahl → +5%; bei 4 Teams wie bisher >15 / <9).
-  // In beiden Fällen auf [150€, 1500€] begrenzt.
-  const auctionSales = (gs.listingEvents || []).filter(e => e.erfolg)
-  if (auctionSales.length > 0) {
-    // e.preis is the price of the whole listing (the winning bid is paid once
-    // for all its ships), so the average price per ship is Σ preis / Σ ships.
-    const totalRevenue   = auctionSales.reduce((s, e) => s + e.preis, 0)
-    const totalShipsSold = auctionSales.reduce((s, e) => s + (e.ships || 1), 0)
-    const avgPrice = totalRevenue / totalShipsSold
-    gs.marketShipPrice = Math.max(150, Math.min(1500, Math.round((gs.marketShipPrice * 0.4 + avgPrice * 0.6) / 10) * 10))
-  } else {
-    // Thresholds scale with the team count: > 3.75 and < 2.25 ships per team
-    // (= the original > 15 / < 9 ships for the default of 4 teams).
-    const totalShips = gs.teams.reduce((s, t) => s + t.fleet, 0)
-    const numTeams   = gs.teams.length
-    if (totalShips > 3.75 * numTeams) gs.marketShipPrice = Math.round(gs.marketShipPrice * 0.95 / 10) * 10
-    else if (totalShips < 2.25 * numTeams) gs.marketShipPrice = Math.round(gs.marketShipPrice * 1.05 / 10) * 10
-    gs.marketShipPrice = Math.max(150, Math.min(1500, gs.marketShipPrice))
-  }
-
-  // Step 9b: Deliver this round's new ship orders at the end of the round, so
-  // ALL teams (human and AI) can deploy them in the next round's decision.
-  // (Before: delivered at the start of the next processRound, after humans had
-  // already allocated, so for humans they idled one extra round.)
-  const roundDeliveries = []
-  for (const team of gs.teams) {
-    const delivered = team.shipsInDelivery || 0
-    if (delivered > 0) {
-      roundDeliveries.push({ name: team.name, farbe: team.farbe, count: delivered })
-    }
-    if (team.roundSummary) team.roundSummary.deliveredShips = delivered
-    team.fleet += delivered
-    team.shipsInDelivery = 0
-  }
-
-  // Step 10: Recalculate net worth for all teams
-  for (const team of gs.teams) {
-    team.netWorth = berechneNetWorth(team.bankBalance, team.fleet, gs.marketShipPrice)
-  }
-
-  // Step 11: Save round snapshot to verlauf with all fields GamePage expects.
-  // fischbestand = pre-round value (matches client simuliereRunde convention) so
-  // FishGraph and the Fishery Data table work identically in single-player and multiplayer.
-  const verlaufEintrag = {
-    runde: gs.runde,
-    fischbestand: Math.round(fischbestandVor),
-    gesamtFang: totalCatch,
-    wetterfaktor,
-    wachstum: Math.round(gs.fischbestandExakt - fischbestandVor + totalCatch),
-    marketShipPrice: gs.marketShipPrice,
-  }
-  for (const team of gs.teams) {
-    verlaufEintrag[team.name]           = Math.round(team.netWorth)
-    verlaufEintrag[`${team.name}_rs`]   = team.roundSummary
-  }
-  gs.verlauf.push(verlaufEintrag)
-
-  // Attach top-level round data for the round result modal
-  gs.letzterWetterfaktor  = wetterfaktor
-  gs.letzterGesamtFang    = totalCatch
-  gs.letzteAuktionEvents  = []
-  gs.letzteListingEvents  = gs.listingEvents || []
-  gs.listingEvents        = []
-  gs.roundDeliveries      = roundDeliveries
-  gs.aiShipPurchases      = aiShipPurchases
-
-  // Step 12: Game end — always after the last round. A collapsed fishery does
-  // not end the game early (collapse = stock < 1 % of capacity, shown on the
-  // dashboard); the teams play on with the remaining stock.
-  const isOver = gs.runde >= gs.maxRunden
+  // Pure round rules (src/game/rules.js); AI decisions are added to pendingDecisions
+  const { isOver } = processRoundState(gs, room.pendingDecisions)
 
   // AI teams put surplus ships up on the marketplace for the upcoming decision phase
   // (skip when the game just ended — there's no further phase to bid in)
@@ -810,15 +484,13 @@ function processRound(room) {
 
   room.pendingDecisions = {}
   room.lastActivity = Date.now()
+  advanceRound(gs, isOver)
 
   if (isOver) {
-    gs.phase = 'ende'
     room.phase = 'ended'
     io.to(room.code).emit('game-ended', { gameState: gs })
     console.log(`Game ended in room ${room.code} (round ${gs.runde}, fish: ${gs.fischbestand})`)
   } else {
-    gs.runde++
-    gs.phase = 'entscheidung'
     io.to(room.code).emit('round-complete', { gameState: gs })
     console.log(`Round ${gs.runde - 1} complete in room ${room.code}, fish: ${gs.fischbestand}`)
   }

@@ -16,6 +16,10 @@ const require = createRequire(path.join(REPO, 'package.json'))
 const { io } = require('socket.io-client')
 const FL = await import(pathToFileURL(path.join(REPO, 'src/game/fishLogic.js')).href)
 const { kiDecisionEasy, kiDecisionHard, berechneFischbestand, berechneFischbestandExakt } = FL
+// Pure round rules (src/game/rules.js, since step 3b-1): the invariants below
+// recompute the server's results with the same rule functions. Older code
+// without rules.js: those checks are skipped.
+const R = await import(pathToFileURL(path.join(REPO, 'src/game/rules.js')).href).catch(() => null)
 // Collapse = stock below this fraction of capacity (GAME_CONFIG.kollapsSchwelle, since step 3a-2b)
 const KOLLAPS = FL.GAME_CONFIG.kollapsSchwelle ?? 0.01
 
@@ -85,6 +89,9 @@ async function playGame({ humans, aiDifficulty, numTeams = 6, maxRounds = 20 }) 
     const v = gs.verlauf[gs.verlauf.length - 1]
     // fishExact: internal decimal stock (servers since step 3a-2; undefined before)
     return { runde: v.runde, fishBefore: v.fischbestand, catch: v.gesamtFang, fishAfter: gs.fischbestand, fishExact: gs.fischbestandExakt, price: v.marketShipPrice, weather: v.wetterfaktor,
+      listingEvents: gs.letzteListingEvents || [],
+      // ships in the AI listings created after the round (already taken out of the fleet)
+      listedShips: gs.teams.map((_, i) => (gs.auctionListings || []).filter(l => l.sellerSlot === i).reduce((n, l) => n + l.ships, 0)),
       teams: gs.teams.map(t => ({ name: t.name, ai: t.istKI ? t.aiDifficulty : humans[gs.teams.indexOf(t)], fleet: t.fleet, del: t.shipsInDelivery, bank: t.bankBalance, nw: t.netWorth, rs: v[`${t.name}_rs`], buys: t.instantBuyCount })),
       params: gs.params, maxRunden: gs.maxRunden }
   }
@@ -93,11 +100,11 @@ async function playGame({ humans, aiDifficulty, numTeams = 6, maxRounds = 20 }) 
   await Promise.race([done, new Promise((_, rej) => setTimeout(() => rej(new Error('game timeout ' + JSON.stringify(roundErr))), 30000))])
   rounds.push(snap(ended))
   socks.forEach(s => s.disconnect())
-  return { rounds, final: ended, roundErr }
+  return { rounds, final: ended, roundErr, initialPrice: first.gameState.marketShipPrice }
 }
 
 // ── invariant checks ──────────────────────────────────────────────────────────
-function check(rounds, violations) {
+function check(rounds, violations, initialPrice) {
   const v = (k, msg) => { violations[k] = violations[k] || { n: 0, ex: msg }; violations[k].n++ }
   let prevFleet = null
   rounds.forEach((r, k) => {
@@ -126,17 +133,26 @@ function check(rounds, violations) {
       if (alloc < rs.deployedShips) v('allocated ships < fleet (ships without op. cost)', `R${r.runde} ${t.name} alloc=${alloc} fleet=${rs.deployedShips}`)
       const expOp = rs.harborShips * P.harborCost + rs.coastalShips * P.coastalCost + rs.deepSeaShips * P.deepSeaCost
       if (expOp !== rs.opCosts) v('op costs ≠ 50/150/250 per ship', `R${r.runde} ${t.name}`)
-      const rate = rs.minBalance >= 0 ? P.interestRate : 0.05
-      if (rs.zinsen !== Math.round(rs.minBalance * rate)) v('interest ≠ minBalance·(2%|5%)', `R${r.runde} ${t.name}`)
+      const expZins = R ? R.interestOnMinBalance(rs.minBalance, P.interestRate) : Math.round(rs.minBalance * (rs.minBalance >= 0 ? P.interestRate : 0.05))
+      if (rs.zinsen !== expZins) v('interest ≠ minBalance·(2%|5%)', `R${r.runde} ${t.name}`)
       if (rs.coastalShips && rs.coastalFang / rs.coastalShips > 15 * 1.1 + 0.5) v('coastal catch/ship > 15·1.1', `R${r.runde} ${t.name}`)
       if (rs.deepSeaShips && rs.deepSeaFang / rs.deepSeaShips > 25 * 1.1 + 0.5) v('deep catch/ship > 25·1.1', `R${r.runde} ${t.name}`)
       if (rs.fishRevenue !== Math.round(rs.fang * P.fishPrice)) v('revenue ≠ catch·20', `R${r.runde} ${t.name}`)
-      if (rs.actualOrder > Math.ceil(rs.deployedShips / 2)) v('orders > ceil(fleet/2)', `R${r.runde} ${t.name}`)
+      const maxOrd = R ? R.maxNewOrders(rs.deployedShips, r.runde, r.maxRunden) : Math.ceil(rs.deployedShips / 2)
+      if (rs.actualOrder > maxOrd) v('orders > ceil(fleet/2)', `R${r.runde} ${t.name}`)
       if (r.runde >= r.maxRunden && rs.actualOrder > 0) v('order in last round', `R${r.runde} ${t.name}`)
       if (rs.orderCost !== rs.actualOrder * P.newShipPrice) v('order cost ≠ n·300', `R${r.runde} ${t.name}`)
       if (rs.quickBuyCost > 2 * Math.round(1500 * 1.5)) v('emergency buys > 2', `R${r.runde} ${t.name}`)
+      if (R && rs.quickBuyCost % R.emergencyPrices(k === 0 ? initialPrice : rounds[k - 1].price).buy !== 0) v('emergency buy price ≠ rules.emergencyPrices', `R${r.runde} ${t.name}`)
       if (t.bank < 0) v('negative bank balance (info)', `R${r.runde} ${t.name} ${t.bank}`)
     })
+    // Market price: recompute with the rules (fleets before this round's deliveries)
+    if (R) {
+      const prevPrice = k === 0 ? initialPrice : rounds[k - 1].price
+      const fleets = r.teams.map((t, i) => ({ fleet: t.fleet - (t.rs?.deliveredShips || 0) + (r.listedShips[i] || 0) }))
+      const exp = R.nextMarketPrice(prevPrice, r.listingEvents, fleets)
+      if (exp !== r.price) v('market price ≠ rules.nextMarketPrice', `R${r.runde} ${exp} vs ${r.price}`)
+    }
     prevFleet = r.teams.map(t => t.fleet)
   })
 }
@@ -171,9 +187,9 @@ try {
     const stats = { collapseRound: [], endCollapsed: 0, finalFish: [], minFish: [], winnerNW: [], lastNW: [], meanNW: [], rounds: [], negBankTeams: 0 }
     let firstRounds = null
     for (let run = 0; run < RUNS; run++) {
-      const { rounds } = await playGame(sc)
+      const { rounds, initialPrice } = await playGame(sc)
       if (!firstRounds) firstRounds = rounds
-      check(rounds, violations)
+      check(rounds, violations, initialPrice)
       const last = rounds[rounds.length - 1]
       stats.rounds.push(last.runde)
       stats.finalFish.push(last.fishAfter)
