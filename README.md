@@ -280,7 +280,11 @@ fishbanks-game/
   vergangener Runden; Flotten der anderen Teams bleiben sichtbar, deren
   Fänge, Kontostände und Net Worth nicht. Umgesetzt allein serverseitig in
   `teamView()` (`src/game/visibility.js`): verdeckte Werte werden als `null`
-  gesendet, die Oberfläche zeigt „hidden". Am Spielende wird alles
+  gesendet, die Oberfläche zeigt „hidden". KI-Teams entscheiden auf
+  derselben Information (eigene Schätzung aus dem eigenen Fang pro Schiff,
+  `src/game/aiView.js`); hatten sie 2 Runden lang kein Schiff auf See,
+  schicken sie 1 Schiff an die Küste, um ein neues Signal zu bekommen
+  („Probe Ship"). Am Spielende wird alles
   aufgedeckt (Diagramm „This Was the Real Stock" auf dem Auswertungs-
   dashboard).
 - **Instructor Settings** (`AdminPage.jsx`, seit Schritt 3c angebunden):
