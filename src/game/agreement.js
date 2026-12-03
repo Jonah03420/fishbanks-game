@@ -165,6 +165,49 @@ export function leaveAgreement(gs, slot, humanSlots) {
   return true
 }
 
+// true when team `slot` is bound by agreement `a` in round `runde`: a party
+// that accepted before that round, once the agreement applies
+export function isBound(a, slot, runde) {
+  if (!a || a.status !== 'active' || a.activeFrom == null || runde < a.activeFrom) return false
+  const r = a.responses?.[slot]
+  return r?.answer === 'accepted' && r.runde < runde && !hasWithdrawn(a, slot)
+}
+
+// Compliance of the round just processed (gs.runde, after processRoundState,
+// before advanceRound): per bound party its deep-sea ships as deployed this
+// round and whether they kept the limit. byAI: the AI played the team this
+// round (the human's connection had dropped). Reads the result of the round
+// only; nothing here changes it.
+export function recordAgreementRound(gs) {
+  const a = currentAgreement(gs)
+  if (!a || a.status !== 'active') return null
+  const parties = partySlots(a).filter(slot => isBound(a, slot, gs.runde)).map(slot => {
+    const team = gs.teams[slot]
+    const deepSea = team?.deepSeaShips ?? 0
+    return { slot, deepSea, kept: deepSea <= a.limit, byAI: !!team?.istKI }
+  })
+  if (parties.length === 0) return null
+  const entry = { runde: gs.runde, parties }
+  a.rounds.push(entry)
+  changed(gs)
+  return entry
+}
+
+// Every agreement's record of round `runde`: [{ agreement, parties }]
+export function agreementRecordsOf(gs, runde) {
+  return agreementsOf(gs).flatMap(a => (a.rounds || [])
+    .filter(r => r.runde === runde).map(r => ({ agreement: a, parties: r.parties })))
+}
+
+// The agreements as a team sees them in 'Original (hidden stock)' mode during
+// the game: kept / broken only, no ship numbers
+export function hiddenAgreements(agreements) {
+  return (agreements || []).map(a => ({
+    ...a,
+    rounds: (a.rounds || []).map(r => ({ ...r, parties: r.parties.map(p => ({ ...p, deepSea: null })) })),
+  }))
+}
+
 // Short notices for the changes from `prev` to `next` (agreement lists as a
 // team gets them), for toasts: [{ id, msg }]. Own actions are not announced.
 export function agreementNotices(prev, next, mySlot, teams) {

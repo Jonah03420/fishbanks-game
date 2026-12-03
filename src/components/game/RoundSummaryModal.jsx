@@ -7,8 +7,9 @@ import {
 } from '../icons'
 import TeamDot from '../TeamDot'
 import { catchPerShip } from '../../game/stockSignal'
+import { agreementRecordsOf, ruleText } from '../../game/agreement'
 import { useState } from 'react'
-import { ChevronRight, MessagesSquare } from 'lucide-react'
+import { ChevronRight, Handshake, MessagesSquare } from 'lucide-react'
 import { Dialog as DialogPrimitive } from 'radix-ui'
 import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
@@ -139,6 +140,8 @@ function SummaryBody({ result, ownTeam, mySlotIndex, params, showOtherCatches, m
                 <div className="w-full sm:w-[38%] sm:flex-none flex flex-col gap-3 self-stretch">
 
                 {result.stockHidden ? <HiddenFisheryUpdate ownTeam={ownTeam} /> : <FisheryUpdate result={result} />}
+
+                <AgreementSummary result={result} mySlotIndex={mySlotIndex} />
 
                 <TalkToTeams result={result} mySlotIndex={mySlotIndex} />
 
@@ -333,6 +336,41 @@ function TalkToTeams({ result, mySlotIndex }) {
                 <MessagesSquare aria-hidden="true" className="w-3.5 h-3.5" />Talk to the other teams
             </div>
             <p className="text-blue-100">{prompt} Agreements are allowed, but nothing enforces them.</p>
+        </div>
+    )
+}
+
+// Fishing agreement in this round: kept / broken per party. Full
+// information: with the number of deep-sea ships; 'Original (hidden stock)':
+// the server sends no numbers (deepSea null), only kept / broken.
+function AgreementSummary({ result, mySlotIndex }) {
+    const gs = result.gameStateNachRunde
+    const records = gs ? agreementRecordsOf(gs, result.runde) : []
+    if (records.length === 0) return null
+    const teams = result.teams
+    return (
+        <div data-agreement-summary className="bg-white/5 border border-white/10 rounded-lg p-2.5 text-xs">
+            <div className="font-bold text-blue-200 uppercase tracking-wider mb-1 flex items-center gap-1.5">
+                <Handshake aria-hidden="true" className="w-3.5 h-3.5" />Agreement
+            </div>
+            {records.map(({ agreement, parties }) => (
+                <div key={agreement.id}>
+                    <p className="text-blue-100 mb-1">{ruleText(agreement.limit)}</p>
+                    <ul className="flex flex-col gap-0.5">
+                        {parties.map(p => (
+                            <li key={p.slot} data-agreement-kept={p.kept ? 'kept' : 'broken'} className="flex items-center gap-1.5 flex-wrap">
+                                <TeamDot farbe={teams[p.slot]?.farbe} />
+                                <span className="text-white">{teams[p.slot]?.name}{p.slot === mySlotIndex ? ' (you)' : ''}</span>
+                                <span className={`font-bold ${p.kept ? 'text-green-200' : 'text-red-200'}`}>{p.kept ? 'kept' : 'broken'}</span>
+                                {p.deepSea != null && (
+                                    <span className="text-blue-100">· {p.deepSea} {p.deepSea === 1 ? 'ship' : 'ships'} in the deep sea</span>
+                                )}
+                                {p.byAI && <span className="text-blue-200">(played by the AI)</span>}
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            ))}
         </div>
     )
 }

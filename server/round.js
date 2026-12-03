@@ -4,6 +4,7 @@
 // der Server-Rahmen: Auktions-Timer stoppen, KI-Angebote für die nächste
 // Runde einstellen, nächste Runde bzw. Spielende senden.
 import { processRoundState, advanceRound } from '../src/game/rules.js'
+import { recordAgreementRound } from '../src/game/agreement.js'
 import { clearListingTimer, clearAIEvalTimer, createAIListings, scheduleAIBidEvaluation } from './auction.js'
 import { emitToRoom, emitGameState } from './io.js'
 
@@ -21,6 +22,9 @@ export function processRound(room) {
 
   // Pure round rules (src/game/rules.js); AI decisions are added to pendingDecisions
   const { isOver } = processRoundState(gs, room.pendingDecisions)
+  // Fishing agreement: who kept the deep-sea limit this round (read only,
+  // after the rules; never changes the round's result)
+  recordAgreementRound(gs)
   // State after this completed round, before the next decision phase starts
   // (AI listings below already belong to it); see endGameEarly
   if (!isOver) snapshotRoundStart(room)

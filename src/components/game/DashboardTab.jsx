@@ -4,6 +4,7 @@ import AllocationPanel from './AllocationPanel'
 import { ZoneStats, ExpectedRound } from './ZoneStats'
 import OrderPanel from './OrderPanel'
 import AgreementPanel from './AgreementPanel'
+import { currentAgreement, isBound, ruleText } from '../../game/agreement'
 import { shipCount } from '../../game/listingFormat'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -15,6 +16,11 @@ export default function DashboardTab({
     draft, fleetSize, isFinalRound, maxShipOrder, newShipPrice,
     waitingForServer, submittedCount, totalPlayers, onSubmit, ownOrder, agreementActions,
 }) {
+    // My allocation breaks the fishing agreement I am bound by this round:
+    // a warning before Confirm (confirming stays possible: nothing is enforced)
+    const agreement = currentAgreement(gameState)
+    const breaksAgreement = activeSlot != null && isBound(agreement, activeSlot, gameState.runde)
+        && draft.currentDeepSea > agreement.limit
     return (
         <div className="p-2 sm:p-3 flex flex-col gap-2">
 
@@ -82,6 +88,11 @@ export default function DashboardTab({
             {/* Phones: sticks to the bottom of the screen while scrolling */}
             {!waitingForServer && activeTeam && (
                 <div className="flex-none max-sm:sticky max-sm:bottom-0 max-sm:z-20 max-sm:-mx-2 max-sm:px-2 max-sm:pt-2 max-sm:pb-[max(0.5rem,env(safe-area-inset-bottom))] max-sm:bg-blue-950/90 max-sm:backdrop-blur">
+                {breaksAgreement && (
+                    <p data-agreement-warning role="status" className="mb-2 bg-amber-500/15 border border-amber-400/40 rounded-lg px-2.5 py-1.5 text-xs text-amber-100">
+                        <strong>You agreed to {ruleText(agreement.limit).replace(' per team', '')}</strong> – this allocation sends {draft.currentDeepSea}. You can still confirm: nothing enforces the agreement, but the other teams will see it.
+                    </p>
+                )}
                 <Button
                     onClick={onSubmit}
                     disabled={!draft.allAllocated}

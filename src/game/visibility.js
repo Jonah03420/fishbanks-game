@@ -15,12 +15,15 @@
 //            stock is its OWN catch per ship in past rounds. Other teams'
 //            fleets (and zone allocation) stay visible; their catches,
 //            balances, interest and net worth are hidden.
+//            Fishing agreements (agreement.js): kept / broken per party only,
+//            the number of deep-sea ships is null.
 //
 // Hidden values are replaced by null (never by a made-up number); the client
 // shows "hidden" for them. Once the game is over (phase 'ende') every team
 // sees the complete state again, for the debriefing on the end screen.
 
 import { nwKey, rsKey } from './constants.js'
+import { hiddenAgreements } from './agreement.js'
 
 export const INFO_MODES = ['full', 'hidden']
 
@@ -79,6 +82,7 @@ export function teamView(gameState, slotIndex) {
       return other
     }),
     verlauf: gameState.verlauf.map(entry => historyEntry(entry, slotIndex, numTeams)),
+    ...(gameState.agreements ? { agreements: hiddenAgreements(gameState.agreements) } : {}),
   }
 }
 

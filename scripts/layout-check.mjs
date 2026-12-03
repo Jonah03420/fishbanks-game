@@ -370,6 +370,30 @@ async function agreementFlow(mode) {
     const toast = host.getByText(/Agreement accepted by/)
     try { await toast.first().waitFor({ timeout: 3000 }); checks++ } catch { fail(`agreement-active${sfx}`, 1366, 'no toast for the accepted agreement on the host') }
     await measure(host, `agreement-active${sfx}`)
+    // round 1: not bound yet, no warning; both confirm
+    if (await host.locator('[data-agreement-warning]').count()) fail(`agreement-active${sfx}`, 1366, 'warning before the agreement applies')
+    for (const p of [host, guest]) await p.getByRole('button', { name: /^Confirm Round 1/ }).click()
+    for (const p of [host, guest]) await clickText(p, 'Continue to Round 2')
+    // round 2: the host keeps 3 ships in the deep sea (limit 2) → warning, can still confirm
+    await host.getByRole('button', { name: /^Confirm Round 2/ }).waitFor()
+    const warn = (await host.locator('[data-agreement-warning]').allInnerTexts()).join()
+    if (!/You agreed to max 2 ships in the deep sea/.test(warn)) fail(`agreement-warning${sfx}`, 1366, `no warning before Confirm: "${warn}"`)
+    await toastsGone(host)
+    await measure(host, `agreement-warning${sfx}`)
+    await host.getByRole('button', { name: /^Confirm Round 2/ }).click()
+    // the guest keeps it: 2 in the deep sea, 1 in the harbor
+    await guest.getByRole('button', { name: 'Fewer ships to Deep Sea' }).click()
+    await guest.getByRole('button', { name: 'More ships to Harbor' }).click()
+    if (await guest.locator('[data-agreement-warning]').count()) fail(`agreement-warning${sfx}`, 1366, 'warning although the allocation keeps the limit')
+    await guest.getByRole('button', { name: /^Confirm Round 2/ }).click()
+    await host.getByRole('button', { name: /Continue to Round 3/ }).waitFor()
+    const summary = await host.locator('[data-agreement-summary]').innerText()
+    const states = await host.locator('[data-agreement-kept]').evaluateAll(els => els.map(e => e.dataset.agreementKept))
+    if (states.join() !== 'broken,kept') fail(`agreement-summary${sfx}`, 1366, `kept/broken per party: ${states.join()} (expected broken,kept)`)
+    const numbers = /\d+ ships? in the deep sea/.test(summary)
+    if (mode === 'hidden' ? numbers : !/3 ships in the deep sea/.test(summary) || !/2 ships in the deep sea/.test(summary)) fail(`agreement-summary${sfx}`, 1366, `deep-sea numbers ${mode === 'hidden' ? 'shown in the hidden mode' : 'missing'}: "${summary}"`)
+    await measure(host, `agreement-summary${sfx}`)
+    for (const p of [host, guest]) await clickText(p, 'Continue to Round 3')
     // the guest withdraws: the agreement ends, everyone sees who withdrew and when
     await guest.getByRole('button', { name: 'Withdraw from the agreement' }).click()
     await host.locator('[data-agreement-state="none"] [data-agreement-withdrawals]').waitFor()
