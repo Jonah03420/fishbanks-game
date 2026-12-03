@@ -103,7 +103,7 @@ function HiddenStockDebrief({ verlauf, teams, maxFisch }) {
             <p className="flex-none text-blue-100 text-xs mb-1">Solid: real fish stock. Dashed: what each team could infer from its own catch per ship (unknown weather ±10 %).</p>
             <div className="flex-1 min-h-0">
                 <ChartContainer config={debriefConfig} className={`aspect-auto h-full w-full ${TICK_KEEP}`}>
-                    <LineChart data={data} margin={{ top: 2, right: 10, left: -10, bottom: 0 }}>
+                    <LineChart data={data} margin={{ top: 2, right: 10, left: 0, bottom: 0 }}>
                         <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
                         <XAxis dataKey="runde" stroke="rgba(255,255,255,0.5)" tick={END_TICK} />
                         <YAxis domain={[0, maxFisch]} stroke="rgba(255,255,255,0.5)" tickFormatter={compactTick} tick={END_TICK} width={35} />
@@ -442,7 +442,7 @@ function EndPage({ gameState, onRestart }) {
                                     : gameState.verlauf
                                 return (
                             <ChartContainer config={historyConfig} className={`aspect-auto h-full w-full ${TICK_KEEP}`}>
-                                <LineChart data={chartData} margin={{ top: 5, right: 10, left: -10, bottom: 0 }}>
+                                <LineChart data={chartData} margin={{ top: 5, right: 10, left: 0, bottom: 0 }}>
                                     <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
                                     <XAxis dataKey="runde" stroke="rgba(255,255,255,0.5)" tick={END_TICK} />
                                     <YAxis yAxisId="left" domain={[0, maxFisch]} stroke="#14b8a6" tickFormatter={compactTick} tick={END_TICK} width={35} />
@@ -477,7 +477,7 @@ function EndPage({ gameState, onRestart }) {
                         <h2 className="flex-none font-bold text-sm mb-1">Net Worth Comparison</h2>
                         <div className="flex-1 min-h-0">
                             <ChartContainer config={NW_CONFIG} className={`aspect-auto h-full w-full ${TICK_KEEP}`}>
-                                <BarChart data={netWorthDaten} margin={{ top: 2, right: 10, left: -10, bottom: 0 }}>
+                                <BarChart data={netWorthDaten} margin={{ top: 2, right: 10, left: 0, bottom: 0 }}>
                                     <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
                                     <XAxis dataKey="name" stroke="rgba(255,255,255,0.5)" tick={END_TICK} />
                                     <YAxis stroke="rgba(255,255,255,0.5)" tickFormatter={compactTick} tick={END_TICK} width={35} domain={[0, niceMax]} ticks={niceBarTicks} />
