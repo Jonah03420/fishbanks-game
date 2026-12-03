@@ -86,6 +86,7 @@ function App() {
 
   function handleRestart() {
     clearSession()
+    if (roomCode) forgetRoom(roomCode)
     setGameState(null)
     setMySlotIndex(null)
     setRoomCode(null)
@@ -137,8 +138,9 @@ function App() {
 
     function onGameEnded({ gameState: gs }) {
       if (!roomCode) return
-      forgetRoom(roomCode)
-      setGameState(gs)
+      // The session is kept: a reload of this tab shows the results again
+      // (the server keeps ended rooms for 30 min). "Play Again" forgets it.
+      setGameState(prev => ({ ...gs, playerIndex: prev?.playerIndex ?? null }))
       setPhase('ended')
     }
 
@@ -166,7 +168,7 @@ function App() {
       triedOwnToken = sessions.find(x => x.takeover)?.token ?? null
       if (sessions.length > 0) socket.emit('rejoin-room', { sessions })
     }
-    function onRejoined({ roomCode: code, slotIndex, gameState: gs, alreadySubmitted, serverNow: sNow, hostSlotIndex: hostSlot }) {
+    function onRejoined({ roomCode: code, slotIndex, gameState: gs, alreadySubmitted, ended, serverNow: sNow, hostSlotIndex: hostSlot }) {
       syncServerClock(sNow)
       setMySlotIndex(slotIndex)
       setHostSlotIndex(hostSlot ?? null)
@@ -174,8 +176,10 @@ function App() {
       setGameState({ ...gs, playerIndex: slotIndex })
       setRejoinWaiting(!!alreadySubmitted)
       setGameKey(k => k + 1)
-      setPhase('game')
-      setNotice({ kind: 'ok', text: alreadySubmitted
+      setPhase('game') // an ended game's state (phase 'ende') shows the end screen
+      setNotice({ kind: 'ok', text: ended
+        ? 'Results restored.'
+        : alreadySubmitted
         ? 'Reconnected – your team is back. Your decision for this round was kept.'
         : 'Reconnected – your team is back under your control.' })
     }
@@ -265,7 +269,7 @@ function App() {
         />
       )}
       {shownPhase === 'ended' && gameState && (
-        <EndPage gameState={gameState} onRestart={handleRestart} />
+        <EndPage gameState={gameState} mySlotIndex={mySlotIndex} onRestart={handleRestart} />
       )}
       </Suspense>
     </div>

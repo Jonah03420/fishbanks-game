@@ -3,7 +3,7 @@
 import { GAME_CONFIG } from '../src/game/fishLogic.js'
 import { teamView, settingsView } from '../src/game/visibility.js'
 import {
-  AI_NAMES, SLOT_COLORS, CLEANUP_INTERVAL_MS, LOBBY_IDLE_MS, GAME_IDLE_MS, MAX_IDLE_MS,
+  AI_NAMES, SLOT_COLORS, CLEANUP_INTERVAL_MS, LOBBY_IDLE_MS, GAME_IDLE_MS, ENDED_KEEP_MS, MAX_IDLE_MS,
 } from './config.js'
 
 export const rooms = new Map()
@@ -131,8 +131,9 @@ export function cleanupRooms(now = Date.now()) {
       shouldDelete = true
     } else if (room.phase === 'game' && !hasHumanPlayers(room) && idle > GAME_IDLE_MS) {
       shouldDelete = true // paused game nobody rejoined
-    } else if (room.phase === 'ended' && idle > GAME_IDLE_MS) {
-      shouldDelete = true
+    } else if (room.phase === 'ended') {
+      // kept 30 min after the end, so a reload can show the results again
+      shouldDelete = now - (room.endedAt ?? room.lastActivity) > ENDED_KEEP_MS
     } else if (idle > MAX_IDLE_MS) {
       shouldDelete = true
     }

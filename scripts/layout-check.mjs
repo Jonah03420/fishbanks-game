@@ -443,6 +443,12 @@ try {
     await clickText(page, 'DEV: fast-forward')
     await page.getByRole('button', { name: 'Play Again' }).waitFor({ timeout: 20000 })
     await measure(page, `end${sfx}`)
+    // reload of the end screen: the results come back (server keeps ended rooms 30 min)
+    await page.reload()
+    try {
+      await page.getByRole('button', { name: 'Play Again' }).waitFor({ timeout: 8000 })
+      checks++
+    } catch { fail(`end${sfx}`, 0, 'reload of the end screen did not show the results again') }
     await ctx.close()
   }
 } finally {

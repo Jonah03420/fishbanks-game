@@ -38,5 +38,6 @@ export const MAX_NAME_LENGTH = 20
 // Room cleanup (rooms.js)
 export const CLEANUP_INTERVAL_MS = 5 * 60 * 1000
 export const LOBBY_IDLE_MS = 10 * 60 * 1000      // lobby without players
-export const GAME_IDLE_MS = 15 * 60 * 1000       // paused game nobody rejoined / ended game
+export const GAME_IDLE_MS = 15 * 60 * 1000       // paused game nobody rejoined
+export const ENDED_KEEP_MS = 30 * 60 * 1000      // ended game: results stay reloadable (rejoin-room)
 export const MAX_IDLE_MS = 60 * 60 * 1000        // any room

@@ -132,5 +132,38 @@ async function playRound(code, players, gs) {
   h.sock.disconnect(); stranger.disconnect()
 }
 
+// 6. Reload of the end screen: the same tab's token (takeover) gets the end
+//    state again, also after every player has disconnected; another tab's
+//    token (no takeover) does not; a voluntary leave ends the session
+{
+  const { code, players: [h, g] } = await setupRoom(srv.url, { guests: 1 })
+  const gs = await startGame(code, [h, g])
+  await playRound(code, [h, g], gs)
+  const ends = [wait(h.sock, 'game-ended'), wait(g.sock, 'game-ended')]
+  h.sock.emit('end-game', { roomCode: code })
+  await Promise.all(ends)
+  h.sock.disconnect(); g.sock.disconnect() // both "reload"
+  await sleep(200)
+  const h2 = await connect(srv.url)
+  h2.emit('rejoin-room', { sessions: [{ roomCode: code, token: h.token, takeover: true }] })
+  const rj = await wait(h2, 'rejoined')
+  check('6a reload after the end: rejoined with the end state', rj?.ended === true && rj?.gameState?.phase === 'ende' && rj?.slotIndex === 0, JSON.stringify(rj && { ended: rj.ended, phase: rj.gameState?.phase }))
+  check('6b end state is complete (history of the played round)', rj?.gameState?.verlauf?.length === 1)
+  const other = await connect(srv.url)
+  other.emit('rejoin-room', { sessions: [{ roomCode: code, token: g.token, takeover: false }] })
+  check('6c new tab (no takeover) does not reopen the results', !!(await wait(other, 'rejoin-failed')))
+  h2.disconnect()
+  await sleep(100)
+  const h3 = await connect(srv.url)
+  h3.emit('rejoin-room', { sessions: [{ roomCode: code, token: h.token, takeover: true }] })
+  check('6d second reload works too', (await wait(h3, 'rejoined'))?.ended === true)
+  h3.emit('leave-room', { roomCode: code })
+  await sleep(100)
+  const h4 = await connect(srv.url)
+  h4.emit('rejoin-room', { sessions: [{ roomCode: code, token: h.token, takeover: true }] })
+  check('6e no results after a voluntary leave', !!(await wait(h4, 'rejoin-failed')))
+  h3.disconnect(); h4.disconnect(); other.disconnect()
+}
+
 srv.proc.kill()
 process.exit(finish() ? 1 : 0)

@@ -40,6 +40,7 @@ export function processRound(room) {
 
   if (isOver) {
     room.phase = 'ended'
+    room.endedAt = Date.now()
     emitGameState(room, 'game-ended')
     console.log(`Game ended in room ${room.code} (round ${gs.runde}, fish: ${gs.fischbestand})`)
   } else {
@@ -102,6 +103,7 @@ export function endGameEarly(room) {
   gs.endedEarly = { completedRounds, maxRounds: gs.maxRunden }
   gs.phase = 'ende'
   room.phase = 'ended'
+  room.endedAt = Date.now()
   room.pendingDecisions = {}
   room.lastActivity = Date.now()
   emitGameState(room, 'game-ended')

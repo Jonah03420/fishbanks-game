@@ -12,7 +12,7 @@ import { teamView } from '../../src/game/visibility.js'
 import { NUMERIC_LIMITS } from '../../src/game/settingsLimits.js'
 import { getIo, emitRoomUpdated } from '../io.js'
 import { initGameState } from '../gameState.js'
-import { handleLeave, releaseOtherSlots, rejoinSlot } from '../session.js'
+import { handleLeave, releaseOtherSlots, rejoinSlot, rejoinEnded } from '../session.js'
 import { snapshotRoundStart } from '../round.js'
 
 export function registerLobbyHandlers(socket) {
@@ -218,7 +218,8 @@ export function registerLobbyHandlers(socket) {
 
   // ── rejoin-room ─────────────────────────────────────────────────────────────
   // A player whose connection dropped during a running game gets their team
-  // back from the AI. The client sends the session token(s) it stored at
+  // back from the AI. After the game has ended, a reload of the same tab gets
+  // the end state again (the room is kept 30 min, server/rooms.js). The client sends the session token(s) it stored at
   // create/join. takeover=true is only sent for the token of the same browser
   // tab (sessionStorage): then a still-registered, stale socket of that slot is
   // replaced. Tokens from other tabs (localStorage) only work for a slot whose
@@ -230,12 +231,16 @@ export function registerLobbyHandlers(socket) {
       if (typeof token !== 'string' || token.length < 10) continue
       const code = normalizeRoomCode(roomCode)
       const room = rooms.get(code)
-      if (!room || room.phase !== 'game' || !room.gameState) continue
+      if (!room || (room.phase !== 'game' && room.phase !== 'ended') || !room.gameState) continue
       const slot = room.slots.find(s => s.sessionToken === token)
       if (!slot) continue
       if (slot.socketId && slot.socketId !== socket.id && takeover !== true) continue
+      // Results of an ended game: only for the tab that played it (a reload),
+      // not for a new tab that merely shares the browser's localStorage
+      if (room.phase === 'ended' && takeover !== true) continue
 
-      rejoinSlot(socket, room, slot)
+      if (room.phase === 'ended') rejoinEnded(socket, room, slot) // reload of the end screen
+      else rejoinSlot(socket, room, slot)
       return
     }
     socket.emit('rejoin-failed', { reason: 'NO_ACTIVE_SESSION' })

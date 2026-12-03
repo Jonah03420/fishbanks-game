@@ -61,6 +61,31 @@ export function rejoinSlot(socket, room, slot) {
   console.log(`${slot.name} rejoined room ${code} as slot ${slot.slotIndex}${alreadySubmitted ? ' (decision kept)' : ''}`)
 }
 
+// Reload / reconnect after the game has ended: the player gets the end state
+// again (end dashboard). Nothing about the game changes; the room stays until
+// the cleanup deletes it (ENDED_KEEP_MS after the end, server/rooms.js).
+export function rejoinEnded(socket, room, slot) {
+  const code = room.code
+  if (slot.socketId && slot.socketId !== socket.id) {
+    const old = getIo().sockets.sockets.get(slot.socketId)
+    if (old) old.leave(code)
+  }
+  releaseOtherSlots(socket, code)
+  slot.socketId = socket.id
+  slot.isConnected = true
+  socket.join(code)
+  socket.emit('rejoined', {
+    roomCode: code,
+    slotIndex: slot.slotIndex,
+    gameState: teamView(room.gameState, slot.slotIndex),
+    alreadySubmitted: false,
+    ended: true,
+    serverNow: Date.now(),
+    hostSlotIndex: hostSlotIndexOf(room),
+  })
+  console.log(`Slot ${slot.slotIndex} reopened the results of room ${code}`)
+}
+
 // ─── Leave Helper ─────────────────────────────────────────────────────────────
 // Host-Übergabe und KI-Übernahme bei Verbindungsabbruch — vgl. Abschnitt 4.2
 // der Arbeit. Verlässt ein Team die Partie (freiwillig oder durch
@@ -79,6 +104,18 @@ export function handleLeave(socket, roomCode, voluntary = false) {
 
   const slot = room.slots.find(s => s.socketId === socket.id)
   if (!slot) return
+
+  // Ended game: only detach the socket. The token survives a disconnect
+  // (reload → rejoinEnded shows the results again); the room is kept for
+  // ENDED_KEEP_MS whether or not anybody is connected.
+  if (room.phase === 'ended') {
+    slot.socketId = null
+    slot.isConnected = false
+    if (voluntary) slot.sessionToken = null
+    if (room.host === socket.id) room.host = null
+    socket.leave(code)
+    return
+  }
 
   const inActiveGame = room.phase === 'game' && room.gameState
 
