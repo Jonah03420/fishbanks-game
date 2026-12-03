@@ -20,10 +20,12 @@ export default defineConfig([
   },
   {
     // shadcn/ui components (generated, keep them regenerable): they export
-    // variants next to components and keep `import * as React`
+    // variants next to components and keep `import * as React`; the carousel
+    // syncs its scroll buttons with setState in an effect (upstream code)
     files: ['src/components/ui/**/*.jsx'],
     rules: {
       'react-refresh/only-export-components': 'off',
+      'react-hooks/set-state-in-effect': 'off',
       'no-unused-vars': ['error', { varsIgnorePattern: '^React$' }],
     },
   },

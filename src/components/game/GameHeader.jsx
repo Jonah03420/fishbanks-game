@@ -10,8 +10,8 @@ const GAME_TABS = [
 
 const headerButton = 'h-7 max-sm:h-11 text-xs px-3 rounded-full whitespace-nowrap font-normal'
 
-// Top bar: my team, submitted counter, dev button, leave / end (host) buttons, round counter
-export function GameHeader({ activeTeam, submittedCount, totalPlayers, devTools, onFastForward, onLeave, onEndGame, runde, maxRunden }) {
+// Top bar: my team, submitted counter, dev button, "?" (how to play), leave / end (host) buttons, round counter
+export function GameHeader({ activeTeam, submittedCount, totalPlayers, devTools, onFastForward, onLeave, onEndGame, onHelp, runde, maxRunden }) {
     return (
         <div className="flex-none border-b border-white/10">
         <div className="relative w-full max-w-[1440px] mx-auto flex flex-wrap justify-between items-center gap-x-3 gap-y-1 px-3 sm:px-4 py-2">
@@ -40,6 +40,17 @@ export function GameHeader({ activeTeam, submittedCount, totalPlayers, devTools,
                         className={`${headerButton} bg-gray-800! hover:bg-gray-700! border-white/10 text-gray-300`}
                     >
                         DEV: fast-forward
+                    </Button>
+                )}
+                {onHelp && (
+                    <Button
+                        variant="outline"
+                        onClick={onHelp}
+                        aria-label="How to play"
+                        title="How to play"
+                        className={`${headerButton} w-7 max-sm:w-11 px-0! font-bold bg-white/5! hover:bg-white/15! border-white/20 text-blue-100 hover:text-white`}
+                    >
+                        ?
                     </Button>
                 )}
                 {onLeave && (

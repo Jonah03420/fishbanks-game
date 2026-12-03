@@ -10,6 +10,8 @@ import DashboardTab from '../components/game/DashboardTab'
 import MarketTab from '../components/game/MarketTab'
 import ConfirmDialog from '../components/game/ConfirmDialog'
 import ConnectionAlert from '../components/ConnectionAlert'
+import HowToPlayDialog from '../components/game/HowToPlayDialog'
+import { hasSeenHowToPlay, markHowToPlaySeen } from '../lib/howToPlay'
 import { Tabs, TabsContent } from '@/components/ui/tabs'
 
 // Reports tab in its own chunk (it brings @tanstack/react-table); fetched when
@@ -33,6 +35,13 @@ function GamePage({ gameState, setGameState, socket, connected = true, mySlotInd
         const t = setTimeout(prefetch, 1500)
         return () => clearTimeout(t)
     }, [])
+    // "How to play": opens by itself at the first game start of this browser,
+    // later only via the "?" button in the header
+    const [howToPlayOpen, setHowToPlayOpen] = useState(() => !hasSeenHowToPlay())
+    function changeHowToPlay(open) {
+        setHowToPlayOpen(open)
+        if (!open) markHowToPlaySeen()
+    }
     // Open confirmation dialog: null | 'leave' | 'end'
     const [confirmAction, setConfirmAction] = useState(null)
     // Teams are identified by slot index (never by name)
@@ -138,6 +147,8 @@ function GamePage({ gameState, setGameState, socket, connected = true, mySlotInd
                 />
             )}
 
+            <HowToPlayDialog open={howToPlayOpen} onOpenChange={changeHowToPlay} />
+
             {confirmAction === 'leave' && (
                 <ConfirmDialog
                     message="Leave the game? The AI will take over your team."
@@ -174,6 +185,7 @@ function GamePage({ gameState, setGameState, socket, connected = true, mySlotInd
                 onFastForward={() => socket.emit('dev-fast-forward', { roomCode })}
                 onLeave={onLeaveGame ? () => setConfirmAction('leave') : undefined}
                 onEndGame={isHost && onEndGame ? () => setConfirmAction('end') : undefined}
+                onHelp={() => setHowToPlayOpen(true)}
                 runde={gameState.runde}
                 maxRunden={maxRunden}
             />

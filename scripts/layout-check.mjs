@@ -106,6 +106,7 @@ async function measure(page, screen, { touch = true, extra } = {}) {
           const pb = p.getBoundingClientRect()
           const ox = ps.overflowX, oy = ps.overflowY
           if (ox === 'auto' || ox === 'scroll') { inScroll = true; break } // scrolls horizontally: fine
+          if (p.dataset.slot === 'carousel-content') { inScroll = true; break } // swipe carousel: the other slides wait off-screen
           if ((ox === 'hidden' || ox === 'clip') && (b.right > pb.right + 1 || b.left < pb.left - 1)) { reason = 'x'; break }
           if ((oy === 'hidden' || oy === 'clip') && (b.bottom > pb.bottom + 1 || b.top < pb.top - 1)) { reason = 'y'; break }
           if (oy === 'auto' || oy === 'scroll') { if (b.right > pb.right + 1) reason = 'x'; break }
@@ -308,6 +309,23 @@ try {
     await gctx.close()
 
     await page.getByRole('button', { name: 'Start Game' }).click()
+    // first game start in this browser: the "How to play" dialog opens by itself
+    const howTo = page.getByRole('dialog', { name: 'How to play' })
+    await howTo.waitFor()
+    if (mode === 'full') {
+      await measure(page, 'how-to-play')
+      for (let i = 0; i < 3; i++) { await howTo.getByRole('button', { name: 'Next' }).click(); await page.waitForTimeout(400) }
+      await measure(page, 'how-to-play-last')
+      await howTo.getByRole('button', { name: 'Start playing' }).click()
+      await howTo.waitFor({ state: 'hidden' })
+      if (await page.evaluate(() => window.localStorage.getItem('fishbanks.howToPlaySeen')) !== '1') fail('how-to-play', 0, 'not remembered as seen')
+      // reopened with the "?" button in the header
+      await page.getByRole('button', { name: 'How to play' }).click()
+      await howTo.waitFor()
+      if (!(await howTo.getByText('Step 1 of 4').isVisible())) fail('how-to-play', 0, 'reopened dialog does not start at step 1')
+    }
+    await page.keyboard.press('Escape')
+    await howTo.waitFor({ state: 'hidden' })
     await page.getByRole('button', { name: /^Allocate all|^Confirm Round/ }).waitFor()
     await measure(page, `game-dashboard-r1${sfx}`, { extra: equalTeamCards })
     await allocateAndConfirm(page)

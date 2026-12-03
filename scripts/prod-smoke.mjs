@@ -112,6 +112,13 @@ async function playGame(browser, mode) {
       await page.waitForTimeout(200)
       await page.getByRole('button', { name: 'Start Game' }).click()
     })
+    await step('how to play dialog', async () => {
+      // opens by itself at the first game start of a browser; Escape closes it
+      const howTo = page.getByRole('dialog', { name: 'How to play' })
+      await howTo.waitFor()
+      await page.keyboard.press('Escape')
+      await howTo.waitFor({ state: 'hidden' })
+    })
     const decide = () => page.getByRole('button', { name: /^Allocate all|^Confirm Round/ })
     for (let r = 1; r <= ROUNDS; r++) {
       await step(`round ${r}`, async () => {
