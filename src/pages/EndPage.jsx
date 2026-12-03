@@ -540,7 +540,7 @@ function EndPage({ gameState, onRestart }) {
                                 </div>
                             )}
                             <div className="bg-white/10 rounded-xl p-3">
-                                <div className="font-bold text-sm mb-1">Elinor Ostrom (1990)</div>
+                                <div className="font-bold text-sm mb-1">Elinor Ostrom (1999)</div>
                                 <p className="text-xs text-blue-100">
                                     Nobel laureate: communities can prevent collapse through local governance rules –
                                     without privatization or state control.
