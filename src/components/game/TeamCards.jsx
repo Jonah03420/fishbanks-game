@@ -3,17 +3,27 @@ import { IconPlug, IconRobot } from '../icons'
 import TeamDot from '../TeamDot'
 import AnimatedNumber from '../AnimatedNumber'
 import InfoTip from '../InfoTip'
+import { ChevronRight } from 'lucide-react'
 import { Card } from '@/components/ui/card'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 
 // Shows a euro amount (rolling number), or "hidden" when the server withheld
 // it (null: another team's balance / net worth in the 'Original' mode)
 const euroOrHidden = v => v == null ? <span className="text-blue-200">hidden</span> : <AnimatedNumber value={v} suffix={'\u00a0€'} />
 
-// Team cards (Dashboard tab): 2 per row on phones, 3 on tablets, one row on
-// desktop; auto-rows-fr gives every card the same height.
+// Team cards (Dashboard tab): 3 per row on tablets, one row on desktop;
+// auto-rows-fr gives every card the same height. Phones (< 640 px): only the
+// own team's card, full width, and the other teams as a compact list
+// (colour, name, net worth) in a collapsible "Other teams". Without an own
+// team (no slot) phones show all cards, two per row, as before.
+// The Net Worth info tooltip is shown once: on the own card (else the first).
 export default function TeamCards({ teams, activeSlot, marketShipPrice, runde }) {
+    const hasOwn = activeSlot != null && teams[activeSlot] != null
+    const tipSlot = hasOwn ? activeSlot : 0
+    const others = teams.map((team, slot) => ({ team, slot })).filter(({ slot }) => slot !== activeSlot)
     return (
-        <div className="flex-none grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-none lg:grid-flow-col lg:auto-cols-fr auto-rows-fr gap-2">
+        <>
+        <div className={`flex-none grid ${hasOwn ? 'grid-cols-1' : 'grid-cols-2'} sm:grid-cols-3 lg:grid-cols-none lg:grid-flow-col lg:auto-cols-fr auto-rows-fr gap-2`}>
             {teams.map((team, index) => {
                 const isActive = index === activeSlot
                 const fleetVal = team.fleet * marketShipPrice
@@ -23,7 +33,7 @@ export default function TeamCards({ teams, activeSlot, marketShipPrice, runde })
                     <Card
                         key={index}
                         data-team-card
-                        className={`min-w-0 gap-0 rounded-xl px-2.5 sm:px-3 py-2.5 ring-white/10 text-base text-white transition-all border-l-4 ${
+                        className={`${hasOwn && !isActive ? 'max-sm:hidden' : ''} min-w-0 gap-0 rounded-xl px-2.5 sm:px-3 py-2.5 ring-white/10 text-base text-white transition-all border-l-4 ${
                             isActive ? 'bg-white/15' : 'bg-white/8'
                         }`}
                         style={{
@@ -69,7 +79,7 @@ export default function TeamCards({ teams, activeSlot, marketShipPrice, runde })
                             <div className="flex flex-wrap items-center justify-between gap-x-1 font-bold">
                                 <span className="text-blue-200 inline-flex items-center gap-1">
                                     Net Worth
-                                    <InfoTip label="Net Worth">Net worth = balance + fleet × current market price per ship. The ranking is by net worth.</InfoTip>
+                                    {index === tipSlot && <InfoTip label="Net Worth">Net worth = balance + fleet × current market price per ship. The ranking is by net worth.</InfoTip>}
                                 </span>
                                 <span className="text-white text-sm ml-auto">{euroOrHidden(team.netWorth)}</span>
                             </div>
@@ -89,5 +99,39 @@ export default function TeamCards({ teams, activeSlot, marketShipPrice, runde })
                 )
             })}
         </div>
+        {hasOwn && others.length > 0 && <OtherTeamsList others={others} />}
+        </>
+    )
+}
+
+// Phones only: the other teams as one compact row each (closed by default)
+function OtherTeamsList({ others }) {
+    return (
+        <Collapsible className="group/others sm:hidden rounded-xl bg-white/8 ring-1 ring-white/10 px-3">
+            <CollapsibleTrigger className="w-full min-h-11 cursor-pointer select-none flex items-center gap-1.5 text-xs font-bold text-blue-200 uppercase tracking-wider hover:text-white">
+                <ChevronRight aria-hidden="true" className="size-3.5 transition-transform group-data-[state=open]/others:rotate-90" />
+                Other teams ({others.length})
+                <span className="ml-auto normal-case tracking-normal font-medium">Net Worth</span>
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+                <ul className="pb-2">
+                    {others.map(({ team, slot }) => (
+                        <li key={slot} className="flex items-center gap-2 py-1.5 border-t border-white/10 text-sm">
+                            <TeamDot farbe={team.farbe} />
+                            <span className="min-w-0 truncate font-medium">{team.name}</span>
+                            {team.istKI && (
+                                <span className="inline-flex shrink-0">
+                                    {team.disconnectedHuman
+                                        ? <IconPlug className="w-3 h-3 text-orange-200" />
+                                        : <IconRobot className="w-3 h-3 text-blue-200" />}
+                                    <span className="sr-only">{team.disconnectedHuman ? 'Disconnected · AI playing' : 'AI'}</span>
+                                </span>
+                            )}
+                            <span className="ml-auto shrink-0 font-bold tabular-nums">{euroOrHidden(team.netWorth)}</span>
+                        </li>
+                    ))}
+                </ul>
+            </CollapsibleContent>
+        </Collapsible>
     )
 }

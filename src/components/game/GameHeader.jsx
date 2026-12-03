@@ -1,5 +1,7 @@
 import TeamDot from '../TeamDot'
+import { CircleStop, Ellipsis, LogOut } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { TabsList, TabsTrigger } from '@/components/ui/tabs'
 
 const GAME_TABS = [
@@ -53,12 +55,40 @@ export function GameHeader({ activeTeam, submittedCount, totalPlayers, devTools,
                         ?
                     </Button>
                 )}
+                {/* Phones: "Leave game" / "End game" in the "⋯" menu (same
+                    confirmation dialogs). modal={false}: the menu closes
+                    without locking the page under the dialog it opens. */}
+                {(onLeave || onEndGame) && (
+                    <DropdownMenu modal={false}>
+                        <DropdownMenuTrigger asChild>
+                            <Button
+                                variant="outline"
+                                aria-label="Game menu"
+                                className={`${headerButton} sm:hidden w-11 px-0! bg-white/5! hover:bg-white/15! border-white/20 text-blue-100 hover:text-white`}
+                            >
+                                <Ellipsis aria-hidden="true" />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-44 border border-white/15">
+                            {onLeave && (
+                                <DropdownMenuItem onSelect={onLeave} className="min-h-11 text-blue-100">
+                                    <LogOut aria-hidden="true" />Leave game
+                                </DropdownMenuItem>
+                            )}
+                            {onEndGame && (
+                                <DropdownMenuItem onSelect={onEndGame} className="min-h-11 text-red-200 focus:text-red-100">
+                                    <CircleStop aria-hidden="true" />End game
+                                </DropdownMenuItem>
+                            )}
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                )}
                 {onLeave && (
                     <Button
                         variant="outline"
                         onClick={onLeave}
                         title="Leave the game; the AI takes over your team"
-                        className={`${headerButton} bg-white/5! hover:bg-white/15! border-white/20 text-blue-100 hover:text-white`}
+                        className={`${headerButton} max-sm:hidden bg-white/5! hover:bg-white/15! border-white/20 text-blue-100 hover:text-white`}
                     >
                         Leave game
                     </Button>
@@ -68,7 +98,7 @@ export function GameHeader({ activeTeam, submittedCount, totalPlayers, devTools,
                         variant="outline"
                         onClick={onEndGame}
                         title="End the game for everyone after the last completed round (host only)"
-                        className={`${headerButton} bg-red-600/20! hover:bg-red-600/40! border-red-400/40 text-red-100 hover:text-white`}
+                        className={`${headerButton} max-sm:hidden bg-red-600/20! hover:bg-red-600/40! border-red-400/40 text-red-100 hover:text-white`}
                     >
                         End game
                     </Button>

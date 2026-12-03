@@ -229,7 +229,8 @@ function contrastCheck() {
 }
 
 async function equalTeamCards(page) {
-  const hs = await page.$$eval('[data-team-card]', els => els.map(e => Math.round(e.getBoundingClientRect().height)))
+  // visible cards only (phones show just the own team's card)
+  const hs = await page.$$eval('[data-team-card]', els => els.map(e => Math.round(e.getBoundingClientRect().height)).filter(h => h > 0))
   if (hs.length === 0) return 'no team cards found'
   return new Set(hs).size > 1 ? `team cards differ in height: ${hs.join(', ')}` : null
 }
@@ -345,6 +346,24 @@ try {
     }
     await page.getByRole('button', { name: /^Allocate all|^Confirm Round/ }).waitFor()
     await measure(page, `game-dashboard${sfx}`, { extra: equalTeamCards })
+    const tips = await page.getByRole('button', { name: 'About: Net Worth' }).count()
+    if (tips !== 1) fail(`game-dashboard${sfx}`, 1920, `${tips} Net Worth info tooltips (expected 1)`)
+    // phones: other teams in a collapsible list, Leave / End game in the "⋯" menu
+    await page.setViewportSize({ width: PHONE, height: HEIGHTS[PHONE] })
+    if (await page.locator('[data-team-card]:visible').count() !== 1) fail(`game-dashboard${sfx}`, PHONE, 'phone shows more than the own team card')
+    await page.getByRole('button', { name: /^Other teams/ }).click()
+    await measure(page, `game-dashboard-others${sfx}`)
+    await page.setViewportSize({ width: PHONE, height: HEIGHTS[PHONE] })
+    for (const item of ['Leave game', 'End game']) {
+      await page.getByRole('button', { name: 'Game menu' }).click()
+      await page.getByRole('menuitem', { name: item }).click()
+      const dlg = page.getByRole('alertdialog')
+      await dlg.waitFor()
+      await dlg.getByRole('button', { name: 'Cancel' }).click()
+      await dlg.waitFor({ state: 'hidden' })
+    }
+    if (await page.evaluate(() => getComputedStyle(document.body).pointerEvents) === 'none') fail(`game-dashboard${sfx}`, PHONE, 'page locked (pointer-events: none) after the menu dialog')
+    await page.getByRole('button', { name: /^Other teams/ }).click() // still clickable; closes the list again
     await page.getByRole('tab', { name: 'Reports', exact: true }).click()
     await measure(page, `reports${sfx}`)
     await page.getByRole('tab', { name: 'Market', exact: true }).click()
