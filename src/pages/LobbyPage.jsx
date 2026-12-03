@@ -1,5 +1,6 @@
 import { useState, useEffect, lazy, Suspense } from 'react'
 import { REGEXP_ONLY_CHARS } from 'input-otp'
+import { QRCodeSVG } from 'qrcode.react'
 import { ArrowRight, Bot, BookOpen, Check, Clock, Copy, Crown, Settings, Share2, Star, User } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -68,9 +69,10 @@ function SlotList({ slots, mySlotIndex, hostSlotIndex }) {
   )
 }
 
-function OceanBg({ children, wide = false }) {
+// top: content starts at the top (waiting room) instead of being centred vertically
+function OceanBg({ children, wide = false, top = false }) {
   return (
-    <div className="w-full min-h-dvh bg-gradient-to-br from-blue-900 to-blue-950 text-white flex items-center justify-center overflow-hidden relative py-4 sm:py-10">
+    <div className={`w-full min-h-dvh bg-gradient-to-br from-blue-900 to-blue-950 text-white flex justify-center overflow-hidden relative py-4 sm:py-10 ${top ? 'items-start' : 'items-center'}`}>
       {/* Glows */}
       <div className="absolute top-1/4 left-1/5 w-[500px] h-[500px] bg-cyan-400/[0.08] rounded-full blur-3xl pointer-events-none"/>
       <div className="absolute bottom-1/3 right-1/5 w-80 h-80 bg-blue-300/[0.07] rounded-full blur-2xl pointer-events-none"/>
@@ -179,6 +181,23 @@ function CopyCodeButton({ code }) {
   )
 }
 
+// Join link of the room as a QR code (App.jsx reads ?code= and opens the
+// join form with the code filled in). Dark modules on white with a quiet
+// zone, so phone cameras read it on the dark page.
+// (Not a clickable link: opening it here would take the host out of the room.)
+const joinUrl = code => `${window.location.origin}/?code=${encodeURIComponent(code)}`
+function JoinQrCode({ code }) {
+  const url = joinUrl(code)
+  return (
+    <figure className="flex flex-col items-center gap-1 shrink-0">
+      <div className="rounded-xl bg-white p-2">
+        <QRCodeSVG value={url} size={112} marginSize={0} level="M" title={`QR code to join room ${code}: ${url}`} role="img" />
+      </div>
+      <figcaption className="text-xs text-muted-foreground">Scan to join</figcaption>
+    </figure>
+  )
+}
+
 // A lobby setting: caption + (i) tooltip, then the options
 function LobbySetting({ id, label, tip, children }) {
   return (
@@ -200,10 +219,11 @@ function FormError({ children }) {
   )
 }
 
-export default function LobbyPage({ socket, connected, onStart, onBack, initialView = 'create' }) {
+// initialJoinCode: room code from the join link (QR code), pre-fills the join form
+export default function LobbyPage({ socket, connected, onStart, onBack, initialView = 'create', initialJoinCode = '' }) {
   const [view, setView] = useState(initialView)
   const [playerName, setPlayerName] = useState('')
-  const [joinCode, setJoinCode] = useState('')
+  const [joinCode, setJoinCode] = useState(() => toCode(initialJoinCode))
   const [error, setError] = useState('')
   const [room, setRoom] = useState(null)
   const [mySlotIndex, setMySlotIndex] = useState(null)
@@ -435,21 +455,24 @@ export default function LobbyPage({ socket, connected, onStart, onBack, initialV
     const minTeams = Math.max(2, ...room.slots.filter(sl => !sl.isAI).map(sl => sl.slotIndex + 1))
 
     return (
-      <OceanBg wide>
+      <OceanBg wide top>
         <SplitCard>
           {/* Left — room code + players */}
-          <div className="flex-1 min-w-0 flex flex-col justify-center px-5 sm:px-10 lg:px-12 py-6 sm:py-8 lg:py-12 bg-white/[0.03]">
+          <div className="flex-1 min-w-0 flex flex-col justify-start px-5 sm:px-10 lg:px-12 py-6 sm:py-8 lg:py-12 bg-white/[0.03]">
             <div className="mb-6 lg:mb-8">
               <p className="text-label mb-3">
                 {isHost ? 'Room code — share with participants' : 'You joined — Room code'}
               </p>
-              <div className="flex items-center gap-3 mb-2">
-                <div className="bg-white/10 border border-white/20 rounded-2xl px-6 sm:px-10 py-4 sm:py-5 inline-block">
-                  <div className="text-5xl sm:text-6xl font-bold tracking-widest font-mono">{room.code}</div>
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-4 mb-2">
+                <div className="flex items-center gap-3">
+                  <div className="bg-white/10 border border-white/20 rounded-2xl px-6 sm:px-10 py-4 sm:py-5 inline-block">
+                    <div className="text-5xl sm:text-6xl font-bold tracking-widest font-mono">{room.code}</div>
+                  </div>
+                  <CopyCodeButton code={room.code} />
                 </div>
-                <CopyCodeButton code={room.code} />
+                <JoinQrCode code={room.code} />
               </div>
-              <p className="text-muted-foreground text-xs mt-2">Share this code with other players</p>
+              <p className="text-muted-foreground text-xs mt-2">Share this code or the QR code with other players</p>
             </div>
             <div>
               <p className="text-sm text-muted-foreground font-medium mb-3">
@@ -460,7 +483,7 @@ export default function LobbyPage({ socket, connected, onStart, onBack, initialV
           </div>
 
           {/* Right — settings or waiting */}
-          <div className="w-full lg:w-[420px] lg:flex-none flex flex-col px-5 sm:px-10 py-6 sm:py-8 lg:py-10 bg-blue-950/50 border-t lg:border-t-0 lg:border-l border-white/10 gap-4 justify-center">
+          <div className="w-full lg:w-[420px] lg:flex-none flex flex-col px-5 sm:px-10 py-6 sm:py-8 lg:py-10 bg-blue-950/50 border-t lg:border-t-0 lg:border-l border-white/10 gap-4 justify-start">
             <div className="flex items-start justify-between gap-2 mb-2">
               <div>
                 <h2 className="text-2xl font-bold">

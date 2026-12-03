@@ -18,6 +18,22 @@ const GamePage = lazy(loadGamePage)
 const EndPage = lazy(() => import('./pages/EndPage'))
 const AdminPage = lazy(() => import('./pages/AdminPage'))
 
+// Join link from the lobby QR code: <origin>/?code=ABCD opens the join form
+// with the room code filled in. Read once when the app loads; the parameter is
+// then removed from the address bar (a reload doesn't reopen the join form).
+function readJoinCode() {
+  try {
+    const params = new URLSearchParams(window.location.search)
+    const code = (params.get('code') || '').toUpperCase().replace(/[^A-Z]/g, '')
+    if (!params.has('code')) return null
+    params.delete('code')
+    const q = params.toString()
+    window.history.replaceState(window.history.state, '', window.location.pathname + (q ? `?${q}` : '') + window.location.hash)
+    return code.length === 4 ? code : null
+  } catch { return null }
+}
+const JOIN_CODE = typeof window !== 'undefined' ? readJoinCode() : null
+
 const pageFallback = (
     <div className="w-full min-h-dvh bg-gradient-to-br from-blue-900 to-blue-950 text-blue-200 flex items-center justify-center text-sm">
         Loading…
@@ -27,8 +43,10 @@ const pageFallback = (
 function App() {
   const { socket, connected } = useSocket()
   const [gameState, setGameState] = useState(null)
-  const [phase, setPhase] = useState('start')
-  const [lobbyView, setLobbyView] = useState('create')
+  const [phase, setPhase] = useState(JOIN_CODE ? 'lobby' : 'start')
+  const [lobbyView, setLobbyView] = useState(JOIN_CODE ? 'join' : 'create')
+  // Room code from the join link (pre-fills the join form until used once)
+  const [prefillCode, setPrefillCode] = useState(JOIN_CODE)
   const [adminReturnPhase, setAdminReturnPhase] = useState('start')
   const [mySlotIndex, setMySlotIndex] = useState(null)
   const [roomCode, setRoomCode] = useState(null)
@@ -64,7 +82,7 @@ function App() {
     setGameState({ ...serverGS, playerIndex: slotIndex })
     setPhase('game')
   }, [])
-  const goToStart = useCallback(() => setPhase('start'), [])
+  const goToStart = useCallback(() => { setPrefillCode(null); setPhase('start') }, [])
 
   function handleRestart() {
     clearSession()
@@ -226,6 +244,7 @@ function App() {
           socket={socket}
           connected={connected}
           initialView={lobbyView}
+          initialJoinCode={prefillCode ?? ''}
           onStart={handleGameStart}
           onBack={goToStart}
         />

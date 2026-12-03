@@ -284,6 +284,17 @@ try {
     await guest.getByLabel('Room Code').fill(code) // 4-box code input (input-otp)
     await guest.getByRole('button', { name: 'Join Room' }).click()
     await guest.getByText('Waiting for host to start…').waitFor()
+    if (mode === 'full') {
+      // join link of the lobby QR code: opens the join form with the code filled in
+      const lctx = await browser.newContext({ viewport: { width: 390, height: 844 } })
+      const linkPage = await lctx.newPage()
+      await linkPage.goto(`${server.url}/?code=${code.toLowerCase()}`)
+      const filled = await linkPage.getByLabel('Room Code').inputValue()
+      if (filled !== code) fail('join-link', 390, `room code not pre-filled: "${filled}" (expected ${code})`)
+      if (new URL(linkPage.url()).search !== '') fail('join-link', 390, `?code= left in the address bar: ${linkPage.url()}`)
+      if (!(await page.locator('figure svg').first().isVisible())) fail('lobby-host', 1366, 'join QR code not shown')
+      await lctx.close()
+    }
     await page.waitForTimeout(200)
     await measure(page, `lobby-host${sfx}`)
     if (mode === 'full') {
