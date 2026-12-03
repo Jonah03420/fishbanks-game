@@ -3,12 +3,13 @@ import { berechneNetWorth } from '../game/fishLogic'
 import { syncServerClock } from '../game/serverClock'
 import { lotLabel } from '../game/listingFormat'
 import { showAuctionToast } from '../components/game/auctionToast'
+import { agreementNotices } from '../game/agreement'
 
 // Socket events of a running game (GamePage): submitted counter, round result
 // popup, game end, round errors and live auction updates (+ toasts).
 // The client only renders server state and sends decisions (server/round.js);
 // there is no local round calculation.
-export function useGameSocket({ socket, mySlotIndex, setGameState, initialFischbestand, initialWaitingForServer, pendingAdjustRef }) {
+export function useGameSocket({ socket, mySlotIndex, gameState, setGameState, initialFischbestand, initialWaitingForServer, pendingAdjustRef }) {
     const [rundenErgebnis, setRundenErgebnis] = useState(null)
     // true after a rejoin when this round's decision was already submitted
     const [waitingForServer, setWaitingForServer] = useState(initialWaitingForServer)
@@ -16,6 +17,9 @@ export function useGameSocket({ socket, mySlotIndex, setGameState, initialFischb
     const [totalPlayers, setTotalPlayers] = useState(0)
     const prevFischRef = useRef(initialFischbestand)
     const prevListingsRef = useRef([])
+    // current state for the agreement notices (names, the list before an update)
+    const latestRef = useRef(gameState)
+    useEffect(() => { latestRef.current = gameState })
 
     useEffect(() => {
         if (!socket) return
@@ -70,6 +74,14 @@ export function useGameSocket({ socket, mySlotIndex, setGameState, initialFischb
         // Fishing agreements (src/game/agreement.js): a newer list replaces
         // the old one; a refused request is shown to the sender
         function onAgreementUpdated({ agreements, agreementRev }) {
+            const prev = latestRef.current
+            if ((prev?.agreementRev ?? 0) > (agreementRev ?? 0)) return
+            try {
+                agreementNotices(prev?.agreements, agreements, mySlotIndex, prev?.teams)
+                    .forEach(n => showAuctionToast({ ...n, type: 'agreement' }))
+            } catch (e) {
+                console.warn('Agreement notice error (non-fatal):', e)
+            }
             setGameState(prev => ((prev.agreementRev ?? 0) > (agreementRev ?? 0) ? prev
                 : { ...prev, agreements: agreements || [], agreementRev }))
         }

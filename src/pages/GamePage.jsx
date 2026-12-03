@@ -83,7 +83,7 @@ function GamePage({ gameState, setGameState, socket, connected = true, mySlotInd
         rundenErgebnis, setRundenErgebnis, prevFischRef,
         waitingForServer, setWaitingForServer, submittedCount, totalPlayers,
     } = useGameSocket({
-        socket, mySlotIndex, setGameState,
+        socket, mySlotIndex, gameState, setGameState,
         initialFischbestand: gameState.fischbestand,
         initialWaitingForServer,
         pendingAdjustRef: draft.pendingAdjustRef,
@@ -131,6 +131,8 @@ function GamePage({ gameState, setGameState, socket, connected = true, mySlotInd
     // answers with agreement-updated (all teams) or agreement-error (me)
     const agreementActions = {
         onPropose: limit => socket.emit('propose-agreement', { roomCode, limit }),
+        onRespond: (agreementId, accept) => socket.emit('respond-agreement', { roomCode, agreementId, accept }),
+        onWithdraw: agreementId => socket.emit('withdraw-agreement', { roomCode, agreementId }),
     }
 
     // null while the stock is hidden

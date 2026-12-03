@@ -346,6 +346,12 @@ async function openGame(mode) {
   return { host, guest, close: async () => { await hctx.close(); await gctx.close() } }
 }
 
+// Sonner stacks older toasts behind the front one at reduced opacity, which
+// the contrast check would count; wait until the agreement notices are gone
+async function toastsGone(page) {
+  for (let i = 0; i < 60 && await page.locator('[data-sonner-toast]').count(); i++) await page.waitForTimeout(250)
+}
+
 async function agreementFlow(mode) {
   const sfx = mode === 'hidden' ? '-hidden' : ''
   const { host, guest, close } = await openGame(mode)
@@ -356,6 +362,21 @@ async function agreementFlow(mode) {
     const text = await guest.locator('[data-agreement-panel]').innerText()
     if (!/proposes:\s+max 2 ships per team in the deep sea/.test(text)) fail(`agreement-proposed${sfx}`, 1366, `proposal text missing: "${text}"`)
     await measure(guest, `agreement-proposed${sfx}`)
+    // the guest accepts: active from round 2, both see the rule and the parties
+    await guest.getByRole('button', { name: 'Accept', exact: true }).click()
+    for (const p of [host, guest]) await p.locator('[data-agreement-banner]').waitFor()
+    const banner = await host.locator('[data-agreement-banner]').innerText()
+    if (!/applies from round 2/.test(banner) || !/Parties:/.test(banner)) fail(`agreement-active${sfx}`, 1366, `banner: "${banner}"`)
+    const toast = host.getByText(/Agreement accepted by/)
+    try { await toast.first().waitFor({ timeout: 3000 }); checks++ } catch { fail(`agreement-active${sfx}`, 1366, 'no toast for the accepted agreement on the host') }
+    await measure(host, `agreement-active${sfx}`)
+    // the guest withdraws: the agreement ends, everyone sees who withdrew and when
+    await guest.getByRole('button', { name: 'Withdraw from the agreement' }).click()
+    await host.locator('[data-agreement-state="none"] [data-agreement-withdrawals]').waitFor()
+    const ended = await host.locator('[data-agreement-panel]').innerText()
+    if (!/withdrew in round \d/.test(ended) || !/ended in round/.test(ended)) fail(`agreement-ended${sfx}`, 1366, `ended panel: "${ended}"`)
+    await toastsGone(host)
+    await measure(host, `agreement-ended${sfx}`)
   } finally { await close() }
 }
 

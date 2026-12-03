@@ -32,6 +32,10 @@ export const AGREEMENT_ERRORS = {
   LAST_ROUND: 'No new agreement in the last round: it could not apply any more.',
   NEED_TWO_HUMANS: 'An agreement needs at least two human teams.',
   NOT_HUMAN: 'Only human teams can take part in an agreement.',
+  NO_AGREEMENT: 'This agreement is no longer open.',
+  ALREADY_RESPONDED: 'Your team has already answered this proposal.',
+  NOT_A_PARTY: 'Your team is not a party to this agreement.',
+  BAD_REQUEST: 'Invalid agreement request.',
 }
 
 const OPEN = new Set(['proposed', 'active'])
@@ -91,6 +95,106 @@ export function proposeAgreement(gs, slot, limit, humanSlots) {
   gs.agreements.push(agreement)
   changed(gs)
   return { agreement }
+}
+
+// The open agreement with this id, or null
+function openAgreement(gs, id) {
+  const a = currentAgreement(gs)
+  return a && a.id === id ? a : null
+}
+
+// After every answer / withdrawal: a proposal without parties, or one that
+// every human team has answered with fewer than two parties, has failed; an
+// active agreement with fewer than two parties has ended.
+function settle(a, humanSlots, runde) {
+  const parties = partySlots(a).length
+  if (a.status === 'proposed') {
+    const everyoneAnswered = humanSlots.every(slot => answerOf(a, slot) !== undefined)
+    if (parties === 0 || (everyoneAnswered && parties < 2)) {
+      a.status = 'failed'
+      a.endedRound = runde
+    }
+  } else if (a.status === 'active' && parties < 2) {
+    a.status = 'ended'
+    a.endedRound = runde
+  }
+}
+
+// Team `slot` accepts or declines the open agreement `id`. A second
+// acceptance makes a proposal active from the NEXT round; a team that
+// accepts an active agreement is bound from the next round as well.
+// One answer per team (no second accept, no accept after a decline).
+export function respondAgreement(gs, slot, id, accept, humanSlots) {
+  if (!humanSlots.includes(slot)) return { error: 'NOT_HUMAN' }
+  const a = openAgreement(gs, id)
+  if (!a) return { error: 'NO_AGREEMENT' }
+  if (a.responses[slot]) return { error: 'ALREADY_RESPONDED' }
+  a.responses[slot] = { answer: accept ? 'accepted' : 'declined', runde: gs.runde }
+  if (a.status === 'proposed' && partySlots(a).length >= 2) {
+    a.status = 'active'
+    a.activeFrom = gs.runde + 1
+  }
+  settle(a, humanSlots, gs.runde)
+  changed(gs)
+  return { agreement: a }
+}
+
+// A party leaves the open agreement `id` (any time). reason: 'withdrew', or
+// 'left' when the team left the game. humanSlots: human teams after that.
+export function withdrawAgreement(gs, slot, id, humanSlots, reason = 'withdrew') {
+  const a = openAgreement(gs, id)
+  if (!a) return { error: 'NO_AGREEMENT' }
+  if (!isParty(a, slot)) return { error: 'NOT_A_PARTY' }
+  a.withdrawals.push({ slot, runde: gs.runde, reason })
+  settle(a, humanSlots, gs.runde)
+  changed(gs)
+  return { agreement: a }
+}
+
+// A team left the game for good (voluntary leave, the AI plays it now): it
+// withdraws if it was a party, and an open proposal no longer waits for it.
+// Returns true when the agreements changed.
+export function leaveAgreement(gs, slot, humanSlots) {
+  const a = currentAgreement(gs)
+  if (!a) return false
+  if (isParty(a, slot)) return !withdrawAgreement(gs, slot, a.id, humanSlots, 'left').error
+  const before = a.status
+  settle(a, humanSlots, gs.runde)
+  if (a.status === before) return false
+  changed(gs)
+  return true
+}
+
+// Short notices for the changes from `prev` to `next` (agreement lists as a
+// team gets them), for toasts: [{ id, msg }]. Own actions are not announced.
+export function agreementNotices(prev, next, mySlot, teams) {
+  const name = slot => teams?.[slot]?.name ?? `Team ${slot + 1}`
+  const out = []
+  for (const a of next || []) {
+    const old = (prev || []).find(p => p.id === a.id)
+    const rule = ruleText(a.limit)
+    if (!old) {
+      if (a.proposerSlot !== mySlot) out.push({ id: `${a.id}-proposed`, msg: `${name(a.proposerSlot)} proposes a fishing agreement: ${rule}. Accept or decline on the Dashboard.` })
+      if (a.status === 'proposed') continue
+    }
+    const before = old ?? { responses: {}, withdrawals: [], status: 'proposed' }
+    for (const [key, r] of Object.entries(a.responses)) {
+      const slot = Number(key)
+      if (before.responses[key] || slot === mySlot || slot === a.proposerSlot) continue
+      if (r.answer === 'declined') out.push({ id: `${a.id}-declined-${slot}`, msg: `${name(slot)} declined the fishing agreement.` })
+      else if (before.status === 'active') out.push({ id: `${a.id}-joined-${slot}`, msg: `${name(slot)} joined the fishing agreement.` })
+    }
+    for (const w of a.withdrawals.slice(before.withdrawals.length)) {
+      if (w.slot === mySlot) continue
+      out.push({ id: `${a.id}-withdrew-${w.slot}`, msg: `${name(w.slot)} ${w.reason === 'left' ? 'left the game and the agreement' : 'withdrew from the agreement'} in round ${w.runde}.` })
+    }
+    if (before.status !== a.status) {
+      if (a.status === 'active') out.push({ id: `${a.id}-active`, msg: `Agreement accepted by ${partySlots(a).map(name).join(' and ')}: ${rule}, from round ${a.activeFrom}.` })
+      if (a.status === 'ended') out.push({ id: `${a.id}-ended`, msg: 'The fishing agreement has ended: fewer than two parties are left.' })
+      if (a.status === 'failed') out.push({ id: `${a.id}-failed`, msg: 'The fishing agreement was not accepted by a second team.' })
+    }
+  }
+  return out
 }
 
 // "max 2 ships per team in the deep sea"

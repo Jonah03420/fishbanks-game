@@ -1,7 +1,8 @@
 // Leaving, disconnecting and rejoining a room.
 import { teamView } from '../src/game/visibility.js'
+import { leaveAgreement } from '../src/game/agreement.js'
 import { rooms, aiSlotName, humanSlots, hostSlotIndexOf } from './rooms.js'
-import { getIo, emitRoomUpdated, emitListings, emitDecisionStatus, emitHostStatus } from './io.js'
+import { getIo, emitRoomUpdated, emitListings, emitDecisionStatus, emitHostStatus, emitAgreements } from './io.js'
 import { processRoundOrReport } from './round.js'
 import { normalizeRoomCode } from './validation.js'
 
@@ -139,6 +140,13 @@ export function handleLeave(socket, roomCode, voluntary = false) {
   if (voluntary || !inActiveGame) slot.sessionToken = null
 
   socket.leave(code)
+
+  // Leaving for good ends the team's part in a fishing agreement (the AI is
+  // never a party); a dropped connection does not (the player can rejoin)
+  if (inActiveGame && voluntary) {
+    const humans = humanSlots(room).map(s => s.slotIndex)
+    if (leaveAgreement(room.gameState, slot.slotIndex, humans) && humans.length > 0) emitAgreements(room)
+  }
 
   const humansLeft = room.slots.some(s => !s.isAI && s.socketId)
   // Last human dropped out of a running game involuntarily: keep the room
