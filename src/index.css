@@ -15,17 +15,25 @@ html, body {
   min-height: 100dvh;
 }
 
-/* Floating fish animation on start page */
-@keyframes floatFish {
-  0%   { transform: translateY(0px) rotate(0deg); }
-  25%  { transform: translateY(-8px) rotate(3deg); }
-  50%  { transform: translateY(-4px) rotate(0deg); }
-  75%  { transform: translateY(-12px) rotate(-3deg); }
-  100% { transform: translateY(0px) rotate(0deg); }
+/* Start page fish + hook. The group (.fish-bob) floats as a whole, so the
+   line and hook move with the fish. Relative to the group the fish only tilts
+   (±2°, snout moves ~2 % of its height) and the hook bobs by at most 8 % of
+   its own height (= 3.2 % of the fish height): the fish seems about to bite. */
+@keyframes fishBob {
+  0%, 100% { transform: translateY(0); }
+  25%      { transform: translateY(-8%); }
+  50%      { transform: translateY(-4%); }
+  75%      { transform: translateY(-12%); }
 }
-
+.fish-bob {
+  animation: fishBob 3s ease-in-out infinite;
+}
+@keyframes floatFish {
+  0%, 50%, 100% { transform: rotate(0deg); }
+  25%           { transform: rotate(2deg); }
+  75%           { transform: rotate(-2deg); }
+}
 .float-fish {
-  display: inline-block;
   animation: floatFish 3s ease-in-out infinite;
 }
 
@@ -39,18 +47,16 @@ html, body {
   animation: fadeInUp 0.4s ease forwards;
 }
 
-/* Hook bob — same rhythm as fish but slightly phase-shifted so fish appears to chase */
+/* Hook bob: translate in % of the hook's own box, so it scales with the fish */
 @keyframes hookBob {
-  0%   { transform: translateY(0px); }
-  25%  { transform: translateY(-9px); }
-  50%  { transform: translateY(-5px); }
-  75%  { transform: translateY(-13px); }
-  100% { transform: translateY(0px); }
+  0%, 100% { transform: translateY(0); }
+  25%      { transform: translateY(-5%); }
+  50%      { transform: translateY(-2%); }
+  75%      { transform: translateY(-8%); }
 }
 .hook-bob {
-  display: inline-block;
   animation: hookBob 3s ease-in-out infinite;
-  animation-delay: -0.7s; /* phase ahead of floatFish so fish chases hook */
+  animation-delay: -0.7s; /* phase ahead of the fish */
 }
 
 /* Wave shift for start page background */
@@ -251,4 +257,9 @@ html, body {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Start page fish + hook: rest pose without motion */
+@media (prefers-reduced-motion: reduce) {
+  .fish-bob, .float-fish, .hook-bob { animation: none !important; }
 }

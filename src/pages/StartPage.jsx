@@ -85,34 +85,40 @@ function StartPage({ connected, onCreateGame, onJoinGame, onOpenAdmin, onPrefetc
 
       {/* Branding */}
       <div className="relative px-5 sm:px-10 lg:px-0 pt-10 pb-6 lg:pt-4">
-        {/* Fishing line + hook — straight down, hook opens LEFT toward fish */}
-        <svg
-          className="absolute top-0 pointer-events-none hook-bob"
-          style={{left: 'min(240px, 70vw)', width: '24px', height: '162px', zIndex: 6}}
-          viewBox="0 0 24 162"
-          fill="none"
-        >
-          <defs>
-            <linearGradient id="lineGrad" x1="12" y1="0" x2="12" y2="120" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="white" stopOpacity="0.06"/>
-              <stop offset="100%" stopColor="#bfdbfe" stopOpacity="0.40"/>
-            </linearGradient>
-          </defs>
-          {/* Straight vertical line from panel top */}
-          <line x1="12" y1="0" x2="12" y2="120" stroke="url(#lineGrad)" strokeWidth="1.3"/>
-          {/* Eye ring */}
-          <circle cx="12" cy="123" r="3" stroke="rgba(185,215,255,0.50)" strokeWidth="1.2" fill="none"/>
-          {/* Shank */}
-          <line x1="12" y1="127" x2="12" y2="139" stroke="rgba(185,215,255,0.82)" strokeWidth="1.9" strokeLinecap="round"/>
-          {/* Bend — curves LEFT */}
-          <path d="M12 139 Q12 153 3 153" stroke="rgba(185,215,255,0.82)" strokeWidth="1.9" fill="none" strokeLinecap="round"/>
-          {/* Point — goes back UP on the left */}
-          <line x1="3" y1="153" x2="3" y2="142" stroke="rgba(185,215,255,0.82)" strokeWidth="1.9" strokeLinecap="round"/>
-          {/* Barb */}
-          <path d="M3 146 L8 153" stroke="rgba(185,215,255,0.62)" strokeWidth="1.3" strokeLinecap="round"/>
-        </svg>
-
-        <FishLogo className="w-28 sm:w-40 mb-4 sm:mb-6 float-fish" />
+        {/* Fish + hook as one group sized by the fish: every hook position is a
+            % of the fish box, so it scales and moves with the fish at every
+            width. Fish viewBox 160×100, mouth ≈ (144, 52); the hook uses the
+            same units (hook box 24×40 = 15 % × 40 % of the fish), its tip
+            (3, 26) sits at (160, 52) = 10 % of the fish width in front of the
+            mouth, level with it. */}
+        <div className="relative w-28 sm:w-40 mb-4 sm:mb-6 fish-bob">
+          <FishLogo className="block w-full h-auto float-fish" />
+          <div aria-hidden="true" className="absolute pointer-events-none" style={{ left: '98.125%', top: '26%', width: '15%' }}>
+            <div className="relative hook-bob">
+              {/* Fishing line: from the hook's eye far up, clipped by the page's
+                  overflow-hidden, so it always starts at the top edge */}
+              <div
+                data-fishing-line
+                className="absolute left-1/2 bottom-[88%] w-px h-[300vh] -translate-x-1/2"
+                style={{ background: 'linear-gradient(to top, rgba(191,219,254,0.40), rgba(191,219,254,0.14) 50vh)' }}
+              />
+              <svg className="block w-full h-auto" viewBox="0 116 24 40" fill="none">
+                {/* last bit of the line, into the eye */}
+                <line x1="12" y1="116" x2="12" y2="120" stroke="rgba(191,219,254,0.40)" strokeWidth="1"/>
+                {/* Eye ring */}
+                <circle cx="12" cy="123" r="3" stroke="rgba(185,215,255,0.50)" strokeWidth="1.2" fill="none"/>
+                {/* Shank */}
+                <line x1="12" y1="127" x2="12" y2="139" stroke="rgba(185,215,255,0.82)" strokeWidth="1.9" strokeLinecap="round"/>
+                {/* Bend — curves LEFT toward the fish */}
+                <path d="M12 139 Q12 153 3 153" stroke="rgba(185,215,255,0.82)" strokeWidth="1.9" fill="none" strokeLinecap="round"/>
+                {/* Point — goes back UP on the left; its end (3, 142) is the tip */}
+                <line data-hook-tip x1="3" y1="153" x2="3" y2="142" stroke="rgba(185,215,255,0.82)" strokeWidth="1.9" strokeLinecap="round"/>
+                {/* Barb */}
+                <path d="M3 146 L8 153" stroke="rgba(185,215,255,0.62)" strokeWidth="1.3" strokeLinecap="round"/>
+              </svg>
+            </div>
+          </div>
+        </div>
         {/* one line from 1024 px up */}
         <h1 className="text-4xl sm:text-5xl xl:text-6xl font-bold mb-4 leading-tight lg:whitespace-nowrap">Fish Banks<br className="lg:hidden" /><span className="max-lg:hidden"> </span>Game</h1>
         <p className="text-blue-200 text-lg sm:text-xl max-w-md">

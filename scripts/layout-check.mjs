@@ -6,12 +6,14 @@
 //   - text contrast (WCAG AA): 4.5:1, large text (>= 24 px, or >= 18.66 px
 //     bold) 3:1, measured against the composited background of its ancestors
 //     (at 390 and 1366 px; disabled controls are exempt, as in WCAG)
+//   - start page: hook tip just in front of the fish's mouth, fishing line from
+//     the page top (390 / 768 / 1024 / 1366 / 1920 / 2560 px, animations paused)
 // Starts server.js (dev mode, DEV_TOOLS=1 for the fast-forward to the end
 // screen) and the Vite dev server. Not part of `npm test` (needs a browser).
 //
 // usage:  node scripts/layout-check.mjs [--shots <dir>] [--mode full|hidden|all] [--only <screen,...>]
 // needs:  npm i --no-save playwright && npx playwright install chromium
-/* global window, document, getComputedStyle -- page.evaluate() callbacks run in the browser */
+/* global window, document, getComputedStyle, DOMPoint -- page.evaluate() callbacks run in the browser */
 import path from 'node:path'
 import { mkdirSync } from 'node:fs'
 import { spawn } from 'node:child_process'
@@ -243,6 +245,53 @@ function contrastCheck() {
   return out
 }
 
+// Start page: fish + hook. Animations paused; the mouth is at (144, 52) of
+// the fish's 160×100 viewBox. The hook tip must be 5–15 % of the fish width in
+// front of the mouth and level with it (±10 % of the fish height), the hook
+// must not touch the fish or the title, and the fishing line must reach from
+// the page's top edge (+2 px) down to the hook's eye.
+const HOOK_WIDTHS = [390, 768, 1024, 1366, 1920, 2560]
+const HOOK_HEIGHTS = { 390: 844, 768: 1024, 1024: 768, 1366: 768, 1920: 1080, 2560: 1440 }
+async function fishHookCheck(page) {
+  if (ONLY && !ONLY.some(o => 'start'.startsWith(o))) return
+  const pause = await page.addStyleTag({ content: '*, *::before, *::after { animation-play-state: paused !important; }' })
+  for (const w of HOOK_WIDTHS) {
+    await page.setViewportSize({ width: w, height: HOOK_HEIGHTS[w] })
+    await page.waitForTimeout(150)
+    checks++
+    const r = await page.evaluate(() => {
+      const fish = document.querySelector('.float-fish')
+      const tipEl = document.querySelector('[data-hook-tip]')
+      const line = document.querySelector('[data-fishing-line]')
+      if (!fish || !tipEl || !line) return { missing: true }
+      const f = fish.getBoundingClientRect()
+      const tip = new DOMPoint(tipEl.x2.baseVal.value, tipEl.y2.baseVal.value).matrixTransform(tipEl.getScreenCTM())
+      const hook = tipEl.closest('svg').getBoundingClientRect()
+      const eye = tipEl.closest('svg').querySelector('circle').getBoundingClientRect()
+      const title = document.querySelector('h1').getBoundingClientRect()
+      const l = line.getBoundingClientRect()
+      const page = fish.closest('.min-h-dvh').getBoundingClientRect() // the page section (overflow hidden)
+      return {
+        mouth: { x: f.left + f.width * 144 / 160, y: f.top + f.height * 52 / 100 }, fw: f.width, fh: f.height,
+        tip: { x: tip.x, y: tip.y }, hook: { left: hook.left, right: hook.right, top: hook.top, bottom: hook.bottom },
+        title: { left: title.left, right: title.right, top: title.top, bottom: title.bottom },
+        lineTop: Math.max(l.top, page.top), lineBottom: l.bottom, eyeTop: eye.top, pageTop: page.top,
+      }
+    })
+    if (r.missing) { fail('start-hook', w, 'fish, hook tip or fishing line not found'); continue }
+    const dx = (r.tip.x - r.mouth.x) / r.fw, dy = (r.tip.y - r.mouth.y) / r.fh
+    const where = `tip ${(dx * 100).toFixed(1)} % W right, ${(dy * 100).toFixed(1)} % H below the mouth`
+    if (dx < 0.05 || dx > 0.15 || Math.abs(dy) > 0.10) fail('start-hook', w, `hook tip outside the bite box: ${where}`)
+    if (r.hook.left < r.mouth.x) fail('start-hook', w, `hook overlaps the fish (${where})`)
+    const t = r.title, h = r.hook
+    if (h.left < t.right && h.right > t.left && h.top < t.bottom && h.bottom > t.top) fail('start-hook', w, 'hook overlaps the title')
+    if (r.lineTop > r.pageTop + 2) fail('start-hook', w, `fishing line starts ${Math.round(r.lineTop - r.pageTop)} px below the page top`)
+    if (r.lineBottom < r.eyeTop - 0.5) fail('start-hook', w, 'fishing line does not reach the hook eye')
+  }
+  await pause.evaluate(el => el.remove())
+  console.log('checked  start-hook')
+}
+
 async function equalTeamCards(page) {
   // visible cards only (phones show just the own team's card)
   const hs = await page.$$eval('[data-team-card]', els => els.map(e => Math.round(e.getBoundingClientRect().height)).filter(h => h > 0))
@@ -274,6 +323,7 @@ try {
 
     if (mode === 'full') {
       await measure(page, 'start')
+      await fishHookCheck(page)
       await clickText(page, 'Join Game')
       await measure(page, 'join')
       await clickText(page, '← Back')
@@ -405,4 +455,4 @@ if (failures.length) {
   console.log(`\n${failures.length} problem(s):\n- ${failures.join('\n- ')}`)
   process.exit(1)
 }
-console.log('no overflow, touch targets OK, team cards equal height, text contrast AA')
+console.log('no overflow, touch targets OK, team cards equal height, text contrast AA, fish + hook aligned')
