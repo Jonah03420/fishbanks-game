@@ -3,7 +3,7 @@ import { rsKey } from '../../game/rules'
 import { teamChartColor } from '../../game/teamColors'
 import TeamDot from '../TeamDot'
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart'
-import { CHART_MARGIN, GRID_STROKE, AXIS_TICK, LEGEND_STYLE, legendText, roundFromPayload, compactTick, eur } from './chartTheme'
+import { CHART_MARGIN, GRID_STROKE, AXIS_TICK, LEGEND_STYLE, legendText, roundFromPayload, eur, niceTicks, axisNumber } from './chartTheme'
 
 // Revenue / costs / profit are not team series: they keep their own colours
 // (keys with spaces can't be CSS variables, so the bars use the hex values)
@@ -29,6 +29,7 @@ export function IncomeChart({ gameState, selected, slots }) {
         }
     })
     const team = gameState.teams[selected]
+    const y = niceTicks(incomeData.flatMap(d => [d.Revenue, d['Op Costs'], d['Net Profit']]))
     return (
         <div className="bg-white/10 rounded-xl p-3">
             <h3 className="font-bold text-sm mb-2 flex items-center gap-1.5">
@@ -39,7 +40,7 @@ export function IncomeChart({ gameState, selected, slots }) {
                 <BarChart data={incomeData} margin={CHART_MARGIN}>
                     <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} />
                     <XAxis dataKey="runde" tick={AXIS_TICK} />
-                    <YAxis tick={AXIS_TICK} tickFormatter={compactTick} />
+                    <YAxis tick={AXIS_TICK} domain={y.domain} ticks={y.ticks} tickFormatter={axisNumber} width="auto" />
                     <ChartTooltip content={<ChartTooltipContent labelFormatter={roundFromPayload} valueFormatter={eur} />} />
                     <Legend wrapperStyle={LEGEND_STYLE} formatter={legendText} />
                     <Bar dataKey="Revenue" fill="#22c55e" radius={[2, 2, 0, 0]} />
@@ -61,6 +62,7 @@ function NetProfitAllChart({ gameState, slots }) {
         return entry
     })
     const config = Object.fromEntries(slots.map(slot => [`t${slot}`, { label: gameState.teams[slot].name, color: teamChartColor(gameState.teams[slot].farbe) }]))
+    const y = niceTicks(data.flatMap(d => slots.map(slot => d[`t${slot}`])))
     return (
         <div className="bg-white/10 rounded-xl p-3">
             <h3 className="font-bold text-sm mb-2">Net Profit per Year <span className="font-normal text-blue-200">· all teams</span></h3>
@@ -68,7 +70,7 @@ function NetProfitAllChart({ gameState, slots }) {
                 <BarChart data={data} margin={CHART_MARGIN}>
                     <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} />
                     <XAxis dataKey="runde" tick={AXIS_TICK} />
-                    <YAxis tick={AXIS_TICK} tickFormatter={compactTick} />
+                    <YAxis tick={AXIS_TICK} domain={y.domain} ticks={y.ticks} tickFormatter={axisNumber} width="auto" />
                     <ChartTooltip content={<ChartTooltipContent labelFormatter={roundFromPayload} valueFormatter={eur} />} />
                     <Legend wrapperStyle={LEGEND_STYLE} formatter={legendText} />
                     {slots.map(slot => (
@@ -97,6 +99,7 @@ export function FishPerShipChart({ gameState, slots = null }) {
         return entry
     })
     const config = Object.fromEntries(gameState.teams.map((team, i) => [`t${i}`, { label: team.name, color: teamChartColor(team.farbe) }]))
+    const y = niceTicks(fishPerShipData.flatMap(d => gameState.teams.map((_, i) => (shown(i) ? d[`t${i}`] : undefined))))
     return (
         <div className="bg-white/10 rounded-xl p-3">
             <h3 className="font-bold text-sm mb-2">Fish per Ship per Year</h3>
@@ -104,7 +107,7 @@ export function FishPerShipChart({ gameState, slots = null }) {
                 <LineChart data={fishPerShipData} margin={CHART_MARGIN}>
                     <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} />
                     <XAxis dataKey="runde" tick={AXIS_TICK} />
-                    <YAxis tick={AXIS_TICK} />
+                    <YAxis tick={AXIS_TICK} domain={y.domain} ticks={y.ticks} tickFormatter={axisNumber} width="auto" />
                     <ChartTooltip content={<ChartTooltipContent labelFormatter={roundFromPayload} valueFormatter={v => `${v}\u00a0fish/ship`} />} />
                     <Legend wrapperStyle={LEGEND_STYLE} formatter={legendText} />
                     {gameState.teams.map((team, i) => shown(i) && (

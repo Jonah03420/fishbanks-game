@@ -8,7 +8,7 @@ import { IconMedal, IconRobot, IconTrophy } from '../components/icons'
 import TeamDot from '../components/TeamDot'
 import { shipCount } from '../game/listingFormat'
 import { impliedStock } from '../game/stockSignal'
-import { legendText, compactTick, roundFromPayload, TICK_KEEP } from '../components/game/chartTheme'
+import { legendText, roundFromPayload, TICK_KEEP, niceTicks, axisNumber } from '../components/game/chartTheme'
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart'
 import { sustainabilityScore as scoreOf, sustainabilityBand, BAND_LABEL } from '../game/sustainability'
 import TableScroll from '../components/game/TableScroll'
@@ -106,7 +106,7 @@ function HiddenStockDebrief({ verlauf, teams, maxFisch }) {
                     <LineChart data={data} margin={{ top: 2, right: 10, left: 0, bottom: 0 }}>
                         <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
                         <XAxis dataKey="runde" stroke="rgba(255,255,255,0.5)" tick={END_TICK} />
-                        <YAxis domain={[0, maxFisch]} stroke="rgba(255,255,255,0.5)" tickFormatter={compactTick} tick={END_TICK} width={35} />
+                        <YAxis domain={[0, maxFisch]} ticks={niceTicks([], { min: 0, max: maxFisch }).ticks} stroke="rgba(255,255,255,0.5)" tickFormatter={axisNumber} tick={END_TICK} width="auto" />
                         <ChartTooltip content={<ChartTooltipContent labelFormatter={roundFromPayload} valueFormatter={fishValue} />} />
                         <Line type="monotone" dataKey="real" stroke="var(--color-real)" strokeWidth={2.5} name="Real stock" dot={false} />
                         {teams.map(team => (
@@ -181,9 +181,8 @@ function EndPage({ gameState, onRestart }) {
     const reference = berechneReferenzergebnis(playedRounds, gameState.params?.startingFishStock ?? GAME_CONFIG.startFischbestand, gameState.params, numTeams)
 
     const maxNW = Math.max(...teams.map(t => t.netWorth), 0)
-    const niceStep = maxNW <= 5000 ? 1000 : maxNW <= 15000 ? 3000 : maxNW <= 50000 ? 10000 : 15000
-    const niceMax = Math.max(niceStep, Math.ceil(maxNW / niceStep) * niceStep)
-    const niceBarTicks = Array.from({ length: 6 }, (_, i) => Math.round(i * niceMax / 5))
+    // short bar chart: few, nice ticks (0 / 5,000 / 10,000 / 15,000), so none is dropped
+    const nwAxis = niceTicks([maxNW], { count: 3 })
 
     let niedrigsterBestand = { runde: 0, wert: Infinity }
     let groessterEinzelAbfall = { runde: 0, delta: 0 }
@@ -440,13 +439,14 @@ function EndPage({ gameState, onRestart }) {
                                 const chartData = (last && last.fischbestand !== finalFisch)
                                     ? [...gameState.verlauf, { ...last, runde: last.runde + 1, fischbestand: finalFisch }]
                                     : gameState.verlauf
+                                const historyNw = niceTicks(teams.flatMap(team => chartData.map(d => d[nwKey(team.slot)])))
                                 return (
                             <ChartContainer config={historyConfig} className={`aspect-auto h-full w-full ${TICK_KEEP}`}>
                                 <LineChart data={chartData} margin={{ top: 5, right: 10, left: 0, bottom: 0 }}>
                                     <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
                                     <XAxis dataKey="runde" stroke="rgba(255,255,255,0.5)" tick={END_TICK} />
-                                    <YAxis yAxisId="left" domain={[0, maxFisch]} stroke="#14b8a6" tickFormatter={compactTick} tick={END_TICK} width={35} />
-                                    <YAxis yAxisId="right" orientation="right" stroke="rgba(255,255,255,0.3)" tickFormatter={compactTick} tick={END_TICK} width={38} />
+                                    <YAxis yAxisId="left" domain={[0, maxFisch]} ticks={niceTicks([], { min: 0, max: maxFisch }).ticks} stroke="#14b8a6" tickFormatter={axisNumber} tick={END_TICK} width="auto" />
+                                    <YAxis yAxisId="right" orientation="right" domain={historyNw.domain} ticks={historyNw.ticks} stroke="rgba(255,255,255,0.3)" tickFormatter={axisNumber} tick={END_TICK} width="auto" />
                                     <ChartTooltip content={<ChartTooltipContent labelFormatter={roundFromPayload} valueFormatter={(value, name) => name === 'Fish Stock' ? fishValue(value) : `${value.toLocaleString()}\u00a0€`} />} />
                                     <Legend wrapperStyle={{ fontSize: 11 }} formatter={legendText} />
                                     <Line yAxisId="left" type="monotone" dataKey="fischbestand" stroke="var(--color-fischbestand)" strokeWidth={2} name="Fish Stock" dot={false} />
@@ -480,7 +480,7 @@ function EndPage({ gameState, onRestart }) {
                                 <BarChart data={netWorthDaten} margin={{ top: 2, right: 10, left: 0, bottom: 0 }}>
                                     <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
                                     <XAxis dataKey="name" stroke="rgba(255,255,255,0.5)" tick={END_TICK} />
-                                    <YAxis stroke="rgba(255,255,255,0.5)" tickFormatter={compactTick} tick={END_TICK} width={35} domain={[0, niceMax]} ticks={niceBarTicks} />
+                                    <YAxis stroke="rgba(255,255,255,0.5)" tickFormatter={axisNumber} tick={END_TICK} width="auto" domain={nwAxis.domain} ticks={nwAxis.ticks} />
                                     <ChartTooltip content={<ChartTooltipContent valueFormatter={v => `${v.toLocaleString()}\u00a0€`} />} />
                                     <Bar dataKey="Net Worth" radius={[3, 3, 0, 0]}>
                                         {netWorthDaten.map((entry, i) => (

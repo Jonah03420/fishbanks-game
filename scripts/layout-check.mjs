@@ -147,6 +147,16 @@ async function measure(page, screen, { touch = true, extra } = {}) {
       // zero is shown without a sign: no "+0 €", "−0 €", "-0", "+0.0 €"
       const zeros = await page.evaluate(() => (document.body.innerText.match(/(?<![\w.,])[+−-]0(?:[.,]0+)?(?![.,]?\d)/g) || []))
       if (zeros.length) fail(screen, w, `signed zero shown: ${[...new Set(zeros)].join(', ')}`)
+      // chart axes: "nice" ticks (0 / 500 / 1,000 / 1,500): no "1.05k", at most two significant digits (or x25 / x75)
+      const ticks = await page.$$eval('text.recharts-cartesian-axis-tick-value', els => els.map(e => e.textContent.trim()))
+      const bad = ticks.filter(t => {
+        if (/\dk\b/i.test(t)) return true
+        const n = Math.abs(Number(t.replace(/[^\d.]/g, '')))
+        if (!/\d/.test(t) || /[a-z]{2}/i.test(t) || !n) return false // team names, zero
+        const digits = String(n / 10 ** Math.floor(Math.log10(n))).replace('.', '').replace(/0+$/, '')
+        return digits.length > 2 && !/^\d[27]5$/.test(digits) // 12,500 / 17,500: steps of 2,500
+      })
+      if (bad.length) fail(screen, w, `axis ticks not nice: ${[...new Set(bad)].join(', ')}`)
     }
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${screen}-${w}.png`), fullPage: true })
   }

@@ -1,7 +1,7 @@
 // Display helpers: singular/plural of ship counts, lot prices.
 import { describe, it, expect } from 'vitest'
 import { shipCount, shipsLabel, lotPrice, lotLabel } from '../src/game/listingFormat.js'
-import { compactTick } from '../src/components/game/chartTheme.js'
+import { niceTicks, axisNumber } from '../src/components/game/chartTheme.js'
 import { signed, cost } from '../src/lib/format.js'
 
 const N = '\u00a0' // no-break space between number and unit
@@ -22,15 +22,30 @@ describe('shipCount', () => {
   })
 })
 
-describe('compactTick (chart axes)', () => {
-  it('neighbouring ticks read differently (was "1k, 1k, 1k, 0k")', () => {
-    const ticks = [0, 250, 500, 750, 1000, 1250, 1500].map(compactTick)
-    expect(ticks).toEqual(['0', '250', '500', '750', '1k', '1.25k', '1.5k'])
-    expect(new Set(ticks).size).toBe(ticks.length)
+describe('niceTicks / axisNumber (chart axes)', () => {
+  it('steps of 1, 2, 2.5 or 5 × 10^n from zero', () => {
+    expect(niceTicks([0, 1400]).ticks).toEqual([0, 500, 1000, 1500])
+    expect(niceTicks([120, 1180]).ticks).toEqual([0, 500, 1000, 1500])
+    expect(niceTicks([0, 19.3]).ticks).toEqual([0, 5, 10, 15, 20])
+    expect(niceTicks([3, 9800]).ticks).toEqual([0, 2500, 5000, 7500, 10000])
   })
-  it('negative values and thousands', () => {
-    expect(compactTick(-1500)).toBe('−1.5k')
-    expect(compactTick(12000)).toBe('12k')
+  it('negative values, fixed ends, no zero', () => {
+    expect(niceTicks([-300, 450]).ticks).toEqual([-400, -200, 0, 200, 400, 600])
+    expect(niceTicks([-1200, 1300]).ticks).toEqual([-2000, -1000, 0, 1000, 2000])
+    expect(niceTicks([], { min: 0, max: 6000 })).toEqual({ domain: [0, 6000], ticks: [0, 2000, 4000, 6000] })
+    expect(niceTicks([], { min: 0, max: 5500 }).ticks).toEqual([0, 2000, 4000, 5500])
+    expect(niceTicks([280, 340], { zero: false }).ticks).toEqual([280, 300, 320, 340])
+    expect(niceTicks([300, 300], { zero: false }).ticks).toEqual([260, 280, 300, 320, 340])
+  })
+  it('no fractional steps for counts and euros; nothing for empty data breaks', () => {
+    expect(niceTicks([0, 2]).ticks).toEqual([0, 1, 2])
+    expect(niceTicks([]).ticks).toEqual([0, 1])
+    expect(niceTicks([0, 0]).ticks).toEqual([0, 1])
+  })
+  it('labels: full numbers, no "1.05k"', () => {
+    expect(axisNumber(1050)).toBe((1050).toLocaleString())
+    expect(axisNumber(-1500)).toBe(`−${(1500).toLocaleString()}`)
+    expect(axisNumber(0)).toBe('0')
   })
 })
 
