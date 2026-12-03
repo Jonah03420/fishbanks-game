@@ -2,6 +2,7 @@ import { useId, useState } from 'react'
 import { RotateCcw, Save, Settings } from 'lucide-react'
 import { getAdminSettings, saveAdminSettings, resetAdminSettings, ADMIN_DEFAULTS } from '../game/adminSettings'
 import { teamHex } from '../game/teamColors'
+import { numInputError, rangeText } from '../game/settingsLimits'
 import { shipCount } from '../game/listingFormat'
 import { cn } from '@/lib/utils'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
@@ -61,26 +62,47 @@ function Row({ label, tip, hint, htmlFor, children }) {
   )
 }
 
-function NumInput({ id, value, onChange, min, max, step = 1, prefix = '', suffix = '' }) {
+// Number input that keeps what was typed: a valid value goes to onChange, an
+// invalid one stays in the field with an inline message (aria-invalid) and is
+// reported through onValidity(id, ok), so the page can block saving.
+function NumInput({ id, value, onChange, onValidity, min, max, step = 1, prefix = '', suffix = '' }) {
+  const integer = step >= 1 && Number.isInteger(step)
+  const [text, setText] = useState(String(value))
+  const [shown, setShown] = useState(value)
+  // value changed from outside (reset, linked field): show it, unless the
+  // field already says the same number (keeps "0." while typing "0.5")
+  if (value !== shown) {
+    setShown(value)
+    if (Number(text) !== value) setText(String(value))
+  }
+  const error = numInputError(text, { min, max, integer, unit: suffix })
+  const errorId = `${id}-error`
   return (
-    <div className="flex items-center gap-1.5">
-      {prefix && <span className="text-muted-foreground text-xs">{prefix}</span>}
-      <Input
-        id={id}
-        aria-describedby={`${id}-hint`}
-        type="number"
-        inputMode={step < 1 ? 'decimal' : 'numeric'}
-        value={value}
-        onChange={e => {
-          const v = step < 1 ? parseFloat(e.target.value) : parseInt(e.target.value)
-          if (!isNaN(v) && v >= min && v <= max) onChange(v)
-        }}
-        min={min}
-        max={max}
-        step={step}
-        className="w-24 h-11 rounded-lg bg-white/10! border-white/20 px-2 text-sm md:text-sm text-right font-semibold"
-      />
-      {suffix && <span className="text-muted-foreground text-xs">{suffix}</span>}
+    <div className="flex flex-col items-end gap-1">
+      <div className="flex items-center gap-1.5">
+        {prefix && <span className="text-muted-foreground text-xs">{prefix}</span>}
+        <Input
+          id={id}
+          aria-describedby={error ? `${id}-hint ${errorId}` : `${id}-hint`}
+          aria-invalid={error ? true : undefined}
+          type="number"
+          inputMode={integer ? 'numeric' : 'decimal'}
+          value={text}
+          onChange={e => {
+            const t = e.target.value
+            setText(t)
+            const err = numInputError(t, { min, max, integer, unit: suffix })
+            onValidity?.(id, !err)
+            if (!err) onChange(Number(t))
+          }}
+          min={min}
+          max={max}
+          step={step}
+          className="w-24 h-11 rounded-lg bg-white/10! border-white/20 px-2 text-sm md:text-sm text-right font-semibold aria-invalid:border-red-400!"
+        />
+        {suffix && <span className="text-muted-foreground text-xs">{suffix}</span>}
+      </div>
+      {error && <p id={errorId} role="alert" data-input-error className="text-xs text-red-200 text-right">{error}</p>}
     </div>
   )
 }
@@ -101,6 +123,14 @@ function Options({ className, ...props }) {
 // below it are taken by players and can't be chosen (the server checks too).
 export default function AdminPage({ onBack, onSave, initialSettings, minTeams = 2 }) {
   const [settings, setSettings] = useState(() => initialSettings ?? getAdminSettings())
+  // ids of number inputs that hold an invalid value: Save is blocked meanwhile
+  const [invalid, setInvalid] = useState(() => new Set())
+  const onValidity = (id, ok) => setInvalid(prev => {
+    if (ok === !prev.has(id)) return prev
+    const next = new Set(prev)
+    if (ok) next.delete(id); else next.add(id)
+    return next
+  })
 
   function set(key, value) {
     setSettings(s => ({ ...s, [key]: value }))
@@ -116,10 +146,12 @@ export default function AdminPage({ onBack, onSave, initialSettings, minTeams = 
 
   function handleReset() {
     resetAdminSettings()
+    setInvalid(new Set())
     setSettings({ ...ADMIN_DEFAULTS, numTeams: Math.max(ADMIN_DEFAULTS.numTeams, minTeams), aiPersonalities: [...ADMIN_DEFAULTS.aiPersonalities] })
   }
 
   function handleSave() {
+    if (invalid.size > 0) return
     saveAdminSettings(settings)
     onSave?.(settings)
     onBack()
@@ -151,12 +183,19 @@ export default function AdminPage({ onBack, onSave, initialSettings, minTeams = 
           </Button>
           <Button
             onClick={handleSave}
+            disabled={invalid.size > 0}
+            aria-describedby={invalid.size > 0 ? 'settings-invalid' : undefined}
             className="h-11 px-4 rounded-xl text-xs font-bold bg-good-fill hover:bg-green-800"
           >
             <Save aria-hidden="true" />
             Save & Return
           </Button>
         </div>
+        {invalid.size > 0 && (
+          <p id="settings-invalid" role="status" className="basis-full text-right text-xs text-red-200">
+            {invalid.size === 1 ? '1 value is' : `${invalid.size} values are`} outside the allowed range – fix {invalid.size === 1 ? 'it' : 'them'} to save.
+          </p>
+        )}
       </div>
 
       {/* Content: one column on phones and tablets, two on desktop */}
@@ -178,9 +217,9 @@ export default function AdminPage({ onBack, onSave, initialSettings, minTeams = 
                   onChange={v => set('numTeams', v)}
                 />
               </Row>
-              <Row label="Starting fleet" htmlFor="set-startBoote" hint={`Default: ${shipCount(ADMIN_DEFAULTS.startBoote)}/team`}
+              <Row label="Starting fleet" htmlFor="set-startBoote" hint={`Default: ${shipCount(ADMIN_DEFAULTS.startBoote)}/team · allowed ${rangeText(1, 10)}`}
                 tip="Ships each team owns at the start of the game.">
-                <NumInput id="set-startBoote" value={settings.startBoote} onChange={v => set('startBoote', v)} min={1} max={10} suffix={settings.startBoote === 1 ? 'ship' : 'ships'} />
+                <NumInput onValidity={onValidity} id="set-startBoote" value={settings.startBoote} onChange={v => set('startBoote', v)} min={1} max={10} suffix={settings.startBoote === 1 ? 'ship' : 'ships'} />
               </Row>
               <Row label="Number of rounds" hint="Game length"
                 tip="The game ends after this many rounds.">
@@ -193,38 +232,38 @@ export default function AdminPage({ onBack, onSave, initialSettings, minTeams = 
             </Section>
 
             <Section value="economics" title="Economics">
-              <Row label="Fish price" htmlFor="set-fishPrice" hint={`Default: ${ADMIN_DEFAULTS.fishPrice}\u00a0€/fish`}
+              <Row label="Fish price" htmlFor="set-fishPrice" hint={`Default: ${ADMIN_DEFAULTS.fishPrice}\u00a0€/fish · allowed ${rangeText(1, 200, '€')}`}
                 tip="Revenue per fish caught.">
-                <NumInput id="set-fishPrice" value={settings.fishPrice} onChange={v => set('fishPrice', v)} min={1} max={200} suffix="€/fish" />
+                <NumInput onValidity={onValidity} id="set-fishPrice" value={settings.fishPrice} onChange={v => set('fishPrice', v)} min={1} max={200} suffix="€/fish" />
               </Row>
-              <Row label="New ship price (Shipyard)" htmlFor="set-newShipPrice" hint={`Default: ${ADMIN_DEFAULTS.newShipPrice}\u00a0€`}
+              <Row label="New ship price (Shipyard)" htmlFor="set-newShipPrice" hint={`Default: ${ADMIN_DEFAULTS.newShipPrice}\u00a0€ · allowed ${rangeText(50, 2000, '€')}`}
                 tip="Price of a new ship ordered at the shipyard.">
-                <NumInput id="set-newShipPrice" value={settings.newShipPrice} onChange={v => set('newShipPrice', v)} min={50} max={2000} step={50} suffix="€" />
+                <NumInput onValidity={onValidity} id="set-newShipPrice" value={settings.newShipPrice} onChange={v => set('newShipPrice', v)} min={50} max={2000} step={50} suffix="€" />
               </Row>
-              <Row label="Interest rate" htmlFor="set-interestRate" hint={`Default: ${ADMIN_DEFAULTS.interestRate * 100}%/round on min balance`}
+              <Row label="Interest rate" htmlFor="set-interestRate" hint={`Default: ${ADMIN_DEFAULTS.interestRate * 100}%/round on min balance · allowed ${rangeText(0, 20, '%')}`}
                 tip="Interest per round on the lowest balance a team had during the round. A negative lowest balance costs 5 % instead.">
-                <NumInput id="set-interestRate"
+                <NumInput onValidity={onValidity} id="set-interestRate"
                   value={Math.round(settings.interestRate * 1000) / 10}
                   onChange={v => set('interestRate', v / 100)}
                   min={0} max={20} step={0.5}
                   suffix="%"
                 />
               </Row>
-              <Row label="Harbor cost/ship" htmlFor="set-harborCost" hint={`Default: ${ADMIN_DEFAULTS.harborCost}\u00a0€/round (no catch)`}
+              <Row label="Harbor cost/ship" htmlFor="set-harborCost" hint={`Default: ${ADMIN_DEFAULTS.harborCost}\u00a0€/round (no catch) · allowed ${rangeText(0, 500, '€')}`}
                 tip="Cost per round for each ship that stays in the harbor. Harbor ships catch nothing.">
-                <NumInput id="set-harborCost" value={settings.harborCost} onChange={v => set('harborCost', v)} min={0} max={500} step={5} suffix="€/round" />
+                <NumInput onValidity={onValidity} id="set-harborCost" value={settings.harborCost} onChange={v => set('harborCost', v)} min={0} max={500} step={5} suffix="€/round" />
               </Row>
-              <Row label="Coastal cost/ship" htmlFor="set-coastalCost" hint={`Default: ${ADMIN_DEFAULTS.coastalCost}\u00a0€/round (max 15\u00a0fish/ship)`}
+              <Row label="Coastal cost/ship" htmlFor="set-coastalCost" hint={`Default: ${ADMIN_DEFAULTS.coastalCost}\u00a0€/round (max 15\u00a0fish/ship) · allowed ${rangeText(0, 500, '€')}`}
                 tip="Operating cost per round for each ship fishing in the coastal zone.">
-                <NumInput id="set-coastalCost" value={settings.coastalCost} onChange={v => set('coastalCost', v)} min={0} max={500} step={5} suffix="€/round" />
+                <NumInput onValidity={onValidity} id="set-coastalCost" value={settings.coastalCost} onChange={v => set('coastalCost', v)} min={0} max={500} step={5} suffix="€/round" />
               </Row>
-              <Row label="Deep Sea cost/ship" htmlFor="set-deepSeaCost" hint={`Default: ${ADMIN_DEFAULTS.deepSeaCost}\u00a0€/round (max 25\u00a0fish/ship)`}
+              <Row label="Deep Sea cost/ship" htmlFor="set-deepSeaCost" hint={`Default: ${ADMIN_DEFAULTS.deepSeaCost}\u00a0€/round (max 25\u00a0fish/ship) · allowed ${rangeText(0, 500, '€')}`}
                 tip="Operating cost per round for each ship fishing in the deep sea.">
-                <NumInput id="set-deepSeaCost" value={settings.deepSeaCost} onChange={v => set('deepSeaCost', v)} min={0} max={500} step={5} suffix="€/round" />
+                <NumInput onValidity={onValidity} id="set-deepSeaCost" value={settings.deepSeaCost} onChange={v => set('deepSeaCost', v)} min={0} max={500} step={5} suffix="€/round" />
               </Row>
-              <Row label="Starting capital" htmlFor="set-startingCapital" hint={`Default: ${ADMIN_DEFAULTS.startingCapital.toLocaleString()}\u00a0€/team`}
+              <Row label="Starting capital" htmlFor="set-startingCapital" hint={`Default: ${ADMIN_DEFAULTS.startingCapital.toLocaleString()}\u00a0€/team · allowed ${rangeText(500, 50000, '€')}`}
                 tip="Money each team starts with.">
-                <NumInput id="set-startingCapital" value={settings.startingCapital} onChange={v => set('startingCapital', v)} min={500} max={50000} step={500} suffix="€" />
+                <NumInput onValidity={onValidity} id="set-startingCapital" value={settings.startingCapital} onChange={v => set('startingCapital', v)} min={500} max={50000} step={500} suffix="€" />
               </Row>
             </Section>
 
@@ -234,21 +273,21 @@ export default function AdminPage({ onBack, onSave, initialSettings, minTeams = 
           <Accordion type="multiple" defaultValue={SECTIONS} className="gap-4">
 
             <Section value="fish" title="Fish Population">
-              <Row label="Max fish population" htmlFor="set-maxFishPopulation" hint={`Default: ${ADMIN_DEFAULTS.maxFishPopulation.toLocaleString()} (carrying capacity)`}
+              <Row label="Max fish population" htmlFor="set-maxFishPopulation" hint={`Default: ${ADMIN_DEFAULTS.maxFishPopulation.toLocaleString()} (carrying capacity) · allowed ${rangeText(1000, 20000)}`}
                 tip="Carrying capacity: the most fish the ocean can hold. Regrowth slows down as the stock gets close to it.">
-                <NumInput id="set-maxFishPopulation" value={settings.maxFishPopulation} onChange={v => set('maxFishPopulation', Math.max(v, settings.startingFishStock))} min={1000} max={20000} step={500} />
+                <NumInput onValidity={onValidity} id="set-maxFishPopulation" value={settings.maxFishPopulation} onChange={v => setSettings(st => ({ ...st, maxFishPopulation: v, startingFishStock: Math.min(st.startingFishStock, v) }))} min={1000} max={20000} step={500} />
               </Row>
-              <Row label="Starting fish stock" htmlFor="set-startingFishStock" hint={`Default: ${ADMIN_DEFAULTS.startingFishStock.toLocaleString()} (capped to max)`}
+              <Row label="Starting fish stock" htmlFor="set-startingFishStock" hint={`Default: ${ADMIN_DEFAULTS.startingFishStock.toLocaleString()} · allowed ${rangeText(100, maxFish)} (at most the max population)`}
                 tip="Fish in the ocean when the game starts (at most the maximum population).">
-                <NumInput id="set-startingFishStock"
+                <NumInput onValidity={onValidity} id="set-startingFishStock"
                   value={Math.min(settings.startingFishStock, maxFish)}
                   onChange={v => set('startingFishStock', Math.min(v, maxFish))}
                   min={100} max={maxFish} step={100}
                 />
               </Row>
-              <Row label="Reproduction rate" htmlFor="set-fishReproductionRate" hint={`Default: ${ADMIN_DEFAULTS.fishReproductionRate * 100}%/round (logistic growth)`}
+              <Row label="Reproduction rate" htmlFor="set-fishReproductionRate" hint={`Default: ${ADMIN_DEFAULTS.fishReproductionRate * 100}%/round (logistic growth) · allowed ${rangeText(1, 30, '%')}`}
                 tip="How fast the stock regrows each round. Logistic growth: slow when few fish are left and near the maximum, fastest in between.">
-                <NumInput id="set-fishReproductionRate"
+                <NumInput onValidity={onValidity} id="set-fishReproductionRate"
                   value={Math.round(settings.fishReproductionRate * 1000) / 10}
                   onChange={v => set('fishReproductionRate', v / 100)}
                   min={1} max={30} step={0.5}

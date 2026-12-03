@@ -24,3 +24,20 @@ export const NUMERIC_LIMITS = {
 // Operating cost per ship and round, each zone
 export const OPERATING_COST_LIMITS = [0, 500, false]
 export const OPERATING_COST_ZONES = ['harbor', 'coastal', 'deepSea']
+
+// Instructor Settings inputs (src/pages/AdminPage.jsx): the allowed range as
+// text and why a typed value is refused, shown next to the input.
+// Allowed range of a number input, as text: "1–200 €/fish"
+const fmt = n => n.toLocaleString('en-US', { maximumFractionDigits: 2 })
+export const rangeText = (min, max, unit = '') => `${fmt(min)}\u2013${fmt(max)}${unit ? `\u00a0${unit}` : ''}`
+
+// Why a typed value is not accepted (null: valid)
+export function numInputError(text, { min, max, integer, unit = '' }) {
+  const t = String(text).trim()
+  if (t === '') return 'Enter a value.'
+  const v = Number(t)
+  if (!Number.isFinite(v)) return 'Enter a number.'
+  if (integer && !Number.isInteger(v)) return 'Whole numbers only.'
+  if (v < min || v > max) return `Allowed: ${rangeText(min, max, unit)}.`
+  return null
+}

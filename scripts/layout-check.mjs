@@ -74,6 +74,8 @@ async function measure(page, screen, { touch = true, extra } = {}) {
       const vw = window.innerWidth
       const doc = document.documentElement
       const out = { scrollWidth: doc.scrollWidth, vw, offenders: [], small: [] }
+      // an escape written into JSX text shows up literally ("range \u2013 fix")
+      out.escapes = (document.body.innerText.match(/\\u[0-9a-fA-F]{4}/g) || []).slice(0, 3)
       if (doc.scrollWidth > vw) {
         // the outermost elements that stick out on the right
         for (const el of document.querySelectorAll('body *')) {
@@ -135,6 +137,7 @@ async function measure(page, screen, { touch = true, extra } = {}) {
       return out
     }, { phone: PHONE, minTouch: MIN_TOUCH })
     if (r.scrollWidth > r.vw) fail(screen, w, `horizontal overflow ${r.scrollWidth} > ${r.vw}\n      ${r.offenders.join('\n      ')}`)
+    if (r.escapes.length) fail(screen, w, `literal escape sequence in the text: ${r.escapes.join(', ')}`)
     if (r.clipped.length) fail(screen, w, `content cut off:\n      ${r.clipped.join('\n      ')}`)
     if (touch && r.small.length) fail(screen, w, `touch targets < ${MIN_TOUCH}px:\n      ${r.small.join('\n      ')}`)
     if (CONTRAST_WIDTHS.includes(w)) {
@@ -330,6 +333,16 @@ try {
       await clickText(page, 'Instructor Settings')
       await page.getByText('Save & Return').waitFor()
       await measure(page, 'admin')
+      // an invalid value: inline message with the allowed range, Save blocked
+      const fishPrice = page.locator('#set-fishPrice')
+      await fishPrice.fill('500')
+      const msg = (await page.locator('[data-input-error]').allInnerTexts()).join()
+      if (!/Allowed: 1\u2013200\u00a0€\/fish\./.test(msg)) fail('admin', 1366, `no inline message for an invalid value: "${msg}"`)
+      if (await fishPrice.getAttribute('aria-invalid') !== 'true') fail('admin', 1366, 'invalid input not marked aria-invalid')
+      if (await page.getByRole('button', { name: 'Save & Return' }).isEnabled()) fail('admin', 1366, 'Save not blocked while a value is invalid')
+      await measure(page, 'admin-invalid')
+      await fishPrice.fill('20')
+      if (await page.locator('[data-input-error]').count()) fail('admin', 1366, 'message stays after fixing the value')
       await clickText(page, 'Save & Return')
     }
     await clickText(page, 'Create Game')

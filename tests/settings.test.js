@@ -4,7 +4,7 @@ import { describe, it, expect } from 'vitest'
 import { ADMIN_DEFAULTS, toRoomSettings, fromRoomSettings } from '../src/game/adminSettings.js'
 import { validateSettings, capStartingFish } from '../server/validation.js'
 import { createDefaultSettings } from '../server/rooms.js'
-import { NUMERIC_LIMITS, OPERATING_COST_LIMITS } from '../src/game/settingsLimits.js'
+import { NUMERIC_LIMITS, OPERATING_COST_LIMITS, numInputError, rangeText } from '../src/game/settingsLimits.js'
 
 describe('Instructor Settings defaults', () => {
   it('untouched settings give exactly the server defaults', () => {
@@ -70,5 +70,25 @@ describe('fromRoomSettings (Instructor Settings opened in the waiting room)', ()
   it('values the room hides (startingFish in hidden mode) come from the base', () => {
     const admin = fromRoomSettings({ ...createDefaultSettings({}), startingFish: null }, { ...ADMIN_DEFAULTS, startingFishStock: 3000 })
     expect(admin.startingFishStock).toBe(3000)
+  })
+})
+
+describe('Instructor Settings inputs: allowed range and inline message', () => {
+  const fish = { min: 1, max: 200, integer: true, unit: '€/fish' }
+  it('accepts values inside the range', () => {
+    expect(numInputError('1', fish)).toBeNull()
+    expect(numInputError('200', fish)).toBeNull()
+    expect(numInputError('2.5', { min: 0, max: 20, integer: false, unit: '%' })).toBeNull()
+  })
+  it('explains why a value is refused', () => {
+    expect(numInputError('500', fish)).toBe('Allowed: 1–200 €/fish.')
+    expect(numInputError('0', fish)).toBe('Allowed: 1–200 €/fish.')
+    expect(numInputError('', fish)).toBe('Enter a value.')
+    expect(numInputError('abc', fish)).toBe('Enter a number.')
+    expect(numInputError('2.5', fish)).toBe('Whole numbers only.')
+  })
+  it('formats the range with thousands separators', () => {
+    expect(rangeText(500, 50000, '€')).toBe('500–50,000 €')
+    expect(rangeText(1, 10)).toBe('1–10')
   })
 })
