@@ -89,8 +89,13 @@ function GamePage({ gameState, setGameState, socket, connected = true, mySlotInd
         pendingAdjustRef: draft.pendingAdjustRef,
     })
 
+    // New ships ordered in this round's submitted decision (the draft is reset
+    // on submit): the own team card keeps showing them until the next round
+    const [submittedOrder, setSubmittedOrder] = useState(0)
+
     function handleSubmit() {
         if (activeSlot === null) return
+        setSubmittedOrder(draft.safeShipsOrdered)
         socket.emit('submit-decision', {
             roomCode,
             runde: gameState.runde,
@@ -114,6 +119,7 @@ function GamePage({ gameState, setGameState, socket, connected = true, mySlotInd
                 ? prev.auctionHistory : newState.auctionHistory,
         }))
         setRundenErgebnis(null)
+        setSubmittedOrder(0)
         draft.resetForNewRound(myTeamInNew)
         prevFischRef.current = newState.fischbestand
     }
@@ -215,6 +221,7 @@ function GamePage({ gameState, setGameState, socket, connected = true, mySlotInd
                         submittedCount={submittedCount}
                         totalPlayers={totalPlayers}
                         onSubmit={handleSubmit}
+                        ownOrder={waitingForServer ? submittedOrder : draft.safeShipsOrdered}
                     />
                 </TabsContent>
 

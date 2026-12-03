@@ -301,9 +301,9 @@ async function equalTeamCards(page) {
 
 const clickText = (page, text) => page.getByRole('button', { name: text, exact: false }).first().click()
 
-async function allocateAndConfirm(page) {
-  // every ship to the harbor, then confirm
-  const plus = page.getByRole('button', { name: 'More ships to Harbor' })
+async function allocateAndConfirm(page, zone = 'Harbor') {
+  // every ship to one zone, then confirm
+  const plus = page.getByRole('button', { name: `More ships to ${zone}` })
   while (await plus.isEnabled()) await plus.click()
   await page.getByRole('button', { name: /^Confirm Round/ }).click()
 }
@@ -403,13 +403,30 @@ try {
       await measure(page, `round-summary-others${sfx}`)
     }
     await clickText(page, 'Continue to Round 2')
-    // a few more rounds so the tables and charts have data
+    // a few more rounds so the tables and charts have data (coastal: the own
+    // catch per ship is the stock signal of the hidden mode)
     for (let r = 2; r <= 3; r++) {
       await page.getByRole('button', { name: /^Allocate all|^Confirm Round/ }).waitFor()
-      await allocateAndConfirm(page)
+      if (r === 2) {
+        // delays: an order shows on the own card at once ...
+        await page.getByText('Order New Ships').locator('..').getByRole('button', { name: '1', exact: true }).click()
+        const onOrder = (await page.locator('[data-ships-on-order]').allInnerTexts()).join()
+        if (!/\+1\s+ship arriving next round/.test(onOrder)) fail(`game-dashboard${sfx}`, 1366, `order not shown on the own card: "${onOrder}"`)
+      }
+      if (r === 3) {
+        // ... and as "in service" in the round after
+        const delivered = (await page.locator('[data-ships-delivered]').allInnerTexts()).join()
+        if (!/\+1\s+ship in service \(ordered Rnd 2\)/.test(delivered)) fail(`game-dashboard${sfx}`, 1366, `delivered ship not shown: "${delivered}"`)
+      }
+      await allocateAndConfirm(page, 'Coastal')
       await page.getByRole('button', { name: new RegExp(`Continue to Round ${r + 1}`) }).click()
     }
     await page.getByRole('button', { name: /^Allocate all|^Confirm Round/ }).waitFor()
+    // fish stock panel: change since last round + sparkline (full), own catch per ship trend (hidden)
+    const trendSel = mode === 'hidden' ? '[data-catch-trend]' : '[data-stock-delta]'
+    const trend = (await page.locator(trendSel).allInnerTexts()).join()
+    if (!(mode === 'hidden' ? /Your catch per ship: \d+\.\d/ : /since last round/).test(trend)) fail(`game-dashboard${sfx}`, 1366, `stock trend text missing (${trendSel}): "${trend}"`)
+    if (!(await page.locator('[data-sparkline]').first().isVisible())) fail(`game-dashboard${sfx}`, 1366, 'no sparkline in the fish stock panel')
     await measure(page, `game-dashboard${sfx}`, { extra: equalTeamCards })
     const tips = await page.getByRole('button', { name: 'About: Net Worth' }).count()
     if (tips !== 1) fail(`game-dashboard${sfx}`, 1920, `${tips} Net Worth info tooltips (expected 1)`)

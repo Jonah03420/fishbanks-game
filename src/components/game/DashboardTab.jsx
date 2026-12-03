@@ -12,14 +12,14 @@ import { Progress } from '@/components/ui/progress'
 export default function DashboardTab({
     gameState, activeSlot, activeTeam, marketShipPrice, showFishStock, maxFisch, fishDichte, fishPct,
     draft, fleetSize, isFinalRound, maxShipOrder, newShipPrice,
-    waitingForServer, submittedCount, totalPlayers, onSubmit,
+    waitingForServer, submittedCount, totalPlayers, onSubmit, ownOrder,
 }) {
     return (
         <div className="p-2 sm:p-3 flex flex-col gap-2">
 
-            <TeamCards teams={gameState.teams} activeSlot={activeSlot} marketShipPrice={marketShipPrice} runde={gameState.runde} />
+            <TeamCards teams={gameState.teams} activeSlot={activeSlot} marketShipPrice={marketShipPrice} runde={gameState.runde} ownOrder={ownOrder} />
 
-            <FishStockPanel fischbestand={gameState.fischbestand} maxFisch={maxFisch} fishDichte={fishDichte} fishPct={fishPct} showFishStock={showFishStock} />
+            <FishStockPanel fischbestand={gameState.fischbestand} maxFisch={maxFisch} fishDichte={fishDichte} fishPct={fishPct} showFishStock={showFishStock} verlauf={gameState.verlauf} activeSlot={activeSlot} />
 
             {/* Decision panel */}
             {waitingForServer ? (

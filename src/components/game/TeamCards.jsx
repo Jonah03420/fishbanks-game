@@ -7,6 +7,7 @@ import { ChevronRight } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { signed } from '../../lib/format'
+import { shipCount } from '../../game/listingFormat'
 
 // Shows a euro amount (rolling number), or "hidden" when the server withheld
 // it (null: another team's balance / net worth in the 'Original' mode)
@@ -18,7 +19,12 @@ const euroOrHidden = v => v == null ? <span className="text-blue-200">hidden</sp
 // (colour, name, net worth) in a collapsible "Other teams". Without an own
 // team (no slot) phones show all cards, two per row, as before.
 // The Net Worth info tooltip is shown once: on the own card (else the first).
-export default function TeamCards({ teams, activeSlot, marketShipPrice, runde }) {
+// Delays (learning objective 1): new ships are paid when ordered but only fish
+// from the next round on. The own card shows this round's order (draft or
+// submitted: ownOrder) as "+2 ships arriving next round"; every card whose
+// round summary is visible (all teams in 'Full information', only the own one
+// in the hidden-stock mode) shows the ships that came from last round's order.
+export default function TeamCards({ teams, activeSlot, marketShipPrice, runde, ownOrder = 0 }) {
     const hasOwn = activeSlot != null && teams[activeSlot] != null
     const tipSlot = hasOwn ? activeSlot : 0
     const others = teams.map((team, slot) => ({ team, slot })).filter(({ slot }) => slot !== activeSlot)
@@ -85,8 +91,11 @@ export default function TeamCards({ teams, activeSlot, marketShipPrice, runde })
                                 <span className="text-white text-sm ml-auto">{euroOrHidden(team.netWorth)}</span>
                             </div>
                         </div>
-                        {(team.shipsInDelivery || 0) > 0 && (
-                            <div className="text-xs text-green-200 mb-0.5">+{team.shipsInDelivery} arriving next round</div>
+                        {isActive && ownOrder > 0 && (
+                            <div data-ships-on-order className="text-xs text-green-200 mb-0.5">+{shipCount(ownOrder)} arriving next round</div>
+                        )}
+                        {(rs?.deliveredShips ?? 0) > 0 && (
+                            <div data-ships-delivered className="text-xs text-green-200 mb-0.5">+{shipCount(rs.deliveredShips)} in service (ordered Rnd {runde - 1})</div>
                         )}
                         {rs && (
                             <div className="text-xs border-t border-white/10 pt-0.5 mt-0.5 text-blue-200">
