@@ -46,14 +46,12 @@ function FishLogo({ className }) {
 function StartPage({ connected, onCreateGame, onJoinGame, onOpenAdmin, onPrefetchLobby }) {
   return (
     // Phone/tablet: one column (title, actions, features); desktop (lg): branding
-    // + features on the left, actions in the right column.
-    <div className="relative w-full min-h-dvh text-white bg-gradient-to-br from-blue-900 to-blue-950 overflow-hidden grid grid-cols-1 lg:grid-cols-[1fr_24rem] lg:grid-rows-[auto_auto] lg:content-center">
+    // + features on the left, actions in a card on the right; both columns
+    // centred together (no empty gap between them on wide screens).
+    <div className="relative w-full min-h-dvh text-white bg-gradient-to-br from-blue-900 to-blue-950 overflow-hidden grid grid-cols-1 lg:grid-cols-[minmax(0,38rem)_24rem] lg:grid-rows-[auto_auto] lg:content-center lg:justify-center lg:gap-x-10 xl:gap-x-20 lg:px-10 lg:py-8">
 
-      {/* Desktop: background of the right column, full height */}
-      <div className="hidden lg:block absolute inset-y-0 right-0 w-96 bg-blue-950/60 border-l border-white/10 pointer-events-none" />
-
-      {/* Background decoration (left side) */}
-      <div className="absolute inset-0 lg:right-96 overflow-hidden pointer-events-none">
+      {/* Background decoration */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
 
         {/* Background depth glows */}
         <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-cyan-400/[0.13] rounded-full blur-3xl pointer-events-none"/>
@@ -86,7 +84,7 @@ function StartPage({ connected, onCreateGame, onJoinGame, onOpenAdmin, onPrefetc
       </div>
 
       {/* Branding */}
-      <div className="relative px-5 sm:px-10 lg:px-16 pt-10 pb-6 lg:pt-12">
+      <div className="relative px-5 sm:px-10 lg:px-0 pt-10 pb-6 lg:pt-4">
         {/* Fishing line + hook — straight down, hook opens LEFT toward fish */}
         <svg
           className="absolute top-0 pointer-events-none hook-bob"
@@ -115,15 +113,16 @@ function StartPage({ connected, onCreateGame, onJoinGame, onOpenAdmin, onPrefetc
         </svg>
 
         <FishLogo className="w-28 sm:w-40 mb-4 sm:mb-6 float-fish" />
-        <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold mb-4 leading-tight">Fish Banks<br />Game</h1>
+        {/* one line from 1024 px up */}
+        <h1 className="text-4xl sm:text-5xl xl:text-6xl font-bold mb-4 leading-tight lg:whitespace-nowrap">Fish Banks<br className="lg:hidden" /><span className="max-lg:hidden"> </span>Game</h1>
         <p className="text-blue-200 text-lg sm:text-xl max-w-md">
           A shared ocean. Competing teams. Will anyone fish sustainably?
         </p>
       </div>
 
       {/* Feature highlights (below the actions on phones) */}
-      <div className="relative order-last lg:order-none lg:col-start-1 lg:row-start-2 px-5 sm:px-10 lg:px-16 pt-8 pb-12 lg:pt-4">
-        <div className="grid grid-cols-2 gap-3 max-w-lg">
+      <div className="relative order-last lg:order-none lg:col-start-1 lg:row-start-2 px-5 sm:px-10 lg:px-0 pt-8 pb-12 lg:pt-4 lg:pb-4">
+        <div className="grid grid-cols-2 gap-3 max-w-lg lg:max-w-none">
           {FEATURES.map(({ Icon, title, text }) => (
             <Card key={title} size="sm" className="bg-white/10 ring-white/5 gap-1">
               <CardContent className="flex flex-col gap-1">
@@ -138,7 +137,7 @@ function StartPage({ connected, onCreateGame, onJoinGame, onOpenAdmin, onPrefetc
         </div>
 
         {/* Stats — unified strip with internal dividers; the number is the key information */}
-        <dl className="grid grid-cols-3 max-w-lg mt-3 rounded-xl overflow-hidden border border-white/10 bg-white/[0.04] text-muted-foreground">
+        <dl className="grid grid-cols-3 max-w-lg lg:max-w-none mt-3 rounded-xl overflow-hidden border border-white/10 bg-white/[0.04] text-muted-foreground">
           {[
             { value: shipCount(GAME_CONFIG.initialBoote),                                          label: 'Starting fleet' },
             { value: `${GAME_CONFIG.startGuthaben.toLocaleString()}\u00a0€`,                            label: 'Starting balance' },
@@ -156,10 +155,10 @@ function StartPage({ connected, onCreateGame, onJoinGame, onOpenAdmin, onPrefetc
       </div>
 
       {/* Right panel — action */}
-      <div className="relative flex flex-col justify-center px-5 sm:px-10 py-8 lg:py-12 bg-blue-950/60 lg:bg-transparent border-y lg:border-y-0 border-white/10 lg:col-start-2 lg:row-start-1 lg:row-span-2">
+      <div className="relative flex flex-col justify-center px-5 sm:px-10 lg:px-8 py-8 bg-blue-950/60 border-y lg:border lg:rounded-2xl lg:shadow-2xl border-white/10 lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:self-center">
         <div className="w-full max-w-lg lg:max-w-none">
         <h2 className="text-2xl font-bold mb-2">Start Game</h2>
-        <p className="text-muted-foreground text-sm mb-6 lg:mb-10">Host a session or join with a room code.</p>
+        <p className="text-muted-foreground text-sm mb-6">Host a session or join with a room code.</p>
 
         <div className="flex flex-col gap-4">
           <Button
@@ -190,7 +189,7 @@ function StartPage({ connected, onCreateGame, onJoinGame, onOpenAdmin, onPrefetc
           </Button>
         </div>
 
-        <Card size="sm" className="mt-8 lg:mt-12 bg-white/5 ring-0 text-muted-foreground">
+        <Card size="sm" className="mt-8 bg-white/5 ring-0 text-muted-foreground">
           <CardHeader>
             <CardTitle className="text-label">How it works</CardTitle>
           </CardHeader>
