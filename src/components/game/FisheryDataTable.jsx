@@ -38,6 +38,8 @@ const CELL = {
     shipPrice: r => (r.shipPrice == null ? '—' : `${r.shipPrice.toLocaleString()}\u00a0€`),
     ownCatch: r => fmt(r.ownCatch),
     ownPerShip: r => (r.ownPerShip == null ? '—' : r.ownPerShip.toFixed(2)),
+    agreementKept: r => (r.agreementKept == null ? '—'
+        : <span className={r.agreementKept === 'yes' ? 'text-green-200' : 'text-red-200'}>{r.agreementKept === 'yes' ? 'Kept' : 'Broken'}</span>),
 }
 // Round column: kept quiet (small, normal weight, narrow, no fill or divider
 // line) so the data columns stand out; on phones it sticks when the table

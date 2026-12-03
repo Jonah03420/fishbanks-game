@@ -401,6 +401,20 @@ async function agreementFlow(mode) {
     if (!/withdrew in round \d/.test(ended) || !/ended in round/.test(ended)) fail(`agreement-ended${sfx}`, 1366, `ended panel: "${ended}"`)
     await toastsGone(host)
     await measure(host, `agreement-ended${sfx}`)
+    // Reports: the own team's "Agreement Kept" column (also in the CSV)
+    await host.getByRole('tab', { name: 'Reports', exact: true }).click()
+    const header = host.getByRole('columnheader', { name: /Agreement Kept/ })
+    try { await header.first().waitFor({ timeout: 5000 }); checks++ } catch { fail(`agreement-reports${sfx}`, 1366, 'no "Agreement Kept" column in Fishery Data') }
+    await measure(host, `agreement-reports${sfx}`)
+    await host.getByRole('tab', { name: 'Dashboard', exact: true }).click()
+    // end screen: key moment (first break) and the Cooperation reflection card
+    await clickText(host, 'DEV: fast-forward')
+    await host.getByRole('button', { name: 'Play Again' }).waitFor({ timeout: 20000 })
+    const moment = (await host.locator('[data-key-moment="agreement"]').allInnerTexts()).join()
+    if (!/Agreement broken by\s+Player 1 in round 2/.test(moment)) fail(`agreement-end${sfx}`, 1366, `key moment: "${moment}"`)
+    const coop = (await host.locator('[data-reflection="3"]').allInnerTexts()).join()
+    if (!/Agreement broken/.test(coop) || !/broke it first in round 2/.test(coop)) fail(`agreement-end${sfx}`, 1366, `cooperation card: "${coop}"`)
+    await measure(host, `agreement-end${sfx}`)
   } finally { await close() }
 }
 

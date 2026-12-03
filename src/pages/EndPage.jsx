@@ -12,6 +12,7 @@ import { legendText, roundFromPayload, TICK_KEEP, niceTicks, axisNumber } from '
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart'
 import { sustainabilityScore as scoreOf, sustainabilityBand, BAND_LABEL } from '../game/sustainability'
 import { reflection, COMMONS_LABEL } from '../game/reflection'
+import { agreementOutcome, namesList, ruleText } from '../game/agreement'
 import TableScroll from '../components/game/TableScroll'
 import NoData from '../components/NoData'
 import { Card } from '@/components/ui/card'
@@ -189,6 +190,8 @@ function EndPage({ gameState, mySlotIndex = null, onRestart }) {
     const ownSlot = mySlotIndex ?? gameState.playerIndex ?? null
     const spielerTeam = teams[ownSlot ?? 0]
     const reflect = reflection(gameState, ownSlot)
+    // Fishing agreement: first break, or kept by all parties (null: none applied)
+    const agreement = agreementOutcome(gameState)
     // Same rank as in the leaderboard below (ties share a rank)
     const spielerRang = rankOf(spielerTeam, teams)
     // Confetti only on a winning team's own screen (playerIndex = this screen's team)
@@ -408,6 +411,27 @@ function EndPage({ gameState, mySlotIndex = null, onRestart }) {
                                     </div>
                                 </div>
                             )}
+                            {agreement && (
+                                <div data-key-moment="agreement" className={`flex items-start gap-2 ${agreement.kept ? 'bg-green-500/10' : 'bg-red-500/10'} rounded-lg p-2.5`}>
+                                    <div>
+                                        <div className="font-bold text-xs flex items-center gap-1.5 flex-wrap">
+                                            {agreement.kept ? 'Agreement kept by all parties' : (
+                                                <>
+                                                    <span>Agreement broken by</span>
+                                                    <TeamDot farbe={teams[agreement.firstBreak.slot]?.farbe} />
+                                                    <span>{teams[agreement.firstBreak.slot]?.name} in round {agreement.firstBreak.runde}</span>
+                                                </>
+                                            )}
+                                        </div>
+                                        <div className="text-blue-100 text-xs">
+                                            {ruleText(agreement.limit)} · {namesList(agreement.parties.map(slot => teams[slot]?.name))}
+                                            {agreement.kept
+                                                ? ` · ${agreement.roundsApplied} ${agreement.roundsApplied === 1 ? 'round' : 'rounds'}`
+                                                : agreement.firstBreak.byAI ? ' · the AI played the team then' : ''}
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
                             {gameState.auctionHistory?.length > 0 && (
                                 <div className="flex items-start gap-2 bg-yellow-500/10 rounded-lg p-2.5">
                                     <div>
@@ -531,7 +555,11 @@ function EndPage({ gameState, mySlotIndex = null, onRestart }) {
                                 status={COMMONS_LABEL[reflect.commonsBand]}
                                 className={COMMONS_BG[reflect.commonsBand]}
                             >{reflect.commons}</ReflectionItem>
-                            <ReflectionItem n={3} title="Cooperation & rules" source="Ostrom, 1999">{reflect.cooperation}</ReflectionItem>
+                            <ReflectionItem
+                                n={3} title="Cooperation & rules" source="Ostrom, 1999"
+                                status={reflect.cooperationStatus}
+                                className={reflect.cooperationStatus === 'Agreement kept' ? 'bg-green-500/20' : reflect.cooperationStatus ? 'bg-red-500/20' : undefined}
+                            >{reflect.cooperation}</ReflectionItem>
                             {reflect.own && (
                                 <ReflectionItem n={4} title="Your own decisions" source="Kolb, 1984">
                                     {reflect.own} What would you change next time?

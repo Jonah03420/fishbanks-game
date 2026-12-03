@@ -208,6 +208,54 @@ export function hiddenAgreements(agreements) {
   }))
 }
 
+// What became of the game's agreements (end screen, Learning Reflection):
+// null when no agreement ever applied to a round. Otherwise
+//   { kept, firstBreak: { slot, runde, byAI, limit } | null, limit,
+//     parties: slots bound in at least one round, roundsApplied }
+// kept = no party broke the limit in any round (AI-played rounds included:
+// the team agreed, firstBreak.byAI says the AI played it then).
+export function agreementOutcome(gs) {
+  const applied = agreementsOf(gs).filter(a => (a.rounds || []).length > 0)
+  if (applied.length === 0) return null
+  let firstBreak = null
+  const parties = new Set()
+  let roundsApplied = 0
+  for (const a of applied) {
+    for (const r of a.rounds) {
+      roundsApplied++
+      for (const p of r.parties) {
+        parties.add(p.slot)
+        if (!p.kept && (!firstBreak || r.runde < firstBreak.runde)) firstBreak = { slot: p.slot, runde: r.runde, byAI: !!p.byAI, limit: a.limit }
+      }
+    }
+  }
+  return {
+    kept: firstBreak == null,
+    firstBreak,
+    limit: (firstBreak ?? { limit: applied[0].limit }).limit,
+    parties: [...parties].sort((x, y) => x - y),
+    roundsApplied,
+  }
+}
+
+// Kept / broken for team `slot` per round: { [runde]: true | false } (only
+// rounds in which the team was bound)
+export function keptByRound(gs, slot) {
+  const out = {}
+  for (const a of agreementsOf(gs)) {
+    for (const r of a.rounds || []) {
+      const p = r.parties.find(x => x.slot === slot)
+      if (p) out[r.runde] = p.kept
+    }
+  }
+  return out
+}
+
+// "A", "A and B", "A, B and C"
+export function namesList(names) {
+  return names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
+}
+
 // Short notices for the changes from `prev` to `next` (agreement lists as a
 // team gets them), for toasts: [{ id, msg }]. Own actions are not announced.
 export function agreementNotices(prev, next, mySlot, teams) {

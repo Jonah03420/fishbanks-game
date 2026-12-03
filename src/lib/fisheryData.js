@@ -10,9 +10,12 @@
 
 import { GAME_CONFIG } from '../game/fishLogic.js'
 import { rsKey } from '../game/constants.js'
+import { keptByRound } from '../game/agreement.js'
 
 // id, label, key: shown on phones (< 768 px) by default, scope: 'fishery'
-// (hidden in the 'Original' mode) | 'public' | 'own' (needs a team slot)
+// (hidden in the 'Original' mode) | 'public' | 'own' (needs a team slot) |
+// 'agreement' (own team, only when it was bound by a fishing agreement in
+// at least one round: 'yes' / 'no' per round, empty when not bound)
 export const FISHERY_COLUMNS = [
     { id: 'runde',       label: 'Round',           scope: 'public',  key: true },
     { id: 'stock',       label: 'Fish Stock',      scope: 'fishery', key: true },
@@ -21,6 +24,7 @@ export const FISHERY_COLUMNS = [
     { id: 'shipPrice',   label: 'Ship Price (€)',  scope: 'public',  key: false },
     { id: 'ownCatch',    label: 'Your Catch',      scope: 'own',     key: false },
     { id: 'ownPerShip',  label: 'Your Catch/Ship', scope: 'own',     key: true },
+    { id: 'agreementKept', label: 'Agreement Kept', scope: 'agreement', key: false },
 ]
 
 // true when the team's view has the stock hidden ('Original' mode, or a
@@ -30,8 +34,10 @@ export const fisheryHidden = gameState => gameState.fischbestand == null
 // Columns this team can see in this game state
 export function fisheryColumns(gameState, activeSlot) {
     const hidden = fisheryHidden(gameState)
+    const own = Number.isInteger(activeSlot)
+    const bound = own && Object.keys(keptByRound(gameState, activeSlot)).length > 0
     return FISHERY_COLUMNS.filter(c =>
-        (c.scope !== 'fishery' || !hidden) && (c.scope !== 'own' || Number.isInteger(activeSlot)))
+        (c.scope !== 'fishery' || !hidden) && (c.scope !== 'own' || own) && (c.scope !== 'agreement' || bound))
 }
 
 const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : undefined)
@@ -42,6 +48,7 @@ export function fisheryRows(gameState, activeSlot) {
     const hidden = fisheryHidden(gameState)
     const own = Number.isInteger(activeSlot)
     const verlauf = gameState.verlauf || []
+    const kept = own ? keptByRound(gameState, activeSlot) : {}
     const rows = []
     if (!hidden && verlauf.length > 0) {
         rows.push({ runde: 0, isStart: true, stock: num(gameState.params?.startingFishStock ?? GAME_CONFIG.startFischbestand) })
@@ -63,6 +70,7 @@ export function fisheryRows(gameState, activeSlot) {
                 row.ownCatch = rs.fang || 0
                 row.ownPerShip = +((rs.fang || 0) / deployed).toFixed(2)
             }
+            if (v.runde in kept) row.agreementKept = kept[v.runde] ? 'yes' : 'no'
         }
         rows.push(row)
     })

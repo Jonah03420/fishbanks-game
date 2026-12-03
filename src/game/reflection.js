@@ -7,8 +7,10 @@
 //                  round on; how many were ordered while the stock was falling
 //   commons      2 Tragedy of the commons (Hardin, 1968): where the shared
 //                  stock ended (same bands as the sustainability score)
-//   cooperation  3 Cooperation & rules (Ostrom, 1999): how hard the fleets
-//                  were used, the case for a shared, self-kept limit
+//   cooperation  3 Cooperation & rules (Ostrom, 1999): whether a fishing
+//                  agreement (agreement.js) was kept or broken, and how hard
+//                  the fleets were used; without an agreement, the case for
+//                  a shared, self-kept limit
 //   own          4 Your own decisions (Kolb, 1984): rank, net worth and how
 //                  the team's own catch per ship developed
 import { GAME_CONFIG, istKollabiert } from './fishLogic.js'
@@ -17,6 +19,7 @@ import { catchPerShip } from './stockSignal.js'
 import { rankOf, ordinal } from './ranking.js'
 import { sustainabilityScore, sustainabilityBand } from './sustainability.js'
 import { shipCount } from './listingFormat.js'
+import { agreementOutcome, agreementsOf, namesList, ruleText } from './agreement.js'
 
 const NBSP = ' '
 const pct = (part, whole) => (whole > 0 ? Math.round((part / whole) * 100) : 0)
@@ -78,7 +81,23 @@ export function reflection(gameState, ownSlot = null) {
       deep += rs.deepSeaShips || 0
     }
   }
-  const cooperation = `On average ${pct(out, fleet)}${NBSP}% of all ships went fishing each round, ${pct(deep, fleet)}${NBSP}% of them in the deep sea; a shared limit only helps if every team keeps it, and nothing in the game enforces it.`
+  const usage = `On average ${pct(out, fleet)}${NBSP}% of all ships went fishing each round, ${pct(deep, fleet)}${NBSP}% of them in the deep sea`
+  const outcome = agreementOutcome(gameState)
+  const nameOf = slot => teams[slot]?.name ?? `Team ${slot + 1}`
+  let cooperation, cooperationStatus = null
+  if (outcome) {
+    const who = namesList(outcome.parties.map(nameOf))
+    const rule = ruleText(outcome.limit)
+    const k = outcome.roundsApplied
+    cooperationStatus = outcome.kept ? 'Agreement kept' : 'Agreement broken'
+    cooperation = outcome.kept
+      ? `${who} agreed on ${rule} and kept it in all ${k} ${k === 1 ? 'round' : 'rounds'} it applied – a rule the teams made themselves held, although nothing enforced it. ${usage}.`
+      : `${who} agreed on ${rule}; ${nameOf(outcome.firstBreak.slot)} broke it first in round ${outcome.firstBreak.runde}${outcome.firstBreak.byAI ? ' (while the AI played the team)' : ''}. Nothing enforced it: it held only as long as every party trusted the others. ${usage}.`
+  } else if (agreementsOf(gameState).length > 0) {
+    cooperation = `A fishing agreement was proposed, but it never applied to a round. ${usage}; a shared limit only helps if every team keeps it, and nothing in the game enforces it.`
+  } else {
+    cooperation = `${usage}; a shared limit only helps if every team keeps it, and nothing in the game enforces it.`
+  }
 
   // 4 Your own decisions
   let own = null
@@ -94,5 +113,5 @@ export function reflection(gameState, ownSlot = null) {
       : `${head}; its catch per ship went from ${first.value.toFixed(1)} in round ${first.runde} to ${last.value.toFixed(1)} in round ${last.runde}.`
   }
 
-  return { delays, commons, commonsBand: band, cooperation, own }
+  return { delays, commons, commonsBand: band, cooperation, cooperationStatus, own }
 }
