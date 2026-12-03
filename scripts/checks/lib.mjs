@@ -8,18 +8,56 @@ export const REPO = path.resolve(process.argv[2] || '.')
 const require = createRequire(path.join(REPO, 'package.json'))
 const { io } = require('socket.io-client')
 
-export async function startServer(extraEnv = {}) {
-  const port = 43000 + Math.floor(Math.random() * 1000)
+// Server start: cold starts (first run after a fresh `npm ci`, cold module
+// cache) can take much longer than a warm one, and a random port can be
+// taken. startServer() therefore waits until the server has logged that it
+// listens AND its /health answers (so a foreign process on the same port
+// can't pass for it), up to START_TIMEOUT_MS, and retries on another random
+// port if the start fails (exit, e.g. EADDRINUSE, or timeout).
+const START_TIMEOUT_MS = 30000
+const START_ATTEMPTS = 3
+
+async function healthy(url) {
+  try {
+    const res = await fetch(`${url}/health`, { signal: AbortSignal.timeout(2000) })
+    return res.ok && (await res.json()).status === 'ok'
+  } catch {
+    return false
+  }
+}
+
+async function startOnce(port, extraEnv) {
+  const url = `http://localhost:${port}`
   const env = { ...process.env, PORT: String(port), NODE_ENV: 'test', DEV_TOOLS: '', ...extraEnv }
   const proc = spawn(process.execPath, ['server.js'], { cwd: REPO, env, stdio: ['ignore', 'pipe', 'pipe'] })
   let log = ''
+  let exitCode = null
   proc.stdout.on('data', d => { log += d }); proc.stderr.on('data', d => { log += d })
-  await new Promise((res, rej) => {
-    const t = setTimeout(() => rej(new Error('server start timeout')), 8000)
-    proc.stdout.on('data', d => { if (String(d).includes('running on port')) { clearTimeout(t); res() } })
-    proc.on('exit', c => rej(new Error('server exited ' + c + log)))
-  })
-  return { url: `http://localhost:${port}`, proc, log: () => log, alive: () => proc.exitCode === null }
+  proc.on('exit', c => { exitCode = c ?? 'signal' })
+  const deadline = Date.now() + START_TIMEOUT_MS
+  while (Date.now() < deadline) {
+    if (exitCode !== null) throw new Error(`server exited ${exitCode}: ${log.trim()}`)
+    if (log.includes('running on port') && await healthy(url)) {
+      return { url, proc, log: () => log, alive: () => proc.exitCode === null && proc.signalCode === null }
+    }
+    await new Promise(r => setTimeout(r, 100))
+  }
+  proc.kill()
+  throw new Error(`server start timeout after ${START_TIMEOUT_MS / 1000} s (no /health): ${log.trim()}`)
+}
+
+export async function startServer(extraEnv = {}) {
+  let lastError
+  for (let attempt = 1; attempt <= START_ATTEMPTS; attempt++) {
+    const port = 43000 + Math.floor(Math.random() * 1000)
+    try {
+      return await startOnce(port, extraEnv)
+    } catch (err) {
+      lastError = err
+      console.error(`server start on port ${port} failed (attempt ${attempt}/${START_ATTEMPTS}): ${err.message.split('\n')[0]}`)
+    }
+  }
+  throw lastError
 }
 
 export const sleep = ms => new Promise(r => setTimeout(r, ms))
