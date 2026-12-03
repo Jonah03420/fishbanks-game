@@ -1,3 +1,4 @@
+import { signed, cost } from '../../lib/format'
 import { GAME_CONFIG } from '../../game/fishLogic'
 import { catchPerShip } from '../../game/stockSignal'
 import TableScroll from './TableScroll'
@@ -27,7 +28,7 @@ export function ZoneStats({ params, fishDichte, fishPct, ownRoundSummary }) {
     const pCls      = v => hidden ? 'text-blue-200' : v >= 0 ? 'text-green-200' : 'text-red-200'
     const fmt       = v => hidden ? HIDDEN : v.toFixed(1)
     const eur       = v => hidden ? HIDDEN : `${v.toFixed(1)}\u00a0€`
-    const signedEur = v => hidden ? HIDDEN : `${v >= 0 ? '+' : ''}${v.toFixed(1)}\u00a0€`
+    const signedEur = v => hidden ? HIDDEN : signed(v, '€', 1)
     const rows = [
         { label: 'Catch/Ship',   h: '0',             c: fmt(cCatch),      d: fmt(dCatch) },
         { label: 'Fish Price',   h: `${fishPrice}\u00a0€`, c: `${fishPrice}\u00a0€`,  d: `${fishPrice}\u00a0€` },
@@ -59,7 +60,7 @@ export function ZoneStats({ params, fishDichte, fishPct, ownRoundSummary }) {
                     ))}
                     <TableRow className="border-t border-white/10 font-bold hover:bg-transparent">
                         <TableHead scope="row" className="h-5 px-1 py-0 font-bold text-blue-200">Profit/Ship</TableHead>
-                        <TableCell className={`px-1 py-0 leading-5 ${NUM} ${pCls(hProfit)}`}>−{hCost}&nbsp;€</TableCell>
+                        <TableCell className={`px-1 py-0 leading-5 ${NUM} ${pCls(hProfit)}`}>{cost(hCost, '€')}</TableCell>
                         <TableCell className={`px-1 py-0 leading-5 ${NUM} ${pCls(cProfit)}`}>{signedEur(cProfit)}</TableCell>
                         <TableCell className={`px-1 py-0 leading-5 ${NUM} ${pCls(dProfit)}`}>{signedEur(dProfit)}</TableCell>
                     </TableRow>
@@ -98,8 +99,8 @@ export function ExpectedRound({ params, fishDichte, harbor, coastal, deepSea }) 
             <div className="text-xs font-bold text-blue-200 mb-1.5">Expected This Round</div>
             <div className="grid grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))] gap-x-3 text-xs leading-relaxed mb-2">
                 <div className="text-blue-200">Catch: {hidden ? <span className="text-blue-200">{HIDDEN}</span> : <span className="text-white font-bold">~{expCatch}</span>}</div>
-                <div className="text-blue-200">Revenue: {hidden ? <span className="text-blue-200">{HIDDEN}</span> : <span className="text-green-200">+{expRev.toLocaleString()}&nbsp;€</span>}</div>
-                <div className="text-blue-200">Op costs: <span className="text-red-200">−{expOp.toLocaleString()}&nbsp;€</span></div>
+                <div className="text-blue-200">Revenue: {hidden ? <span className="text-blue-200">{HIDDEN}</span> : <span className="text-green-200">{signed(expRev, '€')}</span>}</div>
+                <div className="text-blue-200">Op costs: <span className="text-red-200">{cost(expOp, '€')}</span></div>
             </div>
             {hidden ? (
                 <div className="flex items-center justify-between rounded-lg px-2.5 py-1.5 bg-white/5 border border-white/10">
@@ -110,7 +111,7 @@ export function ExpectedRound({ params, fishDichte, harbor, coastal, deepSea }) 
             <div className={`flex items-center justify-between rounded-lg px-2.5 py-1.5 ${expNet >= 0 ? 'bg-green-500/15 border border-green-400/20' : 'bg-red-500/15 border border-red-400/20'}`}>
                 <span className="text-xs font-bold text-blue-100">Net income</span>
                 <span className={`font-bold text-base ${expNet >= 0 ? 'text-green-200' : 'text-red-200'}`}>
-                    {expNet >= 0 ? '+' : ''}{expNet.toLocaleString()}&nbsp;€
+                    {signed(expNet, '€')}
                 </span>
             </div>
             )}

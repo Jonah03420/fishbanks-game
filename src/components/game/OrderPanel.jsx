@@ -1,3 +1,5 @@
+import { cost } from '../../lib/format'
+
 // Order New Ships (shipyard): 0 … maxShipOrder, disabled in the final round
 export default function OrderPanel({ isFinalRound, newShipPrice, maxShipOrder, safeShipsOrdered, bankBalance, onSelect }) {
     return (
@@ -32,7 +34,7 @@ export default function OrderPanel({ isFinalRound, newShipPrice, maxShipOrder, s
                             )
                         })}
                         {safeShipsOrdered > 0 && (
-                            <span className={`text-xs ml-0.5 ${safeShipsOrdered * newShipPrice > (bankBalance ?? 0) ? 'text-orange-200' : 'text-blue-200'}`}>−{(safeShipsOrdered * newShipPrice).toLocaleString()}&nbsp;€</span>
+                            <span className={`text-xs ml-0.5 ${safeShipsOrdered * newShipPrice > (bankBalance ?? 0) ? 'text-orange-200' : 'text-blue-200'}`}>{cost(safeShipsOrdered * newShipPrice, '€')}</span>
                         )}
                     </div>
                 )}

@@ -3,7 +3,6 @@ import { rsKey } from '../../game/rules'
 import { teamChartColor } from '../../game/teamColors'
 import TeamDot from '../TeamDot'
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { CHART_MARGIN, GRID_STROKE, AXIS_TICK, LEGEND_STYLE, legendText, roundFromPayload, compactTick, eur } from './chartTheme'
 
 // Revenue / costs / profit are not team series: they keep their own colours
@@ -14,14 +13,14 @@ const INCOME_CONFIG = {
     NetProfit: { label: 'Net Profit', color: '#3b82f6' },
 }
 
-// Income & Expenses per Year of one selected team (team chooser above the chart:
-// a single-choice toggle group). selectableSlots: teams whose data is visible
-// (null = all teams).
-export function IncomeChart({ gameState, selectableSlots = null, selectedTeamForIncome: selected, onSelectTeam }) {
-    // A team whose data is hidden can't be the selected one
-    const selectedTeamForIncome = selectableSlots && !selectableSlots.includes(selected) ? selectableSlots[0] : selected
+// Income & Expenses per Year of the team chosen in the Reports tab (team
+// chooser above it, ReportsTab.jsx). selected = 'all': the net profit
+// (revenue − op costs) of every visible team per year, one bar per team in
+// its team colour. slots: teams whose data is visible.
+export function IncomeChart({ gameState, selected, slots }) {
+    if (selected === 'all') return <NetProfitAllChart gameState={gameState} slots={slots} />
     const incomeData = gameState.verlauf.map(v => {
-        const rs = v[rsKey(selectedTeamForIncome)]
+        const rs = v[rsKey(selected)]
         return {
             runde: v.runde,
             Revenue: rs?.fishRevenue ?? 0,
@@ -29,30 +28,13 @@ export function IncomeChart({ gameState, selectableSlots = null, selectedTeamFor
             'Net Profit': (rs?.fishRevenue ?? 0) - (rs?.opCosts ?? 0),
         }
     })
+    const team = gameState.teams[selected]
     return (
         <div className="bg-white/10 rounded-xl p-3">
-            <div className="flex flex-wrap justify-between items-center gap-2 mb-2">
-                <h3 className="font-bold text-sm">Income & Expenses per Year</h3>
-                <ToggleGroup
-                    type="single"
-                    spacing={1}
-                    value={String(selectedTeamForIncome)}
-                    onValueChange={v => { if (v !== '') onSelectTeam(Number(v)) }}
-                    aria-label="Team shown in the income chart"
-                    className="flex-wrap"
-                >
-                    {gameState.teams.map((t, slot) => (selectableSlots && !selectableSlots.includes(slot)) ? null : (
-                        <ToggleGroupItem
-                            key={slot}
-                            value={String(slot)}
-                            className="h-auto min-w-0 gap-1 text-xs font-normal px-2 py-1 max-sm:min-h-11 rounded bg-white/5 text-blue-200 hover:bg-white/15 hover:text-white data-[state=on]:bg-white/15 data-[state=on]:text-white"
-                        >
-                            <TeamDot farbe={t.farbe} />
-                            <span>{t.name}</span>
-                        </ToggleGroupItem>
-                    ))}
-                </ToggleGroup>
-            </div>
+            <h3 className="font-bold text-sm mb-2 flex items-center gap-1.5">
+                Income & Expenses per Year
+                {team && <span className="font-normal text-blue-200 inline-flex items-center gap-1">· <TeamDot farbe={team.farbe} />{team.name}</span>}
+            </h3>
             <ChartContainer config={INCOME_CONFIG} className="aspect-auto h-[200px] w-full">
                 <BarChart data={incomeData} margin={CHART_MARGIN}>
                     <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} />
@@ -63,6 +45,35 @@ export function IncomeChart({ gameState, selectableSlots = null, selectedTeamFor
                     <Bar dataKey="Revenue" fill="#22c55e" radius={[2, 2, 0, 0]} />
                     <Bar dataKey="Op Costs" fill="#ef4444" radius={[2, 2, 0, 0]} />
                     <Bar dataKey="Net Profit" fill="#3b82f6" radius={[2, 2, 0, 0]} />
+                </BarChart>
+            </ChartContainer>
+        </div>
+    )
+}
+
+function NetProfitAllChart({ gameState, slots }) {
+    const data = gameState.verlauf.map(v => {
+        const entry = { runde: v.runde }
+        slots.forEach(slot => {
+            const rs = v[rsKey(slot)]
+            if (rs) entry[`t${slot}`] = (rs.fishRevenue ?? 0) - (rs.opCosts ?? 0)
+        })
+        return entry
+    })
+    const config = Object.fromEntries(slots.map(slot => [`t${slot}`, { label: gameState.teams[slot].name, color: teamChartColor(gameState.teams[slot].farbe) }]))
+    return (
+        <div className="bg-white/10 rounded-xl p-3">
+            <h3 className="font-bold text-sm mb-2">Net Profit per Year <span className="font-normal text-blue-200">· all teams</span></h3>
+            <ChartContainer config={config} className="aspect-auto h-[200px] w-full">
+                <BarChart data={data} margin={CHART_MARGIN}>
+                    <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} />
+                    <XAxis dataKey="runde" tick={AXIS_TICK} />
+                    <YAxis tick={AXIS_TICK} tickFormatter={compactTick} />
+                    <ChartTooltip content={<ChartTooltipContent labelFormatter={roundFromPayload} valueFormatter={eur} />} />
+                    <Legend wrapperStyle={LEGEND_STYLE} formatter={legendText} />
+                    {slots.map(slot => (
+                        <Bar key={slot} dataKey={`t${slot}`} name={gameState.teams[slot].name} fill={`var(--color-t${slot})`} radius={[2, 2, 0, 0]} />
+                    ))}
                 </BarChart>
             </ChartContainer>
         </div>

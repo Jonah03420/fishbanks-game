@@ -2,6 +2,7 @@
 import { describe, it, expect } from 'vitest'
 import { shipCount, shipsLabel, lotPrice, lotLabel } from '../src/game/listingFormat.js'
 import { compactTick } from '../src/components/game/chartTheme.js'
+import { signed, cost } from '../src/lib/format.js'
 
 const N = '\u00a0' // no-break space between number and unit
 
@@ -30,5 +31,24 @@ describe('compactTick (chart axes)', () => {
   it('negative values and thousands', () => {
     expect(compactTick(-1500)).toBe('−1.5k')
     expect(compactTick(12000)).toBe('12k')
+  })
+})
+
+describe('signed / cost (zero without sign)', () => {
+  it('sign only for non-zero values', () => {
+    expect(signed(1234, '€')).toBe(`+${(1234).toLocaleString()}${N}€`)
+    expect(signed(-1234, '€')).toBe(`−${(1234).toLocaleString()}${N}€`)
+    expect(signed(0, '€')).toBe(`0${N}€`)
+    expect(signed(-0, '€')).toBe(`0${N}€`)
+    expect(signed(5)).toBe('+5')
+  })
+  it('values that round to zero have no sign', () => {
+    expect(signed(-0.04, '€', 1)).toBe(`0.0${N}€`)
+    expect(signed(0.04, '€', 1)).toBe(`0.0${N}€`)
+    expect(signed(62.56, '€', 1)).toBe(`+62.6${N}€`)
+  })
+  it('costs: minus for amounts, plain zero', () => {
+    expect(cost(750, '€')).toBe(`−750${N}€`)
+    expect(cost(0, '€')).toBe(`0${N}€`)
   })
 })

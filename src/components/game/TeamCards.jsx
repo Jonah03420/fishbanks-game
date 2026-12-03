@@ -6,6 +6,7 @@ import InfoTip from '../InfoTip'
 import { ChevronRight } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
+import { signed } from '../../lib/format'
 
 // Shows a euro amount (rolling number), or "hidden" when the server withheld
 // it (null: another team's balance / net worth in the 'Original' mode)
@@ -91,7 +92,7 @@ export default function TeamCards({ teams, activeSlot, marketShipPrice, runde })
                             <div className="text-xs border-t border-white/10 pt-0.5 mt-0.5 text-blue-200">
                                 Rnd {runde - 1}: {rs.fang}&nbsp;fish ·{' '}
                                 <span className={lastNetIncome >= 0 ? 'text-green-200' : 'text-red-200'}>
-                                    {lastNetIncome >= 0 ? '+' : ''}{lastNetIncome.toLocaleString()}&nbsp;€
+                                    {signed(lastNetIncome, '€')}
                                 </span>
                             </div>
                         )}

@@ -143,6 +143,11 @@ async function measure(page, screen, { touch = true, extra } = {}) {
       const msg = await extra(page, w)
       if (msg) fail(screen, w, msg)
     }
+    if (w === 1366) {
+      // zero is shown without a sign: no "+0 €", "−0 €", "-0", "+0.0 €"
+      const zeros = await page.evaluate(() => (document.body.innerText.match(/(?<![\w.,])[+−-]0(?:[.,]0+)?(?![.,]?\d)/g) || []))
+      if (zeros.length) fail(screen, w, `signed zero shown: ${[...new Set(zeros)].join(', ')}`)
+    }
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${screen}-${w}.png`), fullPage: true })
   }
   console.log(`checked  ${screen}`)
@@ -366,6 +371,12 @@ try {
     await page.getByRole('button', { name: /^Other teams/ }).click() // still clickable; closes the list again
     await page.getByRole('tab', { name: 'Reports', exact: true }).click()
     await measure(page, `reports${sfx}`)
+    const allTeams = page.getByRole('radio', { name: 'All teams' }) // team chooser (not in the hidden-stock mode)
+    if (await allTeams.count()) {
+      await allTeams.click()
+      await page.getByText('Net Profit per Year').waitFor()
+      await measure(page, `reports-all${sfx}`)
+    }
     await page.getByRole('tab', { name: 'Market', exact: true }).click()
     await measure(page, `market${sfx}`)
     await page.getByRole('tab', { name: 'Dashboard', exact: true }).click()

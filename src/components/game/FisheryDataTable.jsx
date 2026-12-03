@@ -13,6 +13,7 @@ import {
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import NoData from '../NoData'
 import { fisheryColumns, fisheryRows, fisheryCsv, fisheryCsvFilename } from '../../lib/fisheryData'
+import { signed } from '../../lib/format'
 
 // Reports → Fishery Data: raw data per round as a TanStack data table.
 // Sort per column (click the header), column visibility menu (on < 768 px
@@ -33,12 +34,15 @@ const CELL = {
     stock: r => fmt(r.stock),
     totalCatch: r => (r.isStart ? '—' : <span className="text-red-200">{fmt(r.totalCatch)}</span>),
     growth: r => (r.isStart || r.growth == null ? '—'
-        : <span className={r.growth >= 0 ? 'text-green-200' : 'text-red-200'}>{r.growth >= 0 ? '+' : ''}{r.growth.toLocaleString()}</span>),
+        : <span className={r.growth >= 0 ? 'text-green-200' : 'text-red-200'}>{signed(r.growth)}</span>),
     shipPrice: r => (r.shipPrice == null ? '—' : `${r.shipPrice.toLocaleString()}\u00a0€`),
     ownCatch: r => fmt(r.ownCatch),
     ownPerShip: r => (r.ownPerShip == null ? '—' : r.ownPerShip.toFixed(2)),
 }
-const STICKY = 'sticky left-0 z-10 bg-blue-900 shadow-[inset_-1px_0_0_0_rgb(255_255_255/0.12)]'
+// Round column: kept quiet (small, normal weight, narrow, no fill or divider
+// line) so the data columns stand out; on phones it sticks when the table
+// scrolls sideways, there with an opaque fill so the columns slide under it
+const STICKY = 'max-sm:sticky max-sm:left-0 max-sm:z-10 max-sm:bg-blue-900 w-0'
 
 function downloadCsv(text, filename) {
     const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }))
@@ -135,12 +139,12 @@ export default function FisheryDataTable({ gameState, activeSlot, roomCode, hidd
                                         <TableHead
                                             key={header.id}
                                             aria-sort={sorted === 'asc' ? 'ascending' : sorted === 'desc' ? 'descending' : 'none'}
-                                            className={`h-auto p-0 text-blue-200 ${first ? `${STICKY} text-left` : 'text-right'}`}
+                                            className={`h-auto p-0 text-blue-200 ${first ? `${STICKY} text-left text-xs` : 'text-right'}`}
                                         >
                                             <button
                                                 type="button"
                                                 onClick={header.column.getToggleSortingHandler()}
-                                                className={`inline-flex w-full items-center gap-1 px-2 py-1.5 max-sm:min-h-11 font-medium hover:text-white focus-visible:outline-2 focus-visible:outline-cyan-300 rounded ${first ? 'justify-start' : 'justify-end'}`}
+                                                className={`inline-flex w-full items-center gap-1 px-2 py-1.5 max-sm:min-h-11 ${first ? 'font-normal' : 'font-medium'} hover:text-white focus-visible:outline-2 focus-visible:outline-cyan-300 rounded ${first ? 'justify-start' : 'justify-end'}`}
                                             >
                                                 {header.column.columnDef.header}
                                                 <Icon aria-hidden="true" className={`size-3 ${sorted ? 'text-white' : 'opacity-60'}`} />
@@ -157,7 +161,7 @@ export default function FisheryDataTable({ gameState, activeSlot, roomCode, hidd
                                 {row.getVisibleCells().map(cell => (
                                     <TableCell
                                         key={cell.id}
-                                        className={`px-2 py-1 tabular-nums ${cell.column.id === 'runde' ? `${STICKY} text-blue-200` : 'text-right'}`}
+                                        className={`px-2 py-1 tabular-nums ${cell.column.id === 'runde' ? `${STICKY} text-xs text-blue-200` : 'text-right'}`}
                                     >
                                         <table.FlexRender cell={cell} />
                                     </TableCell>
