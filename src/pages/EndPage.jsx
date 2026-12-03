@@ -11,6 +11,7 @@ import { impliedStock } from '../game/stockSignal'
 import { legendText, roundFromPayload, TICK_KEEP, niceTicks, axisNumber } from '../components/game/chartTheme'
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart'
 import { sustainabilityScore as scoreOf, sustainabilityBand, BAND_LABEL } from '../game/sustainability'
+import { reflection, COMMONS_LABEL } from '../game/reflection'
 import TableScroll from '../components/game/TableScroll'
 import NoData from '../components/NoData'
 import { Card } from '@/components/ui/card'
@@ -129,7 +130,26 @@ function HiddenStockDebrief({ verlauf, teams, maxFisch }) {
     )
 }
 
-function EndPage({ gameState, onRestart }) {
+// Learning Reflection: one card per learning objective of the paper (3.1),
+// each with one sentence from this game's data (src/game/reflection.js)
+const COMMONS_BG = {
+    collapsed: 'bg-red-500/20', recovering: 'bg-orange-500/20', sustainable: 'bg-green-500/20',
+    atRisk: 'bg-yellow-500/20', unsustainable: 'bg-orange-500/20',
+}
+function ReflectionItem({ n, title, source, status, className = 'bg-white/10', children }) {
+    return (
+        <div data-reflection={n} className={`${className} rounded-xl p-3`}>
+            <div className="flex flex-wrap items-baseline gap-x-2 mb-1">
+                <h3 className="font-bold text-sm">{n}. {title}</h3>
+                <span className="text-xs text-blue-100">({source})</span>
+                {status && <span className="ml-auto text-xs font-bold text-white">{status}</span>}
+            </div>
+            <p className="text-xs text-blue-100">{children}</p>
+        </div>
+    )
+}
+
+function EndPage({ gameState, mySlotIndex = null, onRestart }) {
     // 'Original (hidden stock)' game: the stock was hidden until now
     const stockWasHidden = gameState.params?.infoMode === 'hidden'
     // Teams carry their slot index: identity is the slot, never the name
@@ -166,7 +186,9 @@ function EndPage({ gameState, onRestart }) {
     }))
 
     const sortedTeams = [...teams].sort((a, b) => b.netWorth - a.netWorth)
-    const spielerTeam = teams[gameState.playerIndex ?? 0]
+    const ownSlot = mySlotIndex ?? gameState.playerIndex ?? null
+    const spielerTeam = teams[ownSlot ?? 0]
+    const reflect = reflection(gameState, ownSlot)
     // Same rank as in the leaderboard below (ties share a rank)
     const spielerRang = rankOf(spielerTeam, teams)
     // Confetti only on a winning team's own screen (playerIndex = this screen's team)
@@ -216,7 +238,6 @@ function EndPage({ gameState, onRestart }) {
         sustainable: '[&>[data-slot=progress-indicator]]:bg-[#22c55e]', atRisk: '[&>[data-slot=progress-indicator]]:bg-[#f59e0b]',
         unsustainable: '[&>[data-slot=progress-indicator]]:bg-[#f97316]', collapsed: '[&>[data-slot=progress-indicator]]:bg-[#ef4444]',
     }[band]
-    const startFisch = gameState.params?.startingFishStock ?? GAME_CONFIG.startFischbestand
 
     return (
         // Phones: one column; tablets: two; desktop: three (max 1440 px, centered)
@@ -500,60 +521,24 @@ function EndPage({ gameState, onRestart }) {
 
                     <Panel className="flex-1 data-[size=flush]:bg-white/10 rounded-xl p-4 flex flex-col">
                         <h2 className="flex-none font-bold text-sm mb-3">Learning Reflection</h2>
+                        {!reflect ? (
+                            <NoData>No round was completed, so there is nothing to reflect on yet.</NoData>
+                        ) : (
                         <div className="flex-1 space-y-2">
-                            {kollabiert && (
-                                <div className="bg-red-500/20 rounded-xl p-3">
-                                    <div className="font-bold text-sm mb-1">Tragedy of the Commons</div>
-                                    <p className="text-xs text-blue-100">
-                                        Each team acted rationally for itself – but together the resource was destroyed.
-                                        This is exactly what Garrett Hardin described in 1968.
-                                    </p>
-                                </div>
+                            <ReflectionItem n={1} title="Delays" source="Sterman, 1989">{reflect.delays}</ReflectionItem>
+                            <ReflectionItem
+                                n={2} title="Tragedy of the commons" source="Hardin, 1968"
+                                status={COMMONS_LABEL[reflect.commonsBand]}
+                                className={COMMONS_BG[reflect.commonsBand]}
+                            >{reflect.commons}</ReflectionItem>
+                            <ReflectionItem n={3} title="Cooperation & rules" source="Ostrom, 1999">{reflect.cooperation}</ReflectionItem>
+                            {reflect.own && (
+                                <ReflectionItem n={4} title="Your own decisions" source="Kolb, 1984">
+                                    {reflect.own} What would you change next time?
+                                </ReflectionItem>
                             )}
-                            {!kollabiert && kollapsRunde != null && (
-                                <div className="bg-orange-500/20 rounded-xl p-3">
-                                    <div className="font-bold text-sm mb-1">Collapsed, Then Recovering</div>
-                                    <p className="text-xs text-blue-100">
-                                        The stock fell below 1 % of capacity in round {kollapsRunde} and only grew back slowly.
-                                        A depleted fishery needs many years to recover, even with little fishing.
-                                    </p>
-                                </div>
-                            )}
-                            {/* No collapse: the card follows the sustainability score */}
-                            {!kollabiert && kollapsRunde == null && band === 'sustainable' && (
-                                <div className="bg-green-500/20 rounded-xl p-3">
-                                    <div className="font-bold text-sm mb-1">Sustainably Managed</div>
-                                    <p className="text-xs text-blue-100">
-                                        The fish stock was preserved. Coordination and restraint prevent collapse.
-                                    </p>
-                                </div>
-                            )}
-                            {!kollabiert && kollapsRunde == null && band !== 'sustainable' && (
-                                <div className={`${band === 'atRisk' ? 'bg-yellow-500/20' : 'bg-orange-500/20'} rounded-xl p-3`}>
-                                    <div className="font-bold text-sm mb-1">{band === 'atRisk' ? 'Stock at Risk' : 'Overfished'}</div>
-                                    <p className="text-xs text-blue-100">
-                                        The stock did not collapse, but it ended at only {sustainabilityScore}% of its capacity
-                                        (score: {BAND_LABEL[band]}).
-                                        {gameState.fischbestand < startFisch && ' Together the teams caught more fish than grew back.'}
-                                        {' '}Less fishing would have left more fish to regrow.
-                                    </p>
-                                </div>
-                            )}
-                            <div className="bg-white/10 rounded-xl p-3">
-                                <div className="font-bold text-sm mb-1">Elinor Ostrom (1999)</div>
-                                <p className="text-xs text-blue-100">
-                                    Nobel laureate: communities can prevent collapse through local governance rules –
-                                    without privatization or state control.
-                                </p>
-                            </div>
-                            <div className="bg-white/10 rounded-xl p-3">
-                                <div className="font-bold text-sm mb-1">Feedback Delay</div>
-                                <p className="text-xs text-blue-100">
-                                    The true fish stock was never fully visible. Only declining catches
-                                    signaled the problem – often too late.
-                                </p>
-                            </div>
                         </div>
+                        )}
                     </Panel>
 
                     <div className="flex-none">

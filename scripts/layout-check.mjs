@@ -460,6 +460,9 @@ try {
     await clickText(page, 'DEV: fast-forward')
     await page.getByRole('button', { name: 'Play Again' }).waitFor({ timeout: 20000 })
     await measure(page, `end${sfx}`)
+    // Learning Reflection: the paper's four learning objectives, one sentence each
+    const reflectCards = await page.locator('[data-reflection]').count()
+    if (reflectCards !== 4) fail(`end${sfx}`, 1920, `${reflectCards} learning reflection cards (expected 4)`)
     // reload of the end screen: the results come back (server keeps ended rooms 30 min)
     await page.reload()
     try {
