@@ -45,10 +45,15 @@ function FishLogo({ className }) {
 // onPrefetchLobby: fetch the lobby chunk early (hover / focus of Create, Join)
 function StartPage({ connected, onCreateGame, onJoinGame, onOpenAdmin, onPrefetchLobby }) {
   return (
-    // Phone/tablet: one column (title, actions, features); desktop (lg): branding
-    // + features on the left, actions in a card on the right; both columns
-    // centred together (no empty gap between them on wide screens).
-    <div className="relative w-full min-h-dvh text-white bg-gradient-to-br from-blue-900 to-blue-950 overflow-hidden grid grid-cols-1 lg:grid-cols-[minmax(0,38rem)_24rem] lg:grid-rows-[auto_auto] lg:content-center lg:justify-center lg:gap-x-10 xl:gap-x-20 lg:px-10 lg:py-8">
+    // Phone/tablet: one column (fish, title, actions, features); desktop (lg):
+    // fish, title and features + stats on the left, actions in a card on the
+    // right; both columns centred together (no empty gap between them on wide
+    // screens). Desktop grid rows: 1 fish (decoration, left only), 2 title,
+    // 3 features + stats; the card spans rows 2–3, so its top lines up with
+    // the title's top and its bottom with the stats table's bottom (title at
+    // the top of its row, features at the bottom of theirs, card stretched).
+    // Bottom padding ≥ the wave's height (h-20), so the wave never covers content.
+    <div className="relative w-full min-h-dvh text-white bg-gradient-to-br from-blue-900 to-blue-950 overflow-hidden grid grid-cols-1 lg:grid-cols-[minmax(0,38rem)_24rem] lg:grid-rows-[auto_auto_auto] lg:content-center lg:justify-center lg:gap-x-10 xl:gap-x-20 lg:px-10 lg:pt-8 lg:pb-24 lg-short:pt-4 lg-short:pb-[5.5rem]">
 
       {/* Background decoration */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
@@ -71,7 +76,7 @@ function StartPage({ connected, onCreateGame, onJoinGame, onOpenAdmin, onPrefetc
         </div>
 
         {/* Animated waves at bottom */}
-        <div className="absolute bottom-0 left-0 right-0 h-20 overflow-hidden pointer-events-none">
+        <div data-start-wave className="absolute bottom-0 left-0 right-0 h-20 overflow-hidden pointer-events-none">
           <svg viewBox="0 0 2400 80" preserveAspectRatio="none" className="w-[200%] h-full wave-shift" style={{opacity:0.24}}>
             <path d="M0,40 C200,70 400,10 600,40 C800,70 1000,10 1200,40 C1400,70 1600,10 1800,40 C2000,70 2200,10 2400,40 L2400,80 L0,80 Z" fill="#7dd3fc"/>
           </svg>
@@ -83,15 +88,15 @@ function StartPage({ connected, onCreateGame, onJoinGame, onOpenAdmin, onPrefetc
         </div>
       </div>
 
-      {/* Branding */}
-      <div className="relative px-5 sm:px-10 lg:px-0 pt-10 pb-6 lg:pt-4">
+      {/* Branding: fish (row 1) */}
+      <div className="relative px-5 sm:px-10 lg:px-0 pt-10 lg:pt-4 lg-short:pt-0 lg:col-start-1 lg:row-start-1">
         {/* Fish + hook as one group sized by the fish: every hook position is a
             % of the fish box, so it scales and moves with the fish at every
             width. Fish viewBox 160×100, mouth ≈ (144, 52); the hook uses the
             same units (hook box 24×40 = 15 % × 40 % of the fish), its tip
             (3, 26) sits at (160, 52) = 10 % of the fish width in front of the
             mouth, level with it. */}
-        <div className="relative w-28 sm:w-40 mb-4 sm:mb-6 fish-bob">
+        <div className="relative w-28 sm:w-40 lg-short:w-24 mb-4 sm:mb-6 lg-short:mb-3 fish-bob">
           <FishLogo className="block w-full h-auto float-fish" />
           <div aria-hidden="true" className="absolute pointer-events-none" style={{ left: '98.125%', top: '26%', width: '15%' }}>
             <div className="relative hook-bob">
@@ -119,15 +124,20 @@ function StartPage({ connected, onCreateGame, onJoinGame, onOpenAdmin, onPrefetc
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Branding: title (row 2, top edge = the card's top edge) */}
+      <div className="relative px-5 sm:px-10 lg:px-0 pb-6 lg:pb-0 lg:col-start-1 lg:row-start-2 lg:self-start">
         {/* one line from 1024 px up */}
-        <h1 className="text-4xl sm:text-5xl xl:text-6xl font-bold mb-4 leading-tight lg:whitespace-nowrap">Fish Banks<br className="lg:hidden" /><span className="max-lg:hidden"> </span>Game</h1>
+        <h1 data-start-title className="text-4xl sm:text-5xl xl:text-6xl font-bold mb-4 lg-short:mb-2 leading-tight lg:whitespace-nowrap">Fish Banks<br className="lg:hidden" /><span className="max-lg:hidden"> </span>Game</h1>
         <p className="text-blue-200 text-lg sm:text-xl max-w-md">
           A shared ocean. Competing teams. Will anyone fish sustainably?
         </p>
       </div>
 
-      {/* Feature highlights (below the actions on phones) */}
-      <div className="relative order-last lg:order-none lg:col-start-1 lg:row-start-2 px-5 sm:px-10 lg:px-0 pt-8 pb-12 lg:pt-4 lg:pb-4">
+      {/* Feature highlights (below the actions on phones); row 3, bottom edge
+          (stats table) = the card's bottom edge */}
+      <div className="relative order-last lg:order-none lg:col-start-1 lg:row-start-3 lg:self-end px-5 sm:px-10 lg:px-0 pt-8 pb-12 lg:pt-6 lg-short:pt-4 lg:pb-0">
         <div className="grid grid-cols-2 gap-3 max-w-lg lg:max-w-none">
           {FEATURES.map(({ Icon, title, text }) => (
             <Card key={title} size="sm" className="bg-white/10 ring-white/5 gap-1">
@@ -143,7 +153,7 @@ function StartPage({ connected, onCreateGame, onJoinGame, onOpenAdmin, onPrefetc
         </div>
 
         {/* Stats — unified strip with internal dividers; the number is the key information */}
-        <dl className="grid grid-cols-3 max-w-lg lg:max-w-none mt-3 rounded-xl overflow-hidden border border-white/10 bg-white/[0.04] text-muted-foreground">
+        <dl data-start-stats className="grid grid-cols-3 max-w-lg lg:max-w-none mt-3 rounded-xl overflow-hidden border border-white/10 bg-white/[0.04] text-muted-foreground">
           {[
             { value: shipCount(GAME_CONFIG.initialBoote),                                          label: 'Starting fleet' },
             { value: `${GAME_CONFIG.startGuthaben.toLocaleString()}\u00a0€`,                            label: 'Starting balance' },
@@ -161,10 +171,12 @@ function StartPage({ connected, onCreateGame, onJoinGame, onOpenAdmin, onPrefetc
       </div>
 
       {/* Right panel — action */}
-      <div className="relative flex flex-col justify-center px-5 sm:px-10 lg:px-8 py-8 bg-blue-950/60 border-y lg:border lg:rounded-2xl lg:shadow-2xl border-white/10 lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:self-center">
-        <div className="w-full max-w-lg lg:max-w-none">
+      {/* Desktop: rows 2–3 (title top to stats bottom); Instructor Settings and
+          the server status at the bottom (mt-auto), no gap in the middle */}
+      <div data-start-box className="relative flex flex-col justify-center lg:justify-start px-5 sm:px-10 lg:px-8 py-8 lg-short:py-6 bg-blue-950/60 border-y lg:border lg:rounded-2xl lg:shadow-2xl border-white/10 lg:col-start-2 lg:row-start-2 lg:row-span-2 lg:self-stretch">
+        <div className="w-full max-w-lg lg:max-w-none lg:flex-1 lg:flex lg:flex-col">
         <h2 className="text-2xl font-bold mb-2">Start Game</h2>
-        <p className="text-muted-foreground text-sm mb-6">Host a session or join with a room code.</p>
+        <p className="text-muted-foreground text-sm mb-6 lg-short:mb-4">Host a session or join with a room code.</p>
 
         <div className="flex flex-col gap-4">
           <Button
@@ -195,7 +207,7 @@ function StartPage({ connected, onCreateGame, onJoinGame, onOpenAdmin, onPrefetc
           </Button>
         </div>
 
-        <Card size="sm" className="mt-8 bg-white/5 ring-0 text-muted-foreground">
+        <Card size="sm" className="mt-8 lg:mt-6 lg-short:mt-4 bg-white/5 ring-0 text-muted-foreground">
           <CardHeader>
             <CardTitle className="text-label">How it works</CardTitle>
           </CardHeader>
@@ -209,7 +221,7 @@ function StartPage({ connected, onCreateGame, onJoinGame, onOpenAdmin, onPrefetc
           </CardContent>
         </Card>
 
-        <div className="mt-4 flex flex-col gap-1">
+        <div className="mt-4 lg:mt-auto lg:pt-4 lg-short:pt-2 flex flex-col gap-1">
           <Button
             variant="ghost"
             onClick={onOpenAdmin}

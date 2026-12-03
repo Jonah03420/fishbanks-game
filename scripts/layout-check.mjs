@@ -248,6 +248,40 @@ function contrastCheck() {
   return out
 }
 
+// Start page, desktop (>= 1024 px): the "Start Game" card spans from the top
+// of the title to the bottom of the stats table (±4 px); on short desktop
+// screens (1366×768, 1440×900) the page fits without vertical scrolling and
+// no content reaches into the bottom wave.
+const ALIGN_SIZES = [[1024, 768], [1366, 768], [1920, 1080], [2560, 1440]]
+const FIT_SIZES = [[1366, 768], [1440, 900]]
+async function startAlignCheck(page) {
+  if (ONLY && !ONLY.some(o => 'start'.startsWith(o))) return
+  const rect = sel => page.locator(sel).first().evaluate(e => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom } })
+  for (const [w, h] of ALIGN_SIZES) {
+    await page.setViewportSize({ width: w, height: h })
+    await page.waitForTimeout(150)
+    checks++
+    const [box, title, stats] = await Promise.all(['[data-start-box]', '[data-start-title]', '[data-start-stats]'].map(rect))
+    if (Math.abs(box.top - title.top) > 4) fail('start-align', w, `card top ${Math.round(box.top)} vs title top ${Math.round(title.top)}`)
+    if (Math.abs(box.bottom - stats.bottom) > 4) fail('start-align', w, `card bottom ${Math.round(box.bottom)} vs stats bottom ${Math.round(stats.bottom)}`)
+  }
+  for (const [w, h] of FIT_SIZES) {
+    await page.setViewportSize({ width: w, height: h })
+    await page.waitForTimeout(150)
+    checks++
+    const r = await page.evaluate(() => {
+      const waveTop = document.querySelector('[data-start-wave]').getBoundingClientRect().top
+      const content = [...document.querySelectorAll('[data-start-box], [data-start-stats], [data-start-title]')]
+      return {
+        scroll: document.documentElement.scrollHeight, vh: window.innerHeight, waveTop,
+        lowest: Math.max(...content.map(e => e.getBoundingClientRect().bottom)),
+      }
+    })
+    if (r.scroll > r.vh) fail('start-fit', w, `${w}×${h}: page is ${r.scroll} px tall (scrolls)`)
+    if (r.lowest > r.waveTop) fail('start-fit', w, `${w}×${h}: content down to ${Math.round(r.lowest)} px, the wave starts at ${Math.round(r.waveTop)} px`)
+  }
+}
+
 // Start page: fish + hook. Animations paused; the mouth is at (144, 52) of
 // the fish's 160×100 viewBox. The hook tip must be 5–15 % of the fish width in
 // front of the mouth and level with it (±10 % of the fish height), the hook
@@ -434,6 +468,7 @@ try {
     if (mode === 'full') {
       await measure(page, 'start')
       await fishHookCheck(page)
+      await startAlignCheck(page)
       await clickText(page, 'Join Game')
       await measure(page, 'join')
       await clickText(page, '← Back')

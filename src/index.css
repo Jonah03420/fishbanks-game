@@ -5,6 +5,9 @@
 
 /* Dark only: <html class="dark"> (index.html), so every dark: style applies */
 @custom-variant dark (&:is(.dark *));
+/* Desktop screens that are not very tall (1366×768, 1440×900): the start page
+   tightens its vertical spacing there so it fits without scrolling */
+@custom-variant lg-short (@media (min-width: 64rem) and (max-height: 56.25rem));
 
 /* Native sizes, normal page scrolling (no fixed design width) */
 html, body {
