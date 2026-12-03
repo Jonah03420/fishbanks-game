@@ -3,6 +3,7 @@ import FishStockPanel from './FishStockPanel'
 import AllocationPanel from './AllocationPanel'
 import { ZoneStats, ExpectedRound } from './ZoneStats'
 import OrderPanel from './OrderPanel'
+import AgreementPanel from './AgreementPanel'
 import { shipCount } from '../../game/listingFormat'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -12,7 +13,7 @@ import { Progress } from '@/components/ui/progress'
 export default function DashboardTab({
     gameState, activeSlot, activeTeam, marketShipPrice, showFishStock, maxFisch, fishDichte, fishPct,
     draft, fleetSize, isFinalRound, maxShipOrder, newShipPrice,
-    waitingForServer, submittedCount, totalPlayers, onSubmit, ownOrder,
+    waitingForServer, submittedCount, totalPlayers, onSubmit, ownOrder, agreementActions,
 }) {
     return (
         <div className="p-2 sm:p-3 flex flex-col gap-2">
@@ -20,6 +21,11 @@ export default function DashboardTab({
             <TeamCards teams={gameState.teams} activeSlot={activeSlot} marketShipPrice={marketShipPrice} runde={gameState.runde} ownOrder={ownOrder} />
 
             <FishStockPanel fischbestand={gameState.fischbestand} maxFisch={maxFisch} fishDichte={fishDichte} fishPct={fishPct} showFishStock={showFishStock} verlauf={gameState.verlauf} activeSlot={activeSlot} />
+
+            {/* Non-binding fishing agreement (shown and monitored, never enforced) */}
+            {activeTeam && agreementActions && (
+                <AgreementPanel gameState={gameState} activeSlot={activeSlot} {...agreementActions} />
+            )}
 
             {/* Decision panel */}
             {waitingForServer ? (

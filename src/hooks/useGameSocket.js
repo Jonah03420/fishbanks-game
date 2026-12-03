@@ -67,7 +67,20 @@ export function useGameSocket({ socket, mySlotIndex, setGameState, initialFischb
             }))
         }
 
+        // Fishing agreements (src/game/agreement.js): a newer list replaces
+        // the old one; a refused request is shown to the sender
+        function onAgreementUpdated({ agreements, agreementRev }) {
+            setGameState(prev => ((prev.agreementRev ?? 0) > (agreementRev ?? 0) ? prev
+                : { ...prev, agreements: agreements || [], agreementRev }))
+        }
+
+        function onAgreementError({ message }) {
+            showAuctionToast({ id: `agreement-error-${Date.now()}`, type: 'outbid', msg: message || 'Not possible.' })
+        }
+
         socket.on('decision-received', onDecisionReceived)
+        socket.on('agreement-updated', onAgreementUpdated)
+        socket.on('agreement-error', onAgreementError)
         socket.on('round-complete', onRoundComplete)
         socket.on('game-ended', onGameEnded)
         socket.on('listings-updated', onListingsUpdated)
@@ -75,6 +88,8 @@ export function useGameSocket({ socket, mySlotIndex, setGameState, initialFischb
 
         return () => {
             socket.off('decision-received', onDecisionReceived)
+            socket.off('agreement-updated', onAgreementUpdated)
+            socket.off('agreement-error', onAgreementError)
             socket.off('round-complete', onRoundComplete)
             socket.off('game-ended', onGameEnded)
             socket.off('listings-updated', onListingsUpdated)

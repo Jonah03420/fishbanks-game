@@ -117,11 +117,20 @@ function GamePage({ gameState, setGameState, socket, connected = true, mySlotInd
             // ...and sales made meanwhile (the history only grows within a game)
             auctionHistory: (prev.auctionHistory?.length ?? 0) > (newState.auctionHistory?.length ?? 0)
                 ? prev.auctionHistory : newState.auctionHistory,
+            // ...and agreement changes (agreement-updated) that came in meanwhile
+            ...((prev.agreementRev ?? 0) > (newState.agreementRev ?? 0)
+                ? { agreements: prev.agreements, agreementRev: prev.agreementRev } : {}),
         }))
         setRundenErgebnis(null)
         setSubmittedOrder(0)
         draft.resetForNewRound(myTeamInNew)
         prevFischRef.current = newState.fischbestand
+    }
+
+    // Fishing agreement requests (server/handlers/agreement.js); the server
+    // answers with agreement-updated (all teams) or agreement-error (me)
+    const agreementActions = {
+        onPropose: limit => socket.emit('propose-agreement', { roomCode, limit }),
     }
 
     // null while the stock is hidden
@@ -222,6 +231,7 @@ function GamePage({ gameState, setGameState, socket, connected = true, mySlotInd
                         totalPlayers={totalPlayers}
                         onSubmit={handleSubmit}
                         ownOrder={waitingForServer ? submittedOrder : draft.safeShipsOrdered}
+                        agreementActions={agreementActions}
                     />
                 </TabsContent>
 

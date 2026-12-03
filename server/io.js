@@ -46,6 +46,14 @@ export function emitListings(room) {
   })
 }
 
+// Fishing agreements (src/game/agreement.js), each team its own view
+export function emitAgreements(room) {
+  emitToEachTeam(room, 'agreement-updated', slotIndex => {
+    const view = teamView(room.gameState, slotIndex)
+    return { agreements: view.agreements || [], agreementRev: view.agreementRev || 0 }
+  })
+}
+
 // Lobby / room info (contains the game state once a game is running)
 export function emitRoomUpdated(room) {
   emitToEachTeam(room, 'room-updated', slotIndex => ({ room: sanitizeRoom(room, slotIndex) }))

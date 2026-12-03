@@ -58,6 +58,10 @@ export function initGameState(room) {
     listingEvents: [],
     teams,
     verlauf: [],
+    // Non-binding fishing agreements (src/game/agreement.js): shown and
+    // monitored, never read by the round rules
+    agreements: [],
+    agreementRev: 0,
     params,
     ...(DEV_TOOLS ? { devTools: true } : {}), // client shows the dev button only then
   }

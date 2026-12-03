@@ -311,6 +311,54 @@ async function allocateAndConfirm(page, zone = 'Harbor') {
   await page.getByRole('button', { name: /^Confirm Round/ }).click()
 }
 
+// Fishing agreement (two human teams in one room): the host proposes, the
+// guest sees the proposal. Fresh contexts, so both close "How to play" first.
+async function openGame(mode) {
+  const hctx = await browser.newContext({ viewport: { width: 1366, height: 768 } })
+  const host = await hctx.newPage()
+  host.on('pageerror', e => fail('agreement', 0, `JS error (host): ${e.message}`))
+  await host.goto(server.url)
+  await host.getByText('Server online').waitFor()
+  await clickText(host, 'Create Game')
+  await host.getByRole('button', { name: 'Create Room' }).click()
+  await host.getByText('Game Settings').first().waitFor()
+  if (mode === 'hidden') await host.getByRole('radio', { name: 'Original (hidden stock)' }).click()
+  await host.getByRole('radio', { name: '6', exact: true }).click()
+  await host.waitForTimeout(200)
+  const code = (await host.locator('.font-mono').first().innerText()).trim()
+  const gctx = await browser.newContext({ viewport: { width: 1366, height: 768 } })
+  const guest = await gctx.newPage()
+  guest.on('pageerror', e => fail('agreement', 0, `JS error (guest): ${e.message}`))
+  await guest.goto(server.url)
+  await guest.getByText('Server online').waitFor()
+  await clickText(guest, 'Join Game')
+  await guest.getByLabel('Room Code').fill(code)
+  await guest.getByRole('button', { name: 'Join Room' }).click()
+  await guest.getByText('Waiting for host to start…').waitFor()
+  await host.getByRole('button', { name: 'Start Game' }).click()
+  for (const p of [host, guest]) {
+    const howTo = p.getByRole('dialog', { name: 'How to play' })
+    await howTo.waitFor()
+    await p.keyboard.press('Escape')
+    await howTo.waitFor({ state: 'hidden' })
+    await p.getByRole('button', { name: /^Allocate all|^Confirm Round/ }).waitFor()
+  }
+  return { host, guest, close: async () => { await hctx.close(); await gctx.close() } }
+}
+
+async function agreementFlow(mode) {
+  const sfx = mode === 'hidden' ? '-hidden' : ''
+  const { host, guest, close } = await openGame(mode)
+  try {
+    if (mode === 'full') await measure(host, 'agreement-none')
+    await host.getByRole('button', { name: 'Propose agreement' }).click()
+    await guest.locator('[data-agreement-state="proposed"]').waitFor()
+    const text = await guest.locator('[data-agreement-panel]').innerText()
+    if (!/proposes:\s+max 2 ships per team in the deep sea/.test(text)) fail(`agreement-proposed${sfx}`, 1366, `proposal text missing: "${text}"`)
+    await measure(guest, `agreement-proposed${sfx}`)
+  } finally { await close() }
+}
+
 const server = await startApp()
 let browser
 try {
@@ -484,6 +532,7 @@ try {
     } catch { fail(`end${sfx}`, 0, 'reload of the end screen did not show the results again') }
     await ctx.close()
   }
+  for (const mode of MODES) await agreementFlow(mode)
 } finally {
   await browser?.close()
   server.stop()
