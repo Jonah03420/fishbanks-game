@@ -8,7 +8,7 @@ import {
 import TeamDot from '../TeamDot'
 import { catchPerShip } from '../../game/stockSignal'
 import { useState } from 'react'
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight, MessagesSquare } from 'lucide-react'
 import { Dialog as DialogPrimitive } from 'radix-ui'
 import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
@@ -139,6 +139,8 @@ function SummaryBody({ result, ownTeam, mySlotIndex, params, showOtherCatches, m
                 <div className="w-full sm:w-[38%] sm:flex-none flex flex-col gap-3 self-stretch">
 
                 {result.stockHidden ? <HiddenFisheryUpdate ownTeam={ownTeam} /> : <FisheryUpdate result={result} />}
+
+                <TalkToTeams result={result} mySlotIndex={mySlotIndex} />
 
                 <MarketActivityFeed result={result} />
 
@@ -310,6 +312,31 @@ function HiddenFisheryUpdate({ ownTeam }) {
 }
 
 // Merged Market Activity feed — deliveries, AI purchases, pending offers, auction & listing results
+// Cooperation (learning objective 3, paper 3.2.3 negotiation rounds): every
+// round, a nudge to talk to the other teams before the next decision. Only
+// when at least one other team is played by a person (AI teams can't talk).
+// The question changes with the round; the game has no rules of its own for
+// agreements, they rest on trust.
+const TALK_PROMPTS = [
+    'Could you agree on a limit for the deep sea?',
+    'Would a catch limit per team leave more fish for everyone next year?',
+    'Should anyone hold off on ordering new ships?',
+    'Did every team keep what you agreed? Compare the fleets.',
+]
+function TalkToTeams({ result, mySlotIndex }) {
+    const humans = result.teams.filter((t, slot) => slot !== mySlotIndex && t.isRealHuman)
+    if (humans.length === 0) return null
+    const prompt = TALK_PROMPTS[(Math.max(1, result.runde) - 1) % TALK_PROMPTS.length]
+    return (
+        <div data-talk-card className="bg-cyan-500/10 border border-cyan-400/25 rounded-lg p-2.5 text-xs">
+            <div className="font-bold text-cyan-100 uppercase tracking-wider mb-1 flex items-center gap-1.5">
+                <MessagesSquare aria-hidden="true" className="w-3.5 h-3.5" />Talk to the other teams
+            </div>
+            <p className="text-blue-100">{prompt} Agreements are allowed, but nothing enforces them.</p>
+        </div>
+    )
+}
+
 function MarketActivityFeed({ result }) {
     const items = []
     result.roundDeliveries.forEach((d, i) => items.push({

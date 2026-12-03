@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
-import { Anchor, ArrowLeftRight, CircleCheck, Trophy } from 'lucide-react'
+import { Anchor, ArrowLeftRight, CircleCheck, Handshake, Trophy } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Carousel, CarouselContent, CarouselItem } from '@/components/ui/carousel'
 
-// Four short steps (at most two sentences each); terms as on the game screen
+// Five short steps (at most two sentences each); terms as on the game screen
 const STEPS = [
     {
         Icon: Trophy, title: 'Goal: the highest net worth',
@@ -21,6 +21,10 @@ const STEPS = [
     {
         Icon: CircleCheck, title: 'Confirm the round',
         text: 'Once every ship is allocated, press Confirm Round. When all teams have confirmed, the round is evaluated and you see what happened.',
+    },
+    {
+        Icon: Handshake, title: 'Talk to the other teams',
+        text: 'Cooperation is allowed – talk to the other teams and agree on rules.',
     },
 ]
 

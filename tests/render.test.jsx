@@ -64,6 +64,25 @@ describe('GamePage', () => {
   })
 })
 
+describe('round popup: talk to the other teams (learning objective 3)', () => {
+  const popupFor = gs => renderToString(
+    <RoundSummaryModal result={buildRoundResult(gs, null, gs.runde - 1)} mySlotIndex={0} params={gs.params} showOtherCatches maxFisch={6000} newShipPrice={300} onContinue={() => {}} />
+  )
+  it('shows the card every round when another team is played by a person', () => {
+    const gs = playRounds(1)
+    gs.teams.forEach((t, i) => { t.isRealHuman = i < 2; t.istKI = i >= 2 })
+    expect(popupFor(gs)).toContain('Talk to the other teams')
+    expect(popupFor(gs)).toContain('Could you agree on a limit for the deep sea?')
+    for (let r = 0; r < 2; r++) { processRoundState(gs, Object.fromEntries(gs.teams.map((t, i) => [i, decision(0, t.fleet, 0)]))); advanceRound(gs, false) }
+    expect(popupFor(gs)).toContain('Talk to the other teams')
+  })
+  it('no card when every other team is an AI', () => {
+    const gs = playRounds(1)
+    gs.teams.forEach((t, i) => { t.isRealHuman = i === 0; t.istKI = i !== 0 })
+    expect(popupFor(gs)).not.toContain('Talk to the other teams')
+  })
+})
+
 describe('empty states (0 completed rounds)', () => {
   it('Reports shows shadcn Empty for the charts and the fishery data', () => {
     const gs = playRounds(0)

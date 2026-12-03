@@ -380,7 +380,7 @@ try {
     await howTo.waitFor()
     if (mode === 'full') {
       await measure(page, 'how-to-play')
-      for (let i = 0; i < 3; i++) { await howTo.getByRole('button', { name: 'Next' }).click(); await page.waitForTimeout(400) }
+      for (let i = 0; i < 4; i++) { await howTo.getByRole('button', { name: 'Next' }).click(); await page.waitForTimeout(400) }
       await measure(page, 'how-to-play-last')
       await howTo.getByRole('button', { name: 'Start playing' }).click()
       await howTo.waitFor({ state: 'hidden' })
@@ -388,7 +388,7 @@ try {
       // reopened with the "?" button in the header
       await page.getByRole('button', { name: 'How to play' }).click()
       await howTo.waitFor()
-      if (!(await howTo.getByText('Step 1 of 4').isVisible())) fail('how-to-play', 0, 'reopened dialog does not start at step 1')
+      if (!(await howTo.getByText('Step 1 of 5').isVisible())) fail('how-to-play', 0, 'reopened dialog does not start at step 1')
     }
     await page.keyboard.press('Escape')
     await howTo.waitFor({ state: 'hidden' })
