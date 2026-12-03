@@ -112,7 +112,21 @@ abweichende Deployment-Umgebungen relevant.
 npm test               # Vitest (Regeln, Golden-Test, Render-Smoke-Tests) + Socket-Checks
 npm run test:unit      # nur Vitest
 npm run test:checks    # nur scripts/checks/*.mjs (startet jeweils einen echten Server)
+npm run test:layout    # Layout-Check im Browser (Dev-Server, 390–1920 px)
+npm run test:prod      # Produktions-Smoke-Test im Browser (Build + NODE_ENV=production)
 ```
+
+`test:layout` und `test:prod` brauchen Playwright, das bewusst nicht in
+`package.json` steht: `npm i --no-save playwright && npx playwright install chromium`.
+
+- `scripts/prod-smoke.mjs` (`npm run test:prod`) — baut das Frontend
+  (`npm run build`), prüft, dass sich keine JS-Chunks in `dist/assets`
+  gegenseitig (zirkulär) importieren, startet `NODE_ENV=production node
+  server.js` auf einem freien Port und spielt im Browser je ein Spiel mit
+  10 Runden in „Full information" und „Original (hidden stock)": alle Runden
+  bestätigen, Dashboard/Reports/Market öffnen, Endbildschirm („Play Again")
+  erreichen. Schlägt bei jedem Seitenfehler oder Konsolenfehler fehl. Fängt
+  Build-Fehler ab, die der Dev-Server (und damit `test:layout`) nicht zeigt.
 
 - `tests/rules.test.js` — Unit-Tests der Kernregeln (Fischwachstum, Fang je
   Zone, Fangobergrenze, Zuteilungsprüfung, Zinsen, Bestelllimit,
