@@ -386,6 +386,14 @@ async function toastsGone(page) {
   for (let i = 0; i < 60 && await page.locator('[data-sonner-toast]').count(); i++) await page.waitForTimeout(250)
 }
 
+// Harbor, coastal, deep sea as the allocation form shows them ("1,0,2")
+async function expectAllocation(page, name, expected) {
+  const vals = []
+  for (const zone of ['Harbor', 'Coastal', 'Deep Sea']) vals.push((await page.getByRole('group', { name: `${zone} ships` }).locator('span[aria-live]').innerText()).trim())
+  if (vals.join() !== expected) fail(name, 1366, `pre-filled allocation ${vals.join()} (expected ${expected})`)
+  else checks++
+}
+
 async function agreementFlow(mode) {
   const sfx = mode === 'hidden' ? '-hidden' : ''
   const { host, guest, close } = await openGame(mode)
@@ -404,21 +412,25 @@ async function agreementFlow(mode) {
     const toast = host.getByText(/Agreement accepted by/)
     try { await toast.first().waitFor({ timeout: 3000 }); checks++ } catch { fail(`agreement-active${sfx}`, 1366, 'no toast for the accepted agreement on the host') }
     await measure(host, `agreement-active${sfx}`)
-    // round 1: not bound yet, no warning; both confirm
+    // round 1: not bound yet, no warning; the untouched pre-filled allocation
+    // of both parties is fitted to the limit as soon as the agreement is active
     if (await host.locator('[data-agreement-warning]').count()) fail(`agreement-active${sfx}`, 1366, 'warning before the agreement applies')
+    for (const p of [host, guest]) await expectAllocation(p, `agreement-active${sfx}`, '1,0,2')
     for (const p of [host, guest]) await p.getByRole('button', { name: /^Confirm Round 1/ }).click()
     for (const p of [host, guest]) await clickText(p, 'Continue to Round 2')
-    // round 2: the host keeps 3 ships in the deep sea (limit 2) → warning, can still confirm
+    // round 2: the pre-filled allocation keeps the limit (no warning) ...
     await host.getByRole('button', { name: /^Confirm Round 2/ }).waitFor()
+    for (const p of [host, guest]) await expectAllocation(p, `agreement-prefill${sfx}`, '1,0,2')
+    if (await host.locator('[data-agreement-warning]').count()) fail(`agreement-prefill${sfx}`, 1366, 'warning although the pre-filled allocation keeps the limit')
+    // ... the host raises the deep sea to 3 (limit 2) → warning, can still confirm
+    await host.getByRole('button', { name: 'Fewer ships to Harbor' }).click()
+    await host.getByRole('button', { name: 'More ships to Deep Sea' }).click()
     const warn = (await host.locator('[data-agreement-warning]').allInnerTexts()).join()
     if (!/You agreed to max 2 ships in the deep sea/.test(warn)) fail(`agreement-warning${sfx}`, 1366, `no warning before Confirm: "${warn}"`)
     await toastsGone(host)
     await measure(host, `agreement-warning${sfx}`)
     await host.getByRole('button', { name: /^Confirm Round 2/ }).click()
-    // the guest keeps it: 2 in the deep sea, 1 in the harbor
-    await guest.getByRole('button', { name: 'Fewer ships to Deep Sea' }).click()
-    await guest.getByRole('button', { name: 'More ships to Harbor' }).click()
-    if (await guest.locator('[data-agreement-warning]').count()) fail(`agreement-warning${sfx}`, 1366, 'warning although the allocation keeps the limit')
+    // the guest keeps it with the pre-filled allocation: 2 in the deep sea, 1 in the harbor
     await guest.getByRole('button', { name: /^Confirm Round 2/ }).click()
     await host.getByRole('button', { name: /Continue to Round 3/ }).waitFor()
     const summary = await host.locator('[data-agreement-summary]').innerText()

@@ -1,7 +1,7 @@
 import { useState, useEffect, lazy, Suspense } from 'react'
 import { GAME_CONFIG } from '../game/fishLogic'
 import { emergencyPrices } from '../game/rules'
-import { useDecisionDraft } from '../hooks/useDecisionDraft'
+import { useDecisionDraft, agreementCap } from '../hooks/useDecisionDraft'
 import { useGameSocket } from '../hooks/useGameSocket'
 import AuctionToasts from '../components/game/AuctionToasts'
 import RoundSummaryModal from '../components/game/RoundSummaryModal'
@@ -123,7 +123,9 @@ function GamePage({ gameState, setGameState, socket, connected = true, mySlotInd
         }))
         setRundenErgebnis(null)
         setSubmittedOrder(0)
-        draft.resetForNewRound(myTeamInNew)
+        // the agreements as they will be on screen (a newer agreement-updated wins)
+        const agreementState = (gameState.agreementRev ?? 0) > (newState.agreementRev ?? 0) ? gameState : newState
+        draft.resetForNewRound(myTeamInNew, agreementCap(agreementState, mySlotIndex))
         prevFischRef.current = newState.fischbestand
     }
 

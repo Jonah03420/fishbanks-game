@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { berechneNetWorth, korrigiereZonenzuteilung } from '../game/fishLogic'
+import { currentAgreement, isParty } from '../game/agreement'
 
 // The round decision the player is putting together on the game screen:
 // zone allocation (harbor / coastal / deep sea), ship order and this round's
@@ -11,20 +12,56 @@ import { berechneNetWorth, korrigiereZonenzuteilung } from '../game/fishLogic'
 // without a zone → harbor; too many → cut from deep sea, then coastal).
 // Before the first round (nothing deployed yet): the whole fleet in the deep
 // sea, as before. Only the pre-filled form changes, not the rules.
-export function prefillAllocation(team) {
+// deepCap (agreementCap): my team is a party to an active fishing agreement →
+// at most deepCap ships in the deep sea, the surplus goes to the harbor. The
+// player can still raise the deep sea (the warning above Confirm shows then).
+export function prefillAllocation(team, deepCap = null) {
     const fleet = team?.fleet ?? 0
     const h = team?.harborShips ?? 0, c = team?.coastalShips ?? 0, d = team?.deepSeaShips ?? 0
-    if (h + c + d === 0) return { harbor: 0, coastal: 0, deep: fleet }
-    const { harbor, coastal, deep } = korrigiereZonenzuteilung(h, c, d, fleet)
-    return { harbor, coastal, deep }
+    const alloc = h + c + d === 0
+        ? { harbor: 0, coastal: 0, deep: fleet }
+        : (({ harbor, coastal, deep }) => ({ harbor, coastal, deep }))(korrigiereZonenzuteilung(h, c, d, fleet))
+    return capDeepSea(alloc, deepCap)
+}
+
+// Deep-sea ships above deepCap moved to the harbor (deepCap null: unchanged)
+export function capDeepSea(alloc, deepCap) {
+    if (deepCap == null || alloc.deep <= deepCap) return alloc
+    return { harbor: alloc.harbor + alloc.deep - deepCap, coastal: alloc.coastal, deep: deepCap }
+}
+
+// When the cap of my agreement changes during a round (capApplied → myCap):
+// the allocation fitted to the new cap, or null to leave it as it is (no
+// cap any more, the player changed the allocation, or the decision is sent).
+export function reapplyCap(alloc, { myCap, capApplied, touched, submitted }) {
+    if (myCap === capApplied || myCap == null || touched || submitted) return null
+    return capDeepSea(alloc, myCap)
+}
+
+// The deep-sea limit of the active agreement my team (slot) is a party to,
+// else null. Party = accepted and not withdrawn (src/game/agreement.js).
+export function agreementCap(gs, slot) {
+    if (slot == null) return null
+    const a = currentAgreement(gs)
+    return a && a.status === 'active' && isParty(a, slot) ? a.limit : null
 }
 
 export function useDecisionDraft({ gameState, setGameState, mySlotIndex, maxShipOrder, marketShipPrice, emergencyBuyPrice, distressSalePrice }) {
     // Default allocation of my slot (not the first human team): prefillAllocation
-    const [initialAlloc] = useState(() => prefillAllocation(gameState.teams[mySlotIndex]))
-    const [currentHarbor, setCurrentHarbor] = useState(initialAlloc.harbor)
-    const [currentCoastal, setCurrentCoastal] = useState(initialAlloc.coastal)
-    const [currentDeepSea, setCurrentDeepSea] = useState(initialAlloc.deep)
+    const myCap = agreementCap(gameState, mySlotIndex)
+    const [initialAlloc] = useState(() => prefillAllocation(gameState.teams[mySlotIndex], myCap))
+    const [currentHarbor, setHarbor] = useState(initialAlloc.harbor)
+    const [currentCoastal, setCoastal] = useState(initialAlloc.coastal)
+    const [currentDeepSea, setDeepSea] = useState(initialAlloc.deep)
+    // The player changed the allocation this round (the form's own controls),
+    // and whether this round's decision is already sent
+    const [touched, setTouched] = useState(false)
+    const [submitted, setSubmitted] = useState(false)
+    // The agreement cap the pre-filled allocation was last fitted to
+    const [capApplied, setCapApplied] = useState(myCap)
+    const setCurrentHarbor = v => { setTouched(true); setHarbor(v) }
+    const setCurrentCoastal = v => { setTouched(true); setCoastal(v) }
+    const setCurrentDeepSea = v => { setTouched(true); setDeepSea(v) }
     const [currentShipsOrdered, setCurrentShipsOrdered] = useState(0)
     const [buyConfirm, setBuyConfirm] = useState(false)
     const [pendingBuys, setPendingBuys] = useState(0)
@@ -63,7 +100,7 @@ export function useDecisionDraft({ gameState, setGameState, mySlotIndex, maxShip
             })
         })
         // Auto-allocate the new ship to deep sea so allAllocated stays true
-        setCurrentDeepSea(prev => prev + 1)
+        setDeepSea(prev => prev + 1)
         setPendingBuys(prev => prev + 1)
         setBuyConfirm(true)
         setTimeout(() => setBuyConfirm(false), 2000)
@@ -78,9 +115,9 @@ export function useDecisionDraft({ gameState, setGameState, mySlotIndex, maxShip
             else if (c > 0) c--
             else h--
         }
-        setCurrentHarbor(h)
-        setCurrentCoastal(c)
-        setCurrentDeepSea(d)
+        setHarbor(h)
+        setCoastal(c)
+        setDeepSea(d)
         setGameState({
             ...gameState,
             teams: gameState.teams.map((team, i) => {
@@ -108,19 +145,24 @@ export function useDecisionDraft({ gameState, setGameState, mySlotIndex, maxShip
     function resetAfterSubmit() {
         setPendingBuys(0)
         setPendingSells(0)
-        setCurrentHarbor(0)
-        setCurrentCoastal(0)
-        setCurrentDeepSea(0)
+        setHarbor(0)
+        setCoastal(0)
+        setDeepSea(0)
         setCurrentShipsOrdered(0)
+        setSubmitted(true)
     }
 
     // New round: last round's allocation fitted to the fleet (prefillAllocation),
-    // no order, no quick trades. `team` = my team in the new round's state.
-    function resetForNewRound(team) {
-        const alloc = prefillAllocation(team)
-        setCurrentHarbor(alloc.harbor)
-        setCurrentCoastal(alloc.coastal)
-        setCurrentDeepSea(alloc.deep)
+    // capped by my agreement (deepCap, agreementCap), no order, no quick
+    // trades. `team` = my team in the new round's state.
+    function resetForNewRound(team, deepCap = null) {
+        const alloc = prefillAllocation(team, deepCap)
+        setHarbor(alloc.harbor)
+        setCoastal(alloc.coastal)
+        setDeepSea(alloc.deep)
+        setTouched(false)
+        setSubmitted(false)
+        setCapApplied(deepCap)
         setCurrentShipsOrdered(0)
         setPendingBuys(0)
         setPendingSells(0)
@@ -141,9 +183,22 @@ export function useDecisionDraft({ gameState, setGameState, mySlotIndex, maxShip
                 else if (nc > 0) nc--
                 else if (nh > 0) nh--
             }
-            setCurrentHarbor(nh)
-            setCurrentCoastal(nc)
-            setCurrentDeepSea(nd)
+            setHarbor(nh)
+            setCoastal(nc)
+            setDeepSea(nd)
+        }
+    }
+
+    // My team became a party to an active agreement (or its cap changed)
+    // during a round I haven't confirmed: the pre-filled allocation is fitted
+    // to the cap, unless I already changed the allocation myself.
+    if (myCap !== capApplied) {
+        setCapApplied(myCap)
+        const alloc = reapplyCap({ harbor: currentHarbor, coastal: currentCoastal, deep: currentDeepSea }, { myCap, capApplied, touched, submitted })
+        if (alloc) {
+            setHarbor(alloc.harbor)
+            setCoastal(alloc.coastal)
+            setDeepSea(alloc.deep)
         }
     }
 
