@@ -21,6 +21,32 @@ export function lowestStock(verlauf, finalStock) {
   return low
 }
 
+// "Largest Single Decline": the biggest drop within one round, from the stock
+// before the round to the stock after it, the last round included:
+// { runde, delta } (runde = the round in which the stock dropped, delta > 0;
+// the earliest one on a tie), or null when the stock never dropped
+export function largestDecline(verlauf, finalStock) {
+  const v = verlauf || []
+  let best = null
+  for (let i = 0; i < v.length; i++) {
+    const before = Math.max(0, v[i].fischbestand ?? 0)
+    const delta = Math.round(before - stockAfter(v, i, finalStock))
+    if (delta > 0 && (best == null || delta > best.delta)) best = { runde: v[i].runde, delta }
+  }
+  return best
+}
+
+// Rows of the end screen's "Fish Stock & Net Worth" chart, all values AFTER
+// round N at x = N (net worth in verlauf is already the post-round value), so
+// the stock and the net worth of one point belong together. x = 0 is the
+// start: the stock before round 1, no net worth. [] when no round was played.
+export function historyChartData(verlauf, finalStock) {
+  const v = verlauf || []
+  if (v.length === 0) return []
+  const start = { runde: 0, fischbestand: Math.max(0, v[0].fischbestand ?? 0) }
+  return [start, ...v.map((e, i) => ({ ...e, fischbestand: stockAfter(v, i, finalStock) }))]
+}
+
 // Stock trend line of the end screen's Key Moments (EndPage.jsx), shown when
 // no single round lost more than 150 fish. "Stock remained stable" only when
 // the final sustainability band (sustainability.js) is 'sustainable', so it

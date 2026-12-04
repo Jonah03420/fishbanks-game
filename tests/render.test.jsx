@@ -162,6 +162,16 @@ describe('EndPage', () => {
     expect(ok).toContain('Stock remained stable – no critical decline recorded')
   })
 
+  // Largest Single Decline: before → after each round, the last round included
+  // (was: only before-round values, labelled with the round after the drop)
+  it('the largest single decline can be the last round and names the round of the drop', () => {
+    const gs = playRounds(10)
+    const verlauf = gs.verlauf.map(v => ({ ...v, fischbestand: 4000 }))
+    const html = renderToString(<EndPage gameState={{ ...gs, fischbestand: 3200, verlauf, playerIndex: 0 }} onRestart={() => {}} />)
+    expect(html).toContain('data-key-moment="decline"')
+    expect(html).toMatch(/In round (<!-- -->)?10(<!-- -->)?: −(<!-- -->)?800(<!-- -->)?\u00a0fish/)
+  })
+
   // Final Status had its own threshold (>= 50 % → "sustained"): 3,261 fish
   // showed "sustained" next to score 54 "At Risk" and "Stock at Risk"
   it('Final Status uses the same rating as the score and the reflection', () => {

@@ -1,7 +1,7 @@
 // End-screen stock trend key moment (src/game/keyMoments.js): "Stock remained
 // stable" only with a sustainable final stock, else the net change.
 import { describe, it, expect } from 'vitest'
-import { stockTrend, lowestStock } from '../src/game/keyMoments.js'
+import { stockTrend, lowestStock, largestDecline, historyChartData } from '../src/game/keyMoments.js'
 
 const history = (...stocks) => stocks.map((fischbestand, i) => ({ runde: i + 1, fischbestand }))
 
@@ -43,5 +43,49 @@ describe('lowestStock', () => {
     expect(lowestStock([], 4000)).toBeNull()
     expect(lowestStock(undefined, 4000)).toBeNull()
     expect(lowestStock(history(100), -5)).toEqual({ runde: 1, wert: 0 })
+  })
+})
+
+// The drop of round N = stock before round N − stock after it (the next entry
+// or, after the last round, the final stock)
+describe('largestDecline', () => {
+  it('biggest drop in the last round (before → final stock) is found', () => {
+    // was: never seen, the last drop has no later before-round value
+    expect(largestDecline(history(4000, 3900, 3800), 3000)).toEqual({ runde: 3, delta: 800 })
+  })
+  it('a drop in the middle is labelled with the round in which it happened', () => {
+    // before round 2: 3,900, after round 2 (= before round 3): 3,200
+    // was: "Round 3", the round after the drop
+    expect(largestDecline(history(4000, 3900, 3200, 3150), 3100)).toEqual({ runde: 2, delta: 700 })
+  })
+  it('tie → the earliest round', () => {
+    expect(largestDecline(history(4000, 3500, 3500, 3000), 3000)).toEqual({ runde: 1, delta: 500 })
+  })
+  it('no decline → null (key moment not shown)', () => {
+    expect(largestDecline(history(2000, 2100, 2200), 2300)).toBeNull()
+    expect(largestDecline(history(2000, 2000), 2000)).toBeNull()
+    expect(largestDecline([], 4000)).toBeNull()
+    expect(largestDecline(undefined, 4000)).toBeNull()
+  })
+  it('a negative final stock counts as 0', () => {
+    expect(largestDecline(history(100), -5)).toEqual({ runde: 1, delta: 100 })
+  })
+})
+
+// History chart: x = N holds the stock AND the net worth after round N
+describe('historyChartData', () => {
+  it('start point, then the stock after each round next to that round\'s net worth', () => {
+    const v = [
+      { runde: 1, fischbestand: 4000, nw_0: 1100 },
+      { runde: 2, fischbestand: 3800, nw_0: 1250 },
+    ]
+    expect(historyChartData(v, 3500)).toEqual([
+      { runde: 0, fischbestand: 4000 },
+      { runde: 1, fischbestand: 3800, nw_0: 1100 },
+      { runde: 2, fischbestand: 3500, nw_0: 1250 },
+    ])
+  })
+  it('no rounds → no rows', () => {
+    expect(historyChartData([], 4000)).toEqual([])
   })
 })

@@ -112,7 +112,7 @@ abweichende Deployment-Umgebungen relevant.
 ```bash
 npm run lint           # ESLint
 npm test               # Vitest (Regeln, Golden-Test, Render-Smoke-Tests) + Socket-Checks
-npm run test:unit      # nur Vitest (14 Testdateien, 141 Tests)
+npm run test:unit      # nur Vitest (14 Testdateien, 149 Tests)
 npm run test:checks    # nur die 8 Skripte in scripts/checks/ (136 Checks, je ein echter Server)
 npm run test:layout    # Layout-Check im Browser (Dev-Server, 390–2560 px)
 npm run test:prod      # Produktions-Smoke-Test im Browser (Build + NODE_ENV=production)

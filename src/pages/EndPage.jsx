@@ -12,7 +12,7 @@ import { legendText, roundFromPayload, TICK_KEEP, niceTicks, axisNumber } from '
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart'
 import { finalStockRating, LEVEL_LABEL } from '../game/sustainability'
 import { reflection, COMMONS_LABEL } from '../game/reflection'
-import { stockTrend, lowestStock } from '../game/keyMoments'
+import { stockTrend, lowestStock, largestDecline, historyChartData } from '../game/keyMoments'
 import { agreementOutcome, namesList, ruleText } from '../game/agreement'
 import TableScroll from '../components/game/TableScroll'
 import NoData from '../components/NoData'
@@ -25,6 +25,11 @@ const END_TICK = { fontSize: 10, fill: '#dbeafe' }
 // Charts: shadcn ChartContainer/ChartTooltip; teams in --chart-1..6, stock in teal
 const NW_CONFIG = { 'Net Worth': { label: 'Net Worth' } }
 const fishValue = v => `${v.toLocaleString()}\u00a0fish`
+// History chart tooltip: its points are the values after round N (0 = start)
+const afterRoundLabel = (_, payload) => {
+    const r = payload?.[0]?.payload?.runde
+    return r === 0 ? 'Start' : `After round ${r}`
+}
 
 // Confetti for the winner (optional celebration): only on the screen of a team
 // that finished 1st (shared first places included), only once per game
@@ -216,16 +221,10 @@ function EndPage({ gameState, mySlotIndex = null, onRestart }) {
 
     // lowest stock after any round, the final stock included (keyMoments.js)
     const niedrigsterBestand = lowestStock(gameState.verlauf, gameState.fischbestand)
-    let groessterEinzelAbfall = { runde: 0, delta: 0 }
+    // biggest drop within one round (before → after it), the last round included
+    const groessterEinzelAbfall = largestDecline(gameState.verlauf, gameState.fischbestand)
     let groessterGewinnVerlust = { team: null, farbe: null, runde: 0, betrag: 0 }
-    gameState.verlauf.forEach((v, i) => {
-        const fisch = v.fischbestand ?? 0
-        if (i > 0) {
-            const delta = (gameState.verlauf[i - 1].fischbestand ?? 0) - fisch
-            if (delta > groessterEinzelAbfall.delta) {
-                groessterEinzelAbfall = { runde: v.runde, delta }
-            }
-        }
+    gameState.verlauf.forEach(v => {
         teams.forEach(team => {
             const rs = v[rsKey(team.slot)]
             if (rs) {
@@ -387,12 +386,12 @@ function EndPage({ gameState, mySlotIndex = null, onRestart }) {
                                     </div>
                                 </div>
                             )}
-                            {groessterEinzelAbfall.runde > 0 && (
+                            {groessterEinzelAbfall && (
                                 groessterEinzelAbfall.delta > 150 ? (
                                     <div className="flex items-start gap-2 bg-orange-500/10 rounded-lg p-2.5">
                                         <div>
-                                            <div className="font-bold text-xs">Largest Single Decline</div>
-                                            <div className="text-blue-100 text-xs">Round {groessterEinzelAbfall.runde}: −{groessterEinzelAbfall.delta.toLocaleString()}&nbsp;fish in one round</div>
+                                            <div data-key-moment="decline" className="font-bold text-xs">Largest Single Decline</div>
+                                            <div className="text-blue-100 text-xs">In round {groessterEinzelAbfall.runde}: −{groessterEinzelAbfall.delta.toLocaleString()}&nbsp;fish</div>
                                         </div>
                                     </div>
                                 ) : (() => {
@@ -487,24 +486,21 @@ function EndPage({ gameState, mySlotIndex = null, onRestart }) {
                         <p className="flex-none text-blue-100 text-xs mb-2">History over all rounds</p>
                         <div className="flex-1 min-h-0">
                             {(() => {
-                                const finalFisch = Math.max(0, gameState.fischbestand)
-                                const last = gameState.verlauf[gameState.verlauf.length - 1]
                                 const historyConfig = {
                                     fischbestand: { label: 'Fish Stock', color: '#14b8a6' },
                                     ...Object.fromEntries(teams.map(team => [nwKey(team.slot), { label: `${team.name} NW`, color: teamChartColor(team.farbe) }])),
                                 }
-                                const chartData = (last && last.fischbestand !== finalFisch)
-                                    ? [...gameState.verlauf, { ...last, runde: last.runde + 1, fischbestand: finalFisch }]
-                                    : gameState.verlauf
+                                // x = N: stock and net worth after round N (0 = start)
+                                const chartData = historyChartData(gameState.verlauf, gameState.fischbestand)
                                 const historyNw = niceTicks(teams.flatMap(team => chartData.map(d => d[nwKey(team.slot)])))
                                 return (
                             <ChartContainer config={historyConfig} className={`aspect-auto h-full w-full ${TICK_KEEP}`}>
                                 <LineChart data={chartData} margin={{ top: 5, right: 10, left: 0, bottom: 0 }}>
                                     <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" />
-                                    <XAxis dataKey="runde" stroke="rgba(255,255,255,0.5)" tick={END_TICK} />
+                                    <XAxis dataKey="runde" stroke="rgba(255,255,255,0.5)" tick={END_TICK} tickFormatter={r => r === 0 ? 'Start' : r} />
                                     <YAxis yAxisId="left" domain={[0, maxFisch]} ticks={niceTicks([], { min: 0, max: maxFisch }).ticks} stroke="#14b8a6" tickFormatter={axisNumber} tick={END_TICK} width="auto" />
                                     <YAxis yAxisId="right" orientation="right" domain={historyNw.domain} ticks={historyNw.ticks} stroke="rgba(255,255,255,0.3)" tickFormatter={axisNumber} tick={END_TICK} width="auto" />
-                                    <ChartTooltip content={<ChartTooltipContent labelFormatter={roundFromPayload} valueFormatter={(value, name) => name === 'Fish Stock' ? fishValue(value) : `${value.toLocaleString()}\u00a0€`} />} />
+                                    <ChartTooltip content={<ChartTooltipContent labelFormatter={afterRoundLabel} valueFormatter={(value, name) => name === 'Fish Stock' ? fishValue(value) : `${value.toLocaleString()}\u00a0€`} />} />
                                     <Legend wrapperStyle={{ fontSize: 11 }} formatter={legendText} />
                                     <Line yAxisId="left" type="monotone" dataKey="fischbestand" stroke="var(--color-fischbestand)" strokeWidth={2} name="Fish Stock" dot={false} />
                                     {teams.map((team) => (
