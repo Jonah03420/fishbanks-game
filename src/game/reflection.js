@@ -17,7 +17,7 @@ import { GAME_CONFIG, istKollabiert } from './fishLogic.js'
 import { rsKey } from './constants.js'
 import { catchPerShip } from './stockSignal.js'
 import { rankOf, ordinal } from './ranking.js'
-import { sustainabilityScore, sustainabilityBand } from './sustainability.js'
+import { finalStockRating } from './sustainability.js'
 import { shipCount } from './listingFormat.js'
 import { agreementOutcome, agreementsOf, namesList, ruleText } from './agreement.js'
 
@@ -58,12 +58,13 @@ export function reflection(gameState, ownSlot = null) {
     const after = verlauf[i + 1]?.fischbestand ?? gameState.fischbestand
     if (istKollabiert(after, maxFisch)) kollapsRunde = verlauf[i].runde
   }
-  const score = sustainabilityScore(gameState.fischbestand, maxFisch)
+  const rating = finalStockRating(gameState.fischbestand, maxFisch)
+  const score = rating.score
   const totalCatch = verlauf.reduce((sum, v) => sum + summaries(v).reduce((s, rs) => s + (rs.fang || 0), 0), 0)
-  const band = istKollabiert(gameState.fischbestand, maxFisch) ? 'collapsed'
+  const band = rating.collapsed ? 'collapsed'
     : kollapsRunde != null ? 'recovering'
-    : sustainabilityBand(score) === 'sustainable' ? 'sustainable'
-    : sustainabilityBand(score) === 'atRisk' ? 'atRisk' : 'unsustainable'
+    : rating.band === 'sustainable' ? 'sustainable'
+    : rating.band === 'atRisk' ? 'atRisk' : 'unsustainable'
   const commons = {
     collapsed: `Each team acted rationally for itself, yet together the teams pushed the stock below 1${NBSP}% of its capacity in round ${kollapsRunde}.`,
     recovering: `The stock fell below 1${NBSP}% of its capacity in round ${kollapsRunde} and only grew back slowly, to ${score}${NBSP}%.`,

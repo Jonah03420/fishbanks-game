@@ -112,7 +112,7 @@ abweichende Deployment-Umgebungen relevant.
 ```bash
 npm run lint           # ESLint
 npm test               # Vitest (Regeln, Golden-Test, Render-Smoke-Tests) + Socket-Checks
-npm run test:unit      # nur Vitest (14 Testdateien, 133 Tests)
+npm run test:unit      # nur Vitest (14 Testdateien, 136 Tests)
 npm run test:checks    # nur die 8 Skripte in scripts/checks/ (136 Checks, je ein echter Server)
 npm run test:layout    # Layout-Check im Browser (Dev-Server, 390–2560 px)
 npm run test:prod      # Produktions-Smoke-Test im Browser (Build + NODE_ENV=production)
@@ -164,7 +164,7 @@ parallel starten (die zufällig gewählten Server-Ports können kollidieren).
   Tiefsee).
 - `tests/sustainability.test.js`, `tests/reflection.test.js`,
   `tests/keyMoments.test.js` — Nachhaltigkeitsscore, Learning Reflection und
-  „Key Moments" des Endbildschirms (widersprechen sich nicht).
+  „Key Moments" des Endbildschirms (eine gemeinsame Bewertung des Endbestands, `finalStockRating`, damit sich nichts widerspricht).
 - `tests/render.test.jsx` — Render-Smoke-Tests (Spielseite, Endbildschirm,
   Reports, Rundenergebnis) mit echten Spielständen.
 - `tests/fisheryData.test.js`, `tests/format.test.js`,

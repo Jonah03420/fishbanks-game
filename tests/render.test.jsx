@@ -157,6 +157,26 @@ describe('EndPage', () => {
     expect(ok).toContain('Stock remained stable – no critical decline recorded')
   })
 
+  // Final Status had its own threshold (>= 50 % → "sustained"): 3,261 fish
+  // showed "sustained" next to score 54 "At Risk" and "Stock at Risk"
+  it('Final Status uses the same rating as the score and the reflection', () => {
+    const gs = playRounds(10)
+    const verlauf = gs.verlauf.map(v => ({ ...v, fischbestand: Math.max(v.fischbestand, 3300) }))
+    const html = renderToString(<EndPage gameState={{ ...gs, fischbestand: 3261, verlauf, playerIndex: 0 }} onRestart={() => {}} />)
+    expect(html).toContain('aria-label="Sustainability score 54 of 100"')
+    expect(html).toContain('At Risk')
+    expect(html).toContain('Stock at Risk')
+    expect(html).toContain('data-final-status="atRisk"')
+    expect(html).toMatch(/3,261(<!-- -->)?\u00a0fish – (<!-- -->)?at risk/)
+    expect(html).not.toMatch(/fish – (<!-- -->)?(sustained|low)/)
+    const high = renderToString(<EndPage gameState={{ ...gs, fischbestand: 3700, verlauf, playerIndex: 0 }} onRestart={() => {}} />)
+    expect(high).toMatch(/fish – (<!-- -->)?sustained/)
+    expect(high).toContain('data-final-status="sustainable"')
+    const gone = renderToString(<EndPage gameState={{ ...gs, fischbestand: 30, verlauf, playerIndex: 0 }} onRestart={() => {}} />)
+    expect(gone).toContain('data-final-status="collapsed"')
+    expect(gone).toMatch(/collapsed \(below 60/)
+  })
+
   it('does not crash with 0 completed rounds and shows a message instead of charts', () => {
     const gs = playRounds(0)
     const html = renderToString(<EndPage gameState={endEarly(gs, 0)} onRestart={() => {}} />)

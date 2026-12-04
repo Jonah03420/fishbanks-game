@@ -10,7 +10,7 @@ import { shipCount } from '../game/listingFormat'
 import { impliedStock } from '../game/stockSignal'
 import { legendText, roundFromPayload, TICK_KEEP, niceTicks, axisNumber } from '../components/game/chartTheme'
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart'
-import { sustainabilityScore as scoreOf, sustainabilityBand, BAND_LABEL } from '../game/sustainability'
+import { finalStockRating, BAND_LABEL } from '../game/sustainability'
 import { reflection, COMMONS_LABEL } from '../game/reflection'
 import { stockTrend } from '../game/keyMoments'
 import { agreementOutcome, namesList, ruleText } from '../game/agreement'
@@ -161,7 +161,10 @@ function EndPage({ gameState, mySlotIndex = null, onRestart }) {
     // game no longer ends early, so collapse is a status + key moment here.
     const maxFischK = gameState.params?.maxFishPopulation ?? GAME_CONFIG.maxFischbestand
     const kollapsGrenze = Math.round(GAME_CONFIG.kollapsSchwelle * maxFischK)
-    const kollabiert = istKollabiert(gameState.fischbestand, maxFischK)
+    // The one rating of the final stock (score card, Final Status, Key
+    // Moments, Learning Reflection): src/game/sustainability.js
+    const rating = finalStockRating(gameState.fischbestand, maxFischK)
+    const kollabiert = rating.collapsed
     // First round after which the stock was below the threshold (verlauf holds the
     // pre-round stock, so the post-round value is the next entry / the final stock)
     const kollapsRunde = (() => {
@@ -201,8 +204,8 @@ function EndPage({ gameState, mySlotIndex = null, onRestart }) {
 
     const maxFisch = gameState.params?.maxFishPopulation ?? GAME_CONFIG.maxFischbestand
     const numTeams = teams.length
-    const sustainabilityScore = scoreOf(gameState.fischbestand, maxFisch)
-    const band = sustainabilityBand(sustainabilityScore)
+    const sustainabilityScore = rating.score
+    const band = rating.band
 
     const reference = berechneReferenzergebnis(playedRounds, gameState.params?.startingFishStock ?? GAME_CONFIG.startFischbestand, gameState.params, numTeams)
 
@@ -457,10 +460,10 @@ function EndPage({ gameState, mySlotIndex = null, onRestart }) {
                                 </div>
                             )}
                             <div className="flex items-start gap-2 bg-blue-500/10 rounded-lg p-2.5">
-                                <div>
+                                <div data-final-status={kollabiert ? 'collapsed' : band}>
                                     <div className="font-bold text-xs">Final Status</div>
                                     <div className="text-blue-100 text-xs">
-                                        {Math.max(0, gameState.fischbestand).toLocaleString()}&nbsp;fish – {kollabiert ? `collapsed (below ${kollapsGrenze}\u00a0fish = 1 % of capacity)` : gameState.fischbestand >= maxFisch * 0.5 ? 'sustained' : 'low'}
+                                        {Math.max(0, gameState.fischbestand).toLocaleString()}&nbsp;fish – {kollabiert ? `collapsed (below ${kollapsGrenze}\u00a0fish = 1 % of capacity)` : rating.status}
                                     </div>
                                 </div>
                             </div>
