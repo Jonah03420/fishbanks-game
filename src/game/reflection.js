@@ -17,17 +17,18 @@ import { GAME_CONFIG, istKollabiert } from './fishLogic.js'
 import { rsKey } from './constants.js'
 import { catchPerShip } from './stockSignal.js'
 import { rankOf, ordinal } from './ranking.js'
-import { finalStockRating } from './sustainability.js'
+import { finalStockRating, LEVEL_LABEL } from './sustainability.js'
 import { shipCount } from './listingFormat.js'
 import { agreementOutcome, agreementsOf, namesList, ruleText } from './agreement.js'
 
 const NBSP = ' '
 const pct = (part, whole) => (whole > 0 ? Math.round((part / whole) * 100) : 0)
 
-// Status label of the commons card (also the colour key on the end screen)
+// Status label of the commons card (also the colour key on the end screen):
+// the same labels as the score card (LEVEL_LABEL, sustainability.js), plus
+// "recovering" for a stock that collapsed during the game and grew back
 export const COMMONS_LABEL = {
-  collapsed: 'Collapsed', recovering: 'Collapsed, Then Recovering',
-  sustainable: 'Sustainably Managed', atRisk: 'Stock at Risk', unsustainable: 'Overfished',
+  ...LEVEL_LABEL, recovering: 'Collapsed, Then Recovering',
 }
 
 // gameState: complete end state; ownSlot: this screen's team (null: none)
@@ -61,16 +62,14 @@ export function reflection(gameState, ownSlot = null) {
   const rating = finalStockRating(gameState.fischbestand, maxFisch)
   const score = rating.score
   const totalCatch = verlauf.reduce((sum, v) => sum + summaries(v).reduce((s, rs) => s + (rs.fang || 0), 0), 0)
-  const band = rating.collapsed ? 'collapsed'
-    : kollapsRunde != null ? 'recovering'
-    : rating.band === 'sustainable' ? 'sustainable'
-    : rating.band === 'atRisk' ? 'atRisk' : 'unsustainable'
+  const band = !rating.collapsed && kollapsRunde != null ? 'recovering' : rating.level
   const commons = {
     collapsed: `Each team acted rationally for itself, yet together the teams pushed the stock below 1${NBSP}% of its capacity in round ${kollapsRunde}.`,
     recovering: `The stock fell below 1${NBSP}% of its capacity in round ${kollapsRunde} and only grew back slowly, to ${score}${NBSP}%.`,
     sustainable: `The stock ended at ${score}${NBSP}% of its capacity: together the teams took ${endFisch >= startFisch ? 'no more than' : 'only a little more than'} grew back.`,
     atRisk: `The stock ended at only ${score}${NBSP}% of its capacity: together the teams caught ${totalCatch.toLocaleString()}${NBSP}fish, more than grew back.`,
     unsustainable: `The stock ended at only ${score}${NBSP}% of its capacity: together the teams caught ${totalCatch.toLocaleString()}${NBSP}fish, more than grew back.`,
+    critical: `The stock ended at only ${score}${NBSP}% of its capacity: together the teams caught ${totalCatch.toLocaleString()}${NBSP}fish, more than grew back.`,
   }[band]
 
   // 3 Cooperation & rules — share of all ships sent out (and to the deep sea)

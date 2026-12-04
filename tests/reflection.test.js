@@ -40,7 +40,7 @@ describe('reflection', () => {
     expect(calm.commonsBand).toBe('sustainable')
     expect(calm.commons).toMatch(/no more than grew back/)
     const heavy = reflection(play(10, t => decision(0, 0, t.fleet, { newShipOrders: 2 })), 0)
-    expect(['collapsed', 'recovering', 'unsustainable', 'atRisk']).toContain(heavy.commonsBand)
+    expect(['collapsed', 'recovering', 'critical', 'unsustainable', 'atRisk']).toContain(heavy.commonsBand)
     expect(heavy.commons).toMatch(/\d/)
   })
 

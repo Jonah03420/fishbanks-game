@@ -4,7 +4,7 @@
 // never contradicts the Final Status or the score card; otherwise the net
 // change of the game. Display only, reads the history.
 //   verlauf: the history (pre-round stock per round), finalStock: stock at
-//   the end, band: sustainabilityBand of the final stock
+//   the end, band: finalStockRating(...).level of the final stock
 // Returns { kind: 'stable' | 'decline' | 'growth', delta, rounds }:
 //   delta = finalStock - stock before round 1, rounds = rounds played
 export function stockTrend(verlauf, finalStock, band) {

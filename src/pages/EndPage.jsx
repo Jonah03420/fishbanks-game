@@ -10,7 +10,7 @@ import { shipCount } from '../game/listingFormat'
 import { impliedStock } from '../game/stockSignal'
 import { legendText, roundFromPayload, TICK_KEEP, niceTicks, axisNumber } from '../components/game/chartTheme'
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart'
-import { finalStockRating, BAND_LABEL } from '../game/sustainability'
+import { finalStockRating, LEVEL_LABEL } from '../game/sustainability'
 import { reflection, COMMONS_LABEL } from '../game/reflection'
 import { stockTrend } from '../game/keyMoments'
 import { agreementOutcome, namesList, ruleText } from '../game/agreement'
@@ -136,7 +136,7 @@ function HiddenStockDebrief({ verlauf, teams, maxFisch }) {
 // each with one sentence from this game's data (src/game/reflection.js)
 const COMMONS_BG = {
     collapsed: 'bg-red-500/20', recovering: 'bg-orange-500/20', sustainable: 'bg-green-500/20',
-    atRisk: 'bg-yellow-500/20', unsustainable: 'bg-orange-500/20',
+    atRisk: 'bg-yellow-500/20', unsustainable: 'bg-orange-500/20', critical: 'bg-red-500/20',
 }
 function ReflectionItem({ n, title, source, status, className = 'bg-white/10', children }) {
     return (
@@ -144,7 +144,7 @@ function ReflectionItem({ n, title, source, status, className = 'bg-white/10', c
             <div className="flex flex-wrap items-baseline gap-x-2 mb-1">
                 <h3 className="font-bold text-sm">{n}. {title}</h3>
                 <span className="text-xs text-blue-100">({source})</span>
-                {status && <span className="ml-auto text-xs font-bold text-white">{status}</span>}
+                {status && <span data-reflection-status className="ml-auto text-xs font-bold text-white">{status}</span>}
             </div>
             <p className="text-xs text-blue-100">{children}</p>
         </div>
@@ -205,7 +205,8 @@ function EndPage({ gameState, mySlotIndex = null, onRestart }) {
     const maxFisch = gameState.params?.maxFishPopulation ?? GAME_CONFIG.maxFischbestand
     const numTeams = teams.length
     const sustainabilityScore = rating.score
-    const band = rating.band
+    // level = score band, or 'collapsed' for the game's collapse (below 1 %)
+    const band = rating.level
 
     const reference = berechneReferenzergebnis(playedRounds, gameState.params?.startingFishStock ?? GAME_CONFIG.startFischbestand, gameState.params, numTeams)
 
@@ -238,12 +239,13 @@ function EndPage({ gameState, mySlotIndex = null, onRestart }) {
         })
     })
 
-    const scoreColor = { sustainable: 'text-green-200', atRisk: 'text-yellow-400', unsustainable: 'text-orange-200', collapsed: 'text-red-200' }[band]
+    const scoreColor = { sustainable: 'text-green-200', atRisk: 'text-yellow-400', unsustainable: 'text-orange-200', critical: 'text-red-200', collapsed: 'text-red-200' }[band]
     // Panel (Card) surfaces need the data-[size=flush] prefix to beat bg-card
-    const scoreBg = { sustainable: 'data-[size=flush]:bg-green-500/15', atRisk: 'data-[size=flush]:bg-yellow-500/15', unsustainable: 'data-[size=flush]:bg-orange-500/15', collapsed: 'data-[size=flush]:bg-red-500/15' }[band]
+    const scoreBg = { sustainable: 'data-[size=flush]:bg-green-500/15', atRisk: 'data-[size=flush]:bg-yellow-500/15', unsustainable: 'data-[size=flush]:bg-orange-500/15', critical: 'data-[size=flush]:bg-red-500/15', collapsed: 'data-[size=flush]:bg-red-500/15' }[band]
     const scoreBarColor = {
         sustainable: '[&>[data-slot=progress-indicator]]:bg-[#22c55e]', atRisk: '[&>[data-slot=progress-indicator]]:bg-[#f59e0b]',
-        unsustainable: '[&>[data-slot=progress-indicator]]:bg-[#f97316]', collapsed: '[&>[data-slot=progress-indicator]]:bg-[#ef4444]',
+        unsustainable: '[&>[data-slot=progress-indicator]]:bg-[#f97316]', critical: '[&>[data-slot=progress-indicator]]:bg-[#ef4444]',
+        collapsed: '[&>[data-slot=progress-indicator]]:bg-[#ef4444]',
     }[band]
 
     return (
@@ -304,8 +306,8 @@ function EndPage({ gameState, mySlotIndex = null, onRestart }) {
                                 aria-label={`Sustainability score ${sustainabilityScore} of 100`}
                                 className={`h-2 mb-1 bg-white/20 ${scoreBarColor} [&>[data-slot=progress-indicator]]:rounded-full [&>[data-slot=progress-indicator]]:duration-1000`}
                             />
-                            <div className={`text-xs ${scoreColor}`}>
-                                {BAND_LABEL[band]}
+                            <div data-score-level={band} className={`text-xs ${scoreColor}`}>
+                                {rating.label}
                             </div>
                         </div>
                     </div>
@@ -401,7 +403,7 @@ function EndPage({ gameState, mySlotIndex = null, onRestart }) {
                                     const span = `over ${trend.rounds} ${trend.rounds === 1 ? 'round' : 'rounds'}`
                                     const text = trend.kind === 'stable' ? 'Stock remained stable – no critical decline recorded'
                                         : trend.kind === 'decline' ? `Steady decline: −${Math.abs(trend.delta).toLocaleString()}\u00a0fish ${span}`
-                                        : `${trend.delta > 0 ? `Stock grew by +${trend.delta.toLocaleString()}\u00a0fish` : 'Stock unchanged'} ${span} – still ${BAND_LABEL[band].toLowerCase()}`
+                                        : `${trend.delta > 0 ? `Stock grew by +${trend.delta.toLocaleString()}\u00a0fish` : 'Stock unchanged'} ${span} – still ${LEVEL_LABEL[band].toLowerCase()}`
                                     return (
                                         <div data-key-moment="stock-trend" data-trend={trend.kind} className={`flex items-start gap-2 ${trend.kind === 'stable' ? 'bg-blue-500/10' : 'bg-orange-500/10'} rounded-lg p-2.5`}>
                                             <div>
@@ -460,7 +462,7 @@ function EndPage({ gameState, mySlotIndex = null, onRestart }) {
                                 </div>
                             )}
                             <div className="flex items-start gap-2 bg-blue-500/10 rounded-lg p-2.5">
-                                <div data-final-status={kollabiert ? 'collapsed' : band}>
+                                <div data-final-status={band}>
                                     <div className="font-bold text-xs">Final Status</div>
                                     <div className="text-blue-100 text-xs">
                                         {Math.max(0, gameState.fischbestand).toLocaleString()}&nbsp;fish – {kollabiert ? `collapsed (below ${kollapsGrenze}\u00a0fish = 1 % of capacity)` : rating.status}

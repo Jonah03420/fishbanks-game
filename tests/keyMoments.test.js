@@ -20,6 +20,6 @@ describe('stockTrend', () => {
   })
   it('empty history and negative stock values do not break it', () => {
     expect(stockTrend([], 4000, 'sustainable')).toEqual({ kind: 'stable', delta: 0, rounds: 0 })
-    expect(stockTrend(history(100), -5, 'collapsed')).toEqual({ kind: 'decline', delta: -100, rounds: 1 })
+    expect(stockTrend(history(100), -5, 'critical')).toEqual({ kind: 'decline', delta: -100, rounds: 1 })
   })
 })

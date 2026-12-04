@@ -127,19 +127,22 @@ describe('EndPage', () => {
   })
 
   // The reflection card follows the score (was: "Sustainably Managed" whenever
-  // the stock never collapsed, e.g. 1,261 fish = score 21 "Unsustainable")
+  // the stock never collapsed, e.g. 1,261 fish = score 21 "Unsustainable");
+  // since the level rename: the same label as the score card
+  const badge = html => html.match(/data-reflection="2".*?data-reflection-status="true"[^>]*>(.*?)</)?.[1]
+  const scoreLevel = html => html.match(/data-score-level="[^"]*"[^>]*>(.*?)</)?.[1]
   it('reflection card follows the sustainability score', () => {
     const gs = playRounds(20)
     const atEnd = fisch => renderToString(<EndPage gameState={{ ...gs, fischbestand: fisch, verlauf: gs.verlauf.map(v => ({ ...v, fischbestand: Math.max(v.fischbestand, 1000) })), playerIndex: 0 }} onRestart={() => {}} />)
     const low = atEnd(1261)
     expect(low).toContain('Unsustainable')
-    expect(low).not.toContain('Sustainably Managed')
-    expect(low).toContain('Overfished')
+    expect(badge(low)).toBe('Unsustainable')
     const mid = atEnd(3000)
-    expect(mid).toContain('Stock at Risk')
-    expect(mid).not.toContain('Sustainably Managed')
+    expect(badge(mid)).toBe('At Risk')
     const high = atEnd(4500)
-    expect(high).toContain('Sustainably Managed')
+    expect(badge(high)).toBe('Sustainable')
+    for (const html of [low, mid, high]) expect(badge(html)).toBe(scoreLevel(html))
+    for (const old of ['Sustainably Managed', 'Stock at Risk', 'Overfished']) expect(low + mid + high).not.toContain(old)
   })
 
   // Key moments vs. final status: 4,000 → 2,913 without any big single
@@ -149,7 +152,7 @@ describe('EndPage', () => {
     const verlauf = gs.verlauf.map((v, i) => ({ ...v, fischbestand: 4000 - Math.round(i * 1087 / 10) }))
     const at = fisch => renderToString(<EndPage gameState={{ ...gs, fischbestand: fisch, verlauf, playerIndex: 0 }} onRestart={() => {}} />)
     const risk = at(2913)
-    expect(risk).toContain('Stock at Risk')
+    expect(badge(risk)).toBe('At Risk')
     expect(risk).not.toContain('Stock remained stable')
     expect(risk).toContain('data-trend="decline"')
     expect(risk).toMatch(/Steady decline: −1,087\u00a0fish over 10 rounds/)
@@ -164,8 +167,8 @@ describe('EndPage', () => {
     const verlauf = gs.verlauf.map(v => ({ ...v, fischbestand: Math.max(v.fischbestand, 3300) }))
     const html = renderToString(<EndPage gameState={{ ...gs, fischbestand: 3261, verlauf, playerIndex: 0 }} onRestart={() => {}} />)
     expect(html).toContain('aria-label="Sustainability score 54 of 100"')
-    expect(html).toContain('At Risk')
-    expect(html).toContain('Stock at Risk')
+    expect(scoreLevel(html)).toBe('At Risk')
+    expect(badge(html)).toBe('At Risk')
     expect(html).toContain('data-final-status="atRisk"')
     expect(html).toMatch(/3,261(<!-- -->)?\u00a0fish – (<!-- -->)?at risk/)
     expect(html).not.toMatch(/fish – (<!-- -->)?(sustained|low)/)
@@ -175,6 +178,25 @@ describe('EndPage', () => {
     const gone = renderToString(<EndPage gameState={{ ...gs, fischbestand: 30, verlauf, playerIndex: 0 }} onRestart={() => {}} />)
     expect(gone).toContain('data-final-status="collapsed"')
     expect(gone).toMatch(/collapsed \(below 60/)
+  })
+
+  // The lowest score band is "Critical"; "Collapsed" only for the game's
+  // collapse below 1 % of capacity (was: 900 of 6,000 fish = "collapsed")
+  it('900 of 6,000 fish is "Critical", 50 of 6,000 is a real collapse', () => {
+    const gs = playRounds(10)
+    const verlauf = gs.verlauf.map((v, i) => ({ ...v, fischbestand: Math.max(1000, 3000 - i * 200) }))
+    const at = fisch => renderToString(<EndPage gameState={{ ...gs, fischbestand: fisch, verlauf, playerIndex: 0, params: { ...gs.params, maxFishPopulation: 6000 } }} onRestart={() => {}} />)
+    const critical = at(900)
+    expect(scoreLevel(critical)).toBe('Critical')
+    expect(badge(critical)).toBe('Critical')
+    expect(critical).toContain('data-final-status="critical"')
+    expect(critical).toMatch(/900(<!-- -->)?\u00a0fish – (<!-- -->)?critical/)
+    expect(critical).not.toMatch(/collapsed|Collapsed/)
+    const gone = at(50)
+    expect(scoreLevel(gone)).toBe('Collapsed')
+    expect(badge(gone)).toBe('Collapsed')
+    expect(gone).toMatch(/50(<!-- -->)?\u00a0fish – (<!-- -->)?collapsed \(below 60\u00a0fish = 1 % of capacity\)/)
+    expect(gone).toContain('Fish Stock Collapsed!')
   })
 
   it('does not crash with 0 completed rounds and shows a message instead of charts', () => {
