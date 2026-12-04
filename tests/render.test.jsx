@@ -156,6 +156,8 @@ describe('EndPage', () => {
     expect(risk).not.toContain('Stock remained stable')
     expect(risk).toContain('data-trend="decline"')
     expect(risk).toMatch(/Steady decline: −1,087\u00a0fish over 10 rounds/)
+    // lowest stock = the final stock after round 10 (was: the stock before round 10)
+    expect(risk).toMatch(/After round (<!-- -->)?10(<!-- -->)?: only (<!-- -->)?2,913/)
     const ok = renderToString(<EndPage gameState={{ ...gs, fischbestand: 4100, verlauf: verlauf.map((v, i) => ({ ...v, fischbestand: 4000 - (i % 2) * 20 })), playerIndex: 0 }} onRestart={() => {}} />)
     expect(ok).toContain('Stock remained stable – no critical decline recorded')
   })

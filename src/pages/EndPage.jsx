@@ -12,7 +12,7 @@ import { legendText, roundFromPayload, TICK_KEEP, niceTicks, axisNumber } from '
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart'
 import { finalStockRating, LEVEL_LABEL } from '../game/sustainability'
 import { reflection, COMMONS_LABEL } from '../game/reflection'
-import { stockTrend } from '../game/keyMoments'
+import { stockTrend, lowestStock } from '../game/keyMoments'
 import { agreementOutcome, namesList, ruleText } from '../game/agreement'
 import TableScroll from '../components/game/TableScroll'
 import NoData from '../components/NoData'
@@ -214,14 +214,12 @@ function EndPage({ gameState, mySlotIndex = null, onRestart }) {
     // short bar chart: few, nice ticks (0 / 5,000 / 10,000 / 15,000), so none is dropped
     const nwAxis = niceTicks([maxNW], { count: 3 })
 
-    let niedrigsterBestand = { runde: 0, wert: Infinity }
+    // lowest stock after any round, the final stock included (keyMoments.js)
+    const niedrigsterBestand = lowestStock(gameState.verlauf, gameState.fischbestand)
     let groessterEinzelAbfall = { runde: 0, delta: 0 }
     let groessterGewinnVerlust = { team: null, farbe: null, runde: 0, betrag: 0 }
     gameState.verlauf.forEach((v, i) => {
         const fisch = v.fischbestand ?? 0
-        if (fisch < niedrigsterBestand.wert) {
-            niedrigsterBestand = { runde: v.runde, wert: fisch }
-        }
         if (i > 0) {
             const delta = (gameState.verlauf[i - 1].fischbestand ?? 0) - fisch
             if (delta > groessterEinzelAbfall.delta) {
@@ -370,11 +368,11 @@ function EndPage({ gameState, mySlotIndex = null, onRestart }) {
                     <Panel className="flex-1 data-[size=flush]:bg-white/10 rounded-xl p-4">
                         <h2 className="font-bold mb-3 text-sm">Key Moments</h2>
                         <div className="space-y-2">
-                            {niedrigsterBestand.runde > 0 && (
+                            {niedrigsterBestand && (
                                 <div className="flex items-start gap-2 bg-red-500/10 rounded-lg p-2.5">
                                     <div>
-                                        <div className="font-bold text-xs">Lowest Fish Stock</div>
-                                        <div className="text-blue-100 text-xs">Round {niedrigsterBestand.runde}: only {niedrigsterBestand.wert.toLocaleString()}&nbsp;fish</div>
+                                        <div data-key-moment="lowest" className="font-bold text-xs">Lowest Fish Stock</div>
+                                        <div className="text-blue-100 text-xs">After round {niedrigsterBestand.runde}: only {niedrigsterBestand.wert.toLocaleString()}&nbsp;fish</div>
                                     </div>
                                 </div>
                             )}

@@ -1,3 +1,26 @@
+// Key Moments of the end screen (EndPage.jsx). Display only, reads the
+// history. verlauf[i].fischbestand is the stock BEFORE round verlauf[i].runde,
+// so the stock after round N is the next entry, or the final stock after the
+// last round (the same convention as the collapse round on the end screen).
+
+// The stock after round verlauf[i].runde (never below 0)
+function stockAfter(verlauf, i, finalStock) {
+  return Math.max(0, verlauf[i + 1]?.fischbestand ?? finalStock ?? 0)
+}
+
+// "Lowest Fish Stock": the lowest stock after any round, the final stock
+// included: { runde, wert } (runde = the round after which it was that low;
+// the earliest one on a tie), or null when no round was played
+export function lowestStock(verlauf, finalStock) {
+  const v = verlauf || []
+  let low = null
+  for (let i = 0; i < v.length; i++) {
+    const wert = stockAfter(v, i, finalStock)
+    if (low == null || wert < low.wert) low = { runde: v[i].runde, wert }
+  }
+  return low
+}
+
 // Stock trend line of the end screen's Key Moments (EndPage.jsx), shown when
 // no single round lost more than 150 fish. "Stock remained stable" only when
 // the final sustainability band (sustainability.js) is 'sustainable', so it
