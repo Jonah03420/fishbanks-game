@@ -142,6 +142,21 @@ describe('EndPage', () => {
     expect(high).toContain('Sustainably Managed')
   })
 
+  // Key moments vs. final status: 4,000 → 2,913 without any big single
+  // decline showed "Stock remained stable" next to "low" / "Stock at Risk"
+  it('the stock trend key moment never says "stable" when the stock is at risk', () => {
+    const gs = playRounds(10)
+    const verlauf = gs.verlauf.map((v, i) => ({ ...v, fischbestand: 4000 - Math.round(i * 1087 / 10) }))
+    const at = fisch => renderToString(<EndPage gameState={{ ...gs, fischbestand: fisch, verlauf, playerIndex: 0 }} onRestart={() => {}} />)
+    const risk = at(2913)
+    expect(risk).toContain('Stock at Risk')
+    expect(risk).not.toContain('Stock remained stable')
+    expect(risk).toContain('data-trend="decline"')
+    expect(risk).toMatch(/Steady decline: −1,087\u00a0fish over 10 rounds/)
+    const ok = renderToString(<EndPage gameState={{ ...gs, fischbestand: 4100, verlauf: verlauf.map((v, i) => ({ ...v, fischbestand: 4000 - (i % 2) * 20 })), playerIndex: 0 }} onRestart={() => {}} />)
+    expect(ok).toContain('Stock remained stable – no critical decline recorded')
+  })
+
   it('does not crash with 0 completed rounds and shows a message instead of charts', () => {
     const gs = playRounds(0)
     const html = renderToString(<EndPage gameState={endEarly(gs, 0)} onRestart={() => {}} />)

@@ -1,0 +1,17 @@
+// Stock trend line of the end screen's Key Moments (EndPage.jsx), shown when
+// no single round lost more than 150 fish. "Stock remained stable" only when
+// the final sustainability band (sustainability.js) is 'sustainable', so it
+// never contradicts the Final Status or the score card; otherwise the net
+// change of the game. Display only, reads the history.
+//   verlauf: the history (pre-round stock per round), finalStock: stock at
+//   the end, band: sustainabilityBand of the final stock
+// Returns { kind: 'stable' | 'decline' | 'growth', delta, rounds }:
+//   delta = finalStock - stock before round 1, rounds = rounds played
+export function stockTrend(verlauf, finalStock, band) {
+  const v = verlauf || []
+  const start = v[0]?.fischbestand ?? finalStock
+  const delta = Math.round(Math.max(0, finalStock ?? 0) - Math.max(0, start ?? 0))
+  const rounds = v.length
+  if (band === 'sustainable') return { kind: 'stable', delta, rounds }
+  return { kind: delta < 0 ? 'decline' : 'growth', delta, rounds }
+}

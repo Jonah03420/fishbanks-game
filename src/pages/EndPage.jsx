@@ -12,6 +12,7 @@ import { legendText, roundFromPayload, TICK_KEEP, niceTicks, axisNumber } from '
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart'
 import { sustainabilityScore as scoreOf, sustainabilityBand, BAND_LABEL } from '../game/sustainability'
 import { reflection, COMMONS_LABEL } from '../game/reflection'
+import { stockTrend } from '../game/keyMoments'
 import { agreementOutcome, namesList, ruleText } from '../game/agreement'
 import TableScroll from '../components/game/TableScroll'
 import NoData from '../components/NoData'
@@ -391,13 +392,21 @@ function EndPage({ gameState, mySlotIndex = null, onRestart }) {
                                             <div className="text-blue-100 text-xs">Round {groessterEinzelAbfall.runde}: −{groessterEinzelAbfall.delta.toLocaleString()}&nbsp;fish in one round</div>
                                         </div>
                                     </div>
-                                ) : (
-                                    <div className="flex items-start gap-2 bg-blue-500/10 rounded-lg p-2.5">
-                                        <div>
-                                            <div className="text-blue-100 text-xs">Stock remained stable – no critical decline recorded</div>
+                                ) : (() => {
+                                    // "stable" only when the final status is not at risk or worse
+                                    const trend = stockTrend(gameState.verlauf, gameState.fischbestand, band)
+                                    const span = `over ${trend.rounds} ${trend.rounds === 1 ? 'round' : 'rounds'}`
+                                    const text = trend.kind === 'stable' ? 'Stock remained stable – no critical decline recorded'
+                                        : trend.kind === 'decline' ? `Steady decline: −${Math.abs(trend.delta).toLocaleString()}\u00a0fish ${span}`
+                                        : `${trend.delta > 0 ? `Stock grew by +${trend.delta.toLocaleString()}\u00a0fish` : 'Stock unchanged'} ${span} – still ${BAND_LABEL[band].toLowerCase()}`
+                                    return (
+                                        <div data-key-moment="stock-trend" data-trend={trend.kind} className={`flex items-start gap-2 ${trend.kind === 'stable' ? 'bg-blue-500/10' : 'bg-orange-500/10'} rounded-lg p-2.5`}>
+                                            <div>
+                                                <div className="text-blue-100 text-xs">{text}</div>
+                                            </div>
                                         </div>
-                                    </div>
-                                )
+                                    )
+                                })()
                             )}
                             {groessterGewinnVerlust.team && (
                                 <div className={`flex items-start gap-2 ${groessterGewinnVerlust.betrag >= 0 ? 'bg-green-500/10' : 'bg-red-500/10'} rounded-lg p-2.5`}>
