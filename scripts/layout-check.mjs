@@ -63,12 +63,25 @@ const failures = []
 let checks = 0
 function fail(screen, width, msg) { failures.push(`${screen} @${width}px: ${msg}`) }
 
+// Running CSS transitions (e.g. a button growing to its 44 px phone size
+// after the resize) must end before measuring: under load the fixed wait
+// above was sometimes too short (header buttons measured 39-41 px). Endless
+// CSS animations are not waited for (only CSSTransition has
+// transitionProperty); at most 2 s.
+async function transitionsDone(page) {
+  await page.evaluate(() => Promise.race([
+    Promise.all(document.getAnimations().filter(a => 'transitionProperty' in a).map(a => a.finished.catch(() => {}))),
+    new Promise(resolve => setTimeout(resolve, 2000)),
+  ]))
+}
+
 // Measures the current screen at every width
 async function measure(page, screen, { touch = true, extra } = {}) {
   if (ONLY && !ONLY.some(o => screen.startsWith(o))) return
   for (const w of WIDTHS) {
     await page.setViewportSize({ width: w, height: HEIGHTS[w] })
     await page.waitForTimeout(250) // charts (ResponsiveContainer) re-measure
+    await transitionsDone(page)
     checks++
     const r = await page.evaluate(({ phone, minTouch }) => {
       const vw = window.innerWidth
